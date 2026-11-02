@@ -18,6 +18,9 @@ blob-report/
 .env
 .env.*
 !.env.example
+pnpm-lock.yaml
+pnpm-workspace.yaml
+pnpm-debug.log*
 
 # Raw data or model artifacts (never commit per AGENTS.md)
 *.parquet
