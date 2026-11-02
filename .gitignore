@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build output
+.next/
+out/
+build/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Environment variables & secrets (keep only .env.example)
+.env
+.env.*
+!.env.example
+
+# Raw data or model artifacts (never commit per AGENTS.md)
+*.parquet
+*.pkl
+*.joblib
+*.onnx
+data/raw/
+models/
+
+# TypeScript & IDE
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+Thumbs.db
+

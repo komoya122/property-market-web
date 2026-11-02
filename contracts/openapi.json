@@ -1,0 +1,326 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Property Market Model Internal API",
+    "version": "1.0.0",
+    "description": "Kontrak layanan internal FastAPI (property-market-model) untuk indikator dinamis, proyeksi tren dengan batas ketidakpastian, dan status model."
+  },
+  "servers": [
+    {
+      "url": "http://model-api:8000",
+      "description": "Jaringan privat internal"
+    }
+  ],
+  "security": [
+    {
+      "InternalApiKey": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Status kesehatan layanan model-api",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Layanan sehat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model-info": {
+      "get": {
+        "operationId": "getModelInfo",
+        "summary": "Informasi versi model aktif dan cakupan pipeline",
+        "responses": {
+          "200": {
+            "description": "Metadata model aktif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token internal tidak valid"
+          }
+        }
+      }
+    },
+    "/v1/indicators": {
+      "get": {
+        "operationId": "getIndicators",
+        "summary": "Ambil indikator pasar terhitung untuk kode SAL tertentu",
+        "parameters": [
+          {
+            "name": "sal_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "1Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Indikator pasar wilayah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token internal tidak valid"
+          },
+          "404": {
+            "description": "Wilayah tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/v1/forecast": {
+      "post": {
+        "operationId": "createForecast",
+        "summary": "Hitung proyeksi tren harga dengan batas ketidakpastian dan skenario suku bunga",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForecastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hasil proyeksi dengan rentang ketidakpastian",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token internal tidak valid"
+          },
+          "422": {
+            "description": "Parameter skenario di luar batas valid"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "InternalApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Internal-Key"
+      }
+    },
+    "schemas": {
+      "DataQualityLevel": {
+        "type": "string",
+        "enum": ["complete", "partial", "limited"]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": ["status", "version"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "degraded"]
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "StateCoverageItem": {
+        "type": "object",
+        "required": ["state", "suburb_count", "data_quality", "notes"],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "suburb_count": {
+            "type": "integer"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQualityLevel"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "ModelInfoResponse": {
+        "type": "object",
+        "required": [
+          "model_version",
+          "trained_at",
+          "pipeline_status",
+          "coverage_by_state"
+        ],
+        "properties": {
+          "model_version": {
+            "type": "string"
+          },
+          "trained_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pipeline_status": {
+            "type": "string",
+            "enum": ["healthy", "running", "degraded"]
+          },
+          "coverage_by_state": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StateCoverageItem"
+            }
+          }
+        }
+      },
+      "IndicatorResponse": {
+        "type": "object",
+        "required": [
+          "sal_code",
+          "state",
+          "period",
+          "data_quality",
+          "quality_notes"
+        ],
+        "properties": {
+          "sal_code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "median_price_aud": {
+            "type": ["integer", "null"]
+          },
+          "price_growth_1y_pct": {
+            "type": ["number", "null"]
+          },
+          "sales_volume_1y": {
+            "type": ["integer", "null"]
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQualityLevel"
+          },
+          "quality_notes": {
+            "type": "string"
+          }
+        }
+      },
+      "ForecastRequest": {
+        "type": "object",
+        "required": ["sal_code", "horizon_quarters"],
+        "properties": {
+          "sal_code": {
+            "type": "string"
+          },
+          "horizon_quarters": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "cash_rate_delta_bps": {
+            "type": "integer",
+            "minimum": -300,
+            "maximum": 300,
+            "default": 0
+          }
+        }
+      },
+      "ForecastPoint": {
+        "type": "object",
+        "required": [
+          "period",
+          "projected_median_aud",
+          "lower_bound_aud",
+          "upper_bound_aud"
+        ],
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "projected_median_aud": {
+            "type": "integer"
+          },
+          "lower_bound_aud": {
+            "type": "integer"
+          },
+          "upper_bound_aud": {
+            "type": "integer"
+          }
+        }
+      },
+      "ForecastResponse": {
+        "type": "object",
+        "required": [
+          "sal_code",
+          "model_version",
+          "cash_rate_delta_bps",
+          "data_quality",
+          "points",
+          "methodology_note"
+        ],
+        "properties": {
+          "sal_code": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": "string"
+          },
+          "cash_rate_delta_bps": {
+            "type": "integer"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQualityLevel"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            }
+          },
+          "methodology_note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+

@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Property Market Web — Design Tokens (mengacu pada DESIGN.md bagian 4)
+   Semua komponen wajib memakai variabel CSS ini, bukan nilai warna/spasi hardcode.
+   ========================================================================== */
+
+:root {
+  /* Palet warna terang (WCAG 2.2 AA terverifikasi) */
+  --color-bg: #FEF3E2;
+  --color-surface: #FFFBF5;
+  --color-text: #2A1A0E;
+  --color-text-muted: #6B5440;
+  --color-border: #E6D3B3;
+  --color-primary: #F4AE52;
+  --color-primary-contrast: #2A1A0E;
+  --color-primary-text: #A84A0E;
+  --color-accent: #D4621A;
+  --color-success: #2E7D32;
+  --color-warning: #946200;
+  --color-danger: #B3261E;
+
+  /* Latar status lembut untuk badge (tetap dipasangkan dengan ikon & teks) */
+  --color-success-bg: #EAF5EB;
+  --color-warning-bg: #FDF1DC;
+  --color-danger-bg: #FCECEB;
+
+  /* Skala choropleth 5 kelas sekuensial satu hue (aman untuk buta warna) */
+  --color-choropleth-1: #FBE3BC;
+  --color-choropleth-2: #F4AE52;
+  --color-choropleth-3: #D4621A;
+  --color-choropleth-4: #8F3D10;
+  --color-choropleth-5: #2A1A0E;
+  --color-choropleth-nodata-bg: #E5E0D8;
+  --color-choropleth-nodata-stripe: #8C8275;
+
+  /* Tipografi */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-12: 0.75rem;
+  --font-size-14: 0.875rem;
+  --font-size-16: 1rem;
+  --font-size-20: 1.25rem;
+  --font-size-24: 1.5rem;
+  --font-size-32: 2rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --line-height-tight: 1.4;
+  --line-height-base: 1.5;
+  --line-height-relaxed: 1.6;
+
+  /* Spasi berbasis grid 8px (4, 8, 12, 16, 24, 32, 48) */
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+
+  /* Radius sudut */
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-sheet: 16px;
+
+  /* Bayangan ringan hanya untuk elemen melayang (drawer, popover) */
+  --shadow-floating: 0 8px 24px rgba(42, 26, 14, 0.14);
+
+  /* Ukuran panel layout */
+  --explorer-sidebar-width: 380px;
+  --explorer-drawer-width: 400px;
+
+  /* Interaksi & gerak */
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1C120A;
+    --color-surface: #2A1A0E;
+    --color-text: #FEF3E2;
+    --color-text-muted: #CDBBA3;
+    --color-border: #4A3624;
+    --color-primary: #F4AE52;
+    --color-primary-contrast: #2A1A0E;
+    --color-primary-text: #F4AE52;
+    --color-accent: #E87A35;
+    --color-success: #81C784;
+    --color-warning: #F4AE52;
+    --color-danger: #F28B82;
+
+    --color-success-bg: #1B3320;
+    --color-warning-bg: #3B2810;
+    --color-danger-bg: #3D1917;
+
+    --color-choropleth-nodata-bg: #332920;
+    --color-choropleth-nodata-stripe: #7A6B5D;
+
+    --shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+    --transition-base: 0ms;
+  }
+}
