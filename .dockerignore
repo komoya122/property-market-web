@@ -1,0 +1,31 @@
+# Git & IDE
+.git
+.gitignore
+.github
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
+
+# Dependencies & build artifacts (harus dibangun di dalam container sesuai OS/arsitektur target)
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+
+# Environment & secrets lokal
+.env
+.env.*
+!.env.example
+
+# Dokumentasi & berkas non-build
+docs
+*.md
+*.docx
+tests
+
