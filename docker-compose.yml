@@ -1,6 +1,9 @@
 services:
   db:
     image: postgis/postgis:16-3.4-alpine
+    # Image resmi postgis/postgis hanya dipublikasikan untuk linux/amd64;
+    # deklarasi platform ini memastikan container berjalan mulus di Apple Silicon (macOS ARM64) & Windows/Linux.
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       POSTGRES_DB: property_market
