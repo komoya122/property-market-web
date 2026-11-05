@@ -1,12 +1,12 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "@/lib/db/schema";
-import { env } from "@/lib/env";
 
 export function createDbClient() {
-  if (!env.DATABASE_URL) {
-    throw new Error("DATABASE_URL belum diatur.");
-  }
-  const client = postgres(env.DATABASE_URL);
+  const connectionString =
+    process.env.DATABASE_URL ??
+    "postgresql://postgres:local_dev_password@localhost:5432/property_market";
+
+  const client = postgres(connectionString);
   return drizzle(client, { schema });
 }

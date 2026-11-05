@@ -18,10 +18,12 @@
     "test:e2e": "playwright test",
     "types:generate": "bash ./scripts/generate-types.sh",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:seed": "node --experimental-strip-types src/lib/db/seed.ts"
   },
   "dependencies": {
-    "drizzle-orm": "^0.40.0",
+    "drizzle-orm": "^0.45.4",
     "next": "^15.3.0",
     "postgres": "^3.4.5",
     "react": "^19.0.0",
