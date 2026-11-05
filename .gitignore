@@ -27,7 +27,7 @@ pnpm-debug.log*
 *.pkl
 *.joblib
 *.onnx
-data/raw/
+!data/**/
 models/
 
 # TypeScript & IDE
