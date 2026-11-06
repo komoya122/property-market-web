@@ -1,55 +1,139 @@
 /* ==========================================================================
-   Property Market Web — Design Tokens (mengacu pada DESIGN.md bagian 4)
-   Semua komponen wajib memakai variabel CSS ini, bukan nilai warna/spasi hardcode.
+   Property Market Web — Design Tokens (sesuai PropMark Figma Design)
+   Mengacu pada DESIGN.md bagian 4. Seluruh komponen wajib memakai variabel CSS ini.
    ========================================================================== */
 
 :root {
-  /* Palet warna terang (WCAG 2.2 AA terverifikasi) */
-  --color-bg: #FEF3E2;
-  --color-surface: #FFFBF5;
-  --color-text: #2A1A0E;
-  --color-text-muted: #6B5440;
-  --color-border: #E6D3B3;
-  --color-primary: #F4AE52;
-  --color-primary-contrast: #2A1A0E;
-  --color-primary-text: #A84A0E;
-  --color-accent: #D4621A;
-  --color-success: #2E7D32;
-  --color-warning: #946200;
-  --color-danger: #B3261E;
+  /* ===== TYPOGRAPHY: Font Families ===== */
+  --font-display: "Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+  --font-sans: var(--font-body);
 
-  /* Latar status lembut untuk badge (tetap dipasangkan dengan ikon & teks) */
-  --color-success-bg: #EAF5EB;
-  --color-warning-bg: #FDF1DC;
-  --color-danger-bg: #FCECEB;
-
-  /* Skala choropleth 5 kelas sekuensial satu hue (aman untuk buta warna) */
-  --color-choropleth-1: #FBE3BC;
-  --color-choropleth-2: #F4AE52;
-  --color-choropleth-3: #D4621A;
-  --color-choropleth-4: #8F3D10;
-  --color-choropleth-5: #2A1A0E;
-  --color-choropleth-nodata-bg: #E5E0D8;
-  --color-choropleth-nodata-stripe: #8C8275;
-
-  /* Tipografi */
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* ===== TYPOGRAPHY: Font Sizes (px → rem) ===== */
+  --font-size-10: 0.625rem;
   --font-size-12: 0.75rem;
   --font-size-14: 0.875rem;
   --font-size-16: 1rem;
+  --font-size-18: 1.125rem;
   --font-size-20: 1.25rem;
   --font-size-24: 1.5rem;
   --font-size-32: 2rem;
+  --font-size-40: 2.5rem;
+  --font-size-48: 3rem;
 
+  /* ===== TYPOGRAPHY: Font Weights ===== */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 
-  --line-height-tight: 1.4;
-  --line-height-base: 1.5;
-  --line-height-relaxed: 1.6;
+  /* ===== TYPOGRAPHY: Line Heights ===== */
+  --line-height-16: 1rem;
+  --line-height-18: 1.125rem;
+  --line-height-20: 1.25rem;
+  --line-height-24: 1.5rem;
+  --line-height-28: 1.75rem;
 
-  /* Spasi berbasis grid 8px (4, 8, 12, 16, 24, 32, 48) */
+  /* ===== PRIMARY PALETTE (Orange) ===== */
+  --color-primary-900: #F46523;
+  --color-primary-800: #F57439;
+  --color-primary-700: #F6844F;
+  --color-primary-600: #F79365;
+  --color-primary-500: #F8A37B;
+  --color-primary-400: #FAB291;
+  --color-primary-300: #FBC1A7;
+  --color-primary-200: #FCD1BD;
+  --color-primary-100: #FDE0D3;
+  --color-primary-50: #FEF0E9;
+
+  /* ===== SECONDARY PALETTE (Green) ===== */
+  --color-secondary-900: #01684B;
+  --color-secondary-800: #1A775D;
+  --color-secondary-700: #34866F;
+  --color-secondary-600: #4D9581;
+  --color-secondary-500: #67A493;
+  --color-secondary-400: #80B4A5;
+  --color-secondary-300: #99C3B7;
+  --color-secondary-200: #B3D2C9;
+  --color-secondary-100: #CCE1DB;
+  --color-secondary-50: #E6F0ED;
+
+  /* ===== WARNING PALETTE (Amber) ===== */
+  --color-warning-900: #F4A723;
+  --color-warning-800: #F5B039;
+  --color-warning-700: #F6B94F;
+  --color-warning-600: #F7C165;
+  --color-warning-500: #F8CA7B;
+  --color-warning-400: #FAD391;
+  --color-warning-300: #FBDCA7;
+  --color-warning-200: #FCE5BD;
+  --color-warning-100: #FDEDD3;
+  --color-warning-50: #FEF6E9;
+
+  /* ===== DANGER PALETTE (Red) ===== */
+  --color-danger-900: #B91C1C;
+  --color-danger-800: #C03333;
+  --color-danger-700: #C74949;
+  --color-danger-600: #CE6060;
+  --color-danger-500: #D57777;
+  --color-danger-400: #DC8E8E;
+  --color-danger-300: #E3A4A4;
+  --color-danger-200: #EABBBB;
+  --color-danger-100: #F1D2D2;
+  --color-danger-50: #F8E8E8;
+
+  /* ===== SUCCESS PALETTE (Teal) ===== */
+  --color-success-900: #15803D;
+  --color-success-800: #2C8D50;
+  --color-success-700: #449964;
+  --color-success-600: #5BA677;
+  --color-success-500: #73B38B;
+  --color-success-400: #8AC09E;
+  --color-success-300: #A1CCB1;
+  --color-success-200: #B9D9C5;
+  --color-success-100: #D0E6D8;
+  --color-success-50: #E8F2EC;
+
+  /* ===== NEUTRAL PALETTE (Gray) ===== */
+  --color-neutral-900: #212121;
+  --color-neutral-800: #373737;
+  --color-neutral-700: #4D4D4D;
+  --color-neutral-600: #646464;
+  --color-neutral-500: #7A7A7A;
+  --color-neutral-400: #909090;
+  --color-neutral-300: #A6A6A6;
+  --color-neutral-200: #BCBCBC;
+  --color-neutral-100: #D3D3D3;
+  --color-neutral-50: #E9E9E9;
+
+  /* ===== SEMANTIC ALIASES (Light Mode) ===== */
+  --color-bg: #FFFFFF;
+  --color-surface: #FAFAFA;
+  --color-text: var(--color-neutral-900);
+  --color-text-muted: var(--color-neutral-600);
+  --color-border: var(--color-neutral-200);
+  --color-primary: var(--color-primary-900);
+  --color-primary-contrast: #FFFFFF;
+  --color-accent: var(--color-primary-700);
+  --color-success: var(--color-success-900);
+  --color-warning: var(--color-warning-900);
+  --color-danger: var(--color-danger-900);
+
+  --color-success-bg: var(--color-success-50);
+  --color-warning-bg: var(--color-warning-50);
+  --color-danger-bg: var(--color-danger-50);
+
+  /* ===== CHOROPLETH SCALE (Sequential 5-class) ===== */
+  --color-choropleth-1: var(--color-primary-100);
+  --color-choropleth-2: var(--color-primary-300);
+  --color-choropleth-3: var(--color-primary-700);
+  --color-choropleth-4: var(--color-primary-900);
+  --color-choropleth-5: var(--color-neutral-900);
+  --color-choropleth-nodata-bg: var(--color-neutral-200);
+  --color-choropleth-nodata-stripe: var(--color-neutral-500);
+
+  /* ===== SPACING (8px Grid) ===== */
   --space-4: 0.25rem;
   --space-8: 0.5rem;
   --space-12: 0.75rem;
@@ -57,47 +141,69 @@
   --space-24: 1.5rem;
   --space-32: 2rem;
   --space-48: 3rem;
+  --space-64: 4rem;
 
-  /* Radius sudut */
+  /* ===== BORDER RADIUS ===== */
   --radius-input: 6px;
   --radius-card: 10px;
   --radius-sheet: 16px;
+  --radius-full: 9999px;
 
-  /* Bayangan ringan hanya untuk elemen melayang (drawer, popover) */
-  --shadow-floating: 0 8px 24px rgba(42, 26, 14, 0.14);
+  /* ===== SHADOWS ===== */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.14);
 
-  /* Ukuran panel layout */
+  /* ===== LAYOUT ===== */
   --explorer-sidebar-width: 380px;
   --explorer-drawer-width: 400px;
+  --layout-split-map: 60%;
+  --layout-split-panel: 40%;
 
-  /* Interaksi & gerak */
+  /* ===== TRANSITIONS ===== */
   --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
   --transition-base: 220ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-slow: 300ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* ===== Z-INDEX SCALE ===== */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #1C120A;
-    --color-surface: #2A1A0E;
-    --color-text: #FEF3E2;
-    --color-text-muted: #CDBBA3;
-    --color-border: #4A3624;
-    --color-primary: #F4AE52;
-    --color-primary-contrast: #2A1A0E;
-    --color-primary-text: #F4AE52;
-    --color-accent: #E87A35;
-    --color-success: #81C784;
-    --color-warning: #F4AE52;
-    --color-danger: #F28B82;
+    --color-bg: #0F1117;
+    --color-surface: #161B22;
+    --color-text: #E6EDF3;
+    --color-text-muted: var(--color-neutral-400);
+    --color-border: var(--color-neutral-700);
+    --color-primary: var(--color-primary-500);
+    --color-primary-contrast: var(--color-neutral-900);
+    --color-accent: var(--color-primary-400);
+    --color-success: var(--color-success-400);
+    --color-warning: var(--color-warning-500);
+    --color-danger: var(--color-danger-500);
 
-    --color-success-bg: #1B3320;
-    --color-warning-bg: #3B2810;
-    --color-danger-bg: #3D1917;
+    --color-success-bg: rgba(26, 119, 93, 0.2);
+    --color-warning-bg: rgba(244, 167, 35, 0.2);
+    --color-danger-bg: rgba(192, 51, 51, 0.2);
 
-    --color-choropleth-nodata-bg: #332920;
-    --color-choropleth-nodata-stripe: #7A6B5D;
+    --color-choropleth-nodata-bg: var(--color-neutral-800);
+    --color-choropleth-nodata-stripe: var(--color-neutral-600);
 
-    --shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.45);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.6);
+    --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -105,5 +211,17 @@
   :root {
     --transition-fast: 0ms;
     --transition-base: 0ms;
+    --transition-slow: 0ms;
   }
+}
+
+/* ===== OPTIONAL: Text Utilities ===== */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-wrap {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
