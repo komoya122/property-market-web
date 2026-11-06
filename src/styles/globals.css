@@ -1,3 +1,9 @@
+/* ==========================================================================
+   Google Fonts: Archivo (Display), IBM Plex Sans (Body), IBM Plex Mono (Code)
+   Preconnect untuk mengurangi CLS — font-display: swap
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
 @import "./tokens.css";
 
 *,
@@ -12,9 +18,11 @@ body {
   padding: 0;
   background-color: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--font-size-14);
-  line-height: var(--line-height-base);
+  line-height: var(--line-height-24);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 :focus-visible {
@@ -22,6 +30,50 @@ body {
   outline-offset: 2px;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+/* ===== SPLIT LAYOUT: 60% Map / 40% Panel (>=1280px) ===== */
+.split-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.split-layout__map {
+  flex: 1;
+  min-height: 50vh;
+}
+
+.split-layout__panel {
+  flex: 1;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 1280px) {
+  .split-layout {
+    flex-direction: row;
+  }
+
+  .split-layout__map {
+    flex: 0 0 var(--layout-split-map);
+    min-height: 100vh;
+    border-right: 1px solid var(--color-border);
+  }
+
+  .split-layout__panel {
+    flex: 0 0 var(--layout-split-panel);
+    border-top: none;
+  }
+}
+
+/* ===== UTILITY: Screen Reader Only ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
