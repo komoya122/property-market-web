@@ -3,13 +3,13 @@ import { getQuickInspect } from "@/lib/db/queries/analytics";
 
 describe("Analytics Engine - Quick-Inspect", () => {
   it("harus mengembalikan profil terpadu untuk suburb yang ada di database", async () => {
-    // Kode SAL Parramatta: 13156
-    const res = await getQuickInspect("13156");
+    // Kode SAL Parramatta: 13167 (ABS SAL 2021)
+    const res = await getQuickInspect("13167");
 
     expect(res).not.toBeNull();
     if (res) {
       // 1. Identitas Geografis
-      expect(res.identity.salCode2021).toBe("13156");
+      expect(res.identity.salCode2021).toBe("13167");
       expect(res.identity.suburbName).toBe("Parramatta");
       expect(res.identity.stateCode).toBe("NSW");
       expect(res.identity.postcode).toBe("2150");
@@ -39,13 +39,13 @@ describe("Analytics Engine - Quick-Inspect", () => {
   });
 
   it("harus menangani status 'not_published' dengan skema yang konsisten tanpa null reference error (AC-4)", async () => {
-    // Subiaco WA (51422) yang belum memiliki data sales di DB
-    const res = await getQuickInspect("51422");
+    // Blair Athol NSW (10399) yang berstatus 'not_published' pada sales data
+    const res = await getQuickInspect("10399");
 
     expect(res).not.toBeNull();
     if (res) {
-      expect(res.identity.salCode2021).toBe("51422");
-      expect(res.identity.suburbName).toBe("Subiaco");
+      expect(res.identity.salCode2021).toBe("10399");
+      expect(res.identity.suburbName).toBe("Blair Athol (NSW)");
       // Memastikan skema tetap konsisten dan tidak crash
       expect(res.marketProfile.dataStatus).toBe("not_published");
       expect(res.marketProfile.medianPrice).toBeNull();
