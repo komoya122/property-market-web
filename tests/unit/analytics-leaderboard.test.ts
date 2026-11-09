@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import { getLeaderboard } from "@/lib/db/queries/analytics";
+
+describe("Analytics Engine - Leaderboard", () => {
+  it("harus mengembalikan data leaderboard dengan nilai default (Houses, sorted by median_price desc)", async () => {
+    const res = await getLeaderboard();
+
+    expect(res).toBeDefined();
+    expect(res.data).toBeInstanceOf(Array);
+    expect(res.data.length).toBeGreaterThan(0);
+    expect(res.pagination).toBeDefined();
+    expect(res.pagination.currentPage).toBe(1);
+
+    // Cek urutan median price (descending)
+    for (let i = 0; i < res.data.length - 1; i++) {
+      const current = res.data[i]?.medianPrice ?? 0;
+      const next = res.data[i + 1]?.medianPrice ?? 0;
+      expect(current).toBeGreaterThanOrEqual(next);
+    }
+  });
+
+  it("harus memfilter berdasarkan State (misal: NSW)", async () => {
+    const res = await getLeaderboard({ state: "NSW" });
+
+    expect(res.data.length).toBeGreaterThan(0);
+    for (const item of res.data) {
+      expect(item.state).toBe("NSW");
+    }
+  });
+
+  it("harus mendukung filter tipe properti (Units)", async () => {
+    const res = await getLeaderboard({ propertyType: "units" });
+
+    expect(res.data.length).toBeGreaterThan(0);
+    for (const item of res.data) {
+      expect(item.propertyType.toLowerCase()).toBe("units");
+    }
+  });
+
+  it("harus mendukung pengurutan berdasarkan YoY Change %", async () => {
+    const res = await getLeaderboard({
+      sortBy: "yoy_change",
+      sortOrder: "desc",
+    });
+
+    expect(res.data.length).toBeGreaterThan(0);
+    for (let i = 0; i < res.data.length - 1; i++) {
+      const current = res.data[i]?.yoyChange ?? -999;
+      const next = res.data[i + 1]?.yoyChange ?? -999;
+      expect(current).toBeGreaterThanOrEqual(next);
+    }
+  });
+
+  it("harus menerapkan paginasi dengan batas limit yang ditentukan", async () => {
+    const limit = 5;
+    const res = await getLeaderboard({ page: 1, limit });
+
+    expect(res.data.length).toBeLessThanOrEqual(limit);
+    expect(res.pagination.limit).toBe(limit);
+    expect(res.pagination.currentPage).toBe(1);
+  });
+});
