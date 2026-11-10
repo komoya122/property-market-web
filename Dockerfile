@@ -10,7 +10,7 @@ RUN corepack enable
 FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
-RUN pnpm install --no-frozen-lockfile --allow-build esbuild --allow-build sharp
+RUN pnpm install --no-frozen-lockfile --ignore-scripts
 
 FROM base AS builder
 WORKDIR /app
