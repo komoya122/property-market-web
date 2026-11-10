@@ -17,7 +17,7 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       .select({ count: sql<number>`count(*)` })
       .from(schema.dimSuburb);
 
-    expect(Number(result.count)).toBe(10381);
+    expect(Number(result?.count)).toBe(10381);
   });
 
   it("AC-1: Foreign key relational integrity ke tabel fact_census_demographics dan fact_seifa_indexes (10.381)", async () => {
@@ -28,8 +28,8 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       .select({ count: sql<number>`count(*)` })
       .from(schema.factSeifaIndexes);
 
-    expect(Number(censusResult.count)).toBe(10381);
-    expect(Number(seifaResult.count)).toBe(10381);
+    expect(Number(censusResult?.count)).toBe(10381);
+    expect(Number(seifaResult?.count)).toBe(10381);
 
     // Verifikasi bahwa semua relasi terhubung ke dim_suburb tanpa orphan record
     const orphanCensus = await queryClient`
@@ -38,7 +38,7 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       LEFT JOIN dim_suburb d ON f.sal_code_2021 = d.sal_code_2021
       WHERE d.sal_code_2021 IS NULL;
     `;
-    expect(Number(orphanCensus[0].count)).toBe(0);
+    expect(Number(orphanCensus[0]?.count)).toBe(0);
 
     const orphanSeifa = await queryClient`
       SELECT count(*) as count 
@@ -46,7 +46,7 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       LEFT JOIN dim_suburb d ON f.sal_code_2021 = d.sal_code_2021
       WHERE d.sal_code_2021 IS NULL;
     `;
-    expect(Number(orphanSeifa[0].count)).toBe(0);
+    expect(Number(orphanSeifa[0]?.count)).toBe(0);
   });
 
   it("AC-2: Invariant Population Filter logic validation (pop >= 50, inc > 0, mortgage > 0, rent > 0)", async () => {
@@ -68,7 +68,7 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       .from(schema.factPropertySales)
       .where(sql`data_status = 'not_published'`);
 
-    expect(Number(notPublishedCount.count)).toBeGreaterThan(0);
+    expect(Number(notPublishedCount?.count)).toBeGreaterThan(0);
 
     // Pastikan tidak ada rekayasa / interpolasi sintetis untuk record not_published (median_price & gross_yield harus NULL)
     const invalidInterpolated = await queryClient`
@@ -77,7 +77,7 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       WHERE data_status = 'not_published' AND (median_price IS NOT NULL OR gross_yield IS NOT NULL);
     `;
 
-    expect(Number(invalidInterpolated[0].count)).toBe(0);
+    expect(Number(invalidInterpolated[0]?.count)).toBe(0);
   });
 
   it("AC-4: Anomaly & Outlier QC checks pada data transaksi penjualan dan sekolah", async () => {
@@ -93,25 +93,25 @@ describe("Data Ingestion & Harmonization Pipeline [BE 02]", () => {
       FROM fact_property_sales
       WHERE data_status = 'published' AND (gross_yield < 0 OR gross_yield > 30);
     `;
-    expect(Number(outlierYields[0].count)).toBe(0);
+    expect(Number(outlierYields[0]?.count)).toBe(0);
 
     // 3. Sekolah ACARA terpetakan dengan benar ke core residential suburbs
     const [schoolsCount] = await db
       .select({ count: sql<number>`count(*)` })
       .from(schema.factSchoolsAcara);
-    expect(Number(schoolsCount.count)).toBeGreaterThan(8000);
+    expect(Number(schoolsCount?.count)).toBeGreaterThan(8000);
 
     // 4. Kriminalitas terpetakan dengan benar ke core suburbs
     const [crimeCount] = await db
       .select({ count: sql<number>`count(*)` })
       .from(schema.factCrimeStats);
-    expect(Number(crimeCount.count)).toBeGreaterThan(100000);
+    expect(Number(crimeCount?.count)).toBeGreaterThan(100000);
 
     // 5. Macro cash rate memuat deret waktu RBA
     const [rbaCount] = await db
       .select({ count: sql<number>`count(*)` })
       .from(schema.factMacroCashRate);
-    expect(Number(rbaCount.count)).toBeGreaterThan(400);
+    expect(Number(rbaCount?.count)).toBeGreaterThan(400);
   });
 });
 
