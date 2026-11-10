@@ -59,4 +59,12 @@ describe("Analytics Engine - Leaderboard", () => {
     expect(res.pagination.limit).toBe(limit);
     expect(res.pagination.currentPage).toBe(1);
   });
+
+  it("mengembalikan satu record periode terbaru per suburb", async () => {
+    const res = await getLeaderboard({ limit: 10_000 });
+    const suburbCodes = res.data.map((item) => item.salCode2021);
+
+    expect(res.pagination.totalItems).toBeLessThanOrEqual(10_381);
+    expect(new Set(suburbCodes).size).toBe(suburbCodes.length);
+  });
 });

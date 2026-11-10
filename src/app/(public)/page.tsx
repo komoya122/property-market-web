@@ -2,14 +2,10 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
-import {
-  MOCK_HOUSES_LEADERBOARD,
-  MOCK_UNITS_LEADERBOARD,
-} from "@/data/mock-leaderboard";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { AustraliaMap } from "@/components/home/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
-import styles from "@/components/home/Home.module.css";
+import homeStyles from "@/components/home/homeStyles";
 
 interface ApiLeaderboardItem {
   rank: number;
@@ -17,9 +13,12 @@ interface ApiLeaderboardItem {
   suburb: string;
   state: string;
   medianPrice: number | null;
+  medianRent: number | null;
+  grossYield: number | null;
   yoyChange: number | null;
   salesVolume: number | null;
   seifaDecile: number | null;
+  dataStatus: string;
   colorHex: string;
   coordinates: {
     lat: number | null;
@@ -30,66 +29,102 @@ interface ApiLeaderboardItem {
 export default function HomePage() {
   const [propertyType, setPropertyType] = useState<PropertyType>("houses");
   const [selectedState, setSelectedState] = useState<AustraliaState>("All Australia");
+  const [hoveredLeaderboardState, setHoveredLeaderboardState] = useState<AustraliaState | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSuburb, setSelectedSuburb] = useState<SuburbLeaderboardItem | null>(null);
-  const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[] | null>(null);
+  const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [resetToken, setResetToken] = useState(0);
+  const [scaleType, setScaleType] = useState<"log" | "linear">("log");
 
-  // Ambil data real-time dari API /api/suburbs/leaderboard saat filter berubah
   useEffect(() => {
-    let isMounted = true;
-    const params = new URLSearchParams();
-    if (selectedState !== "All Australia") {
-      params.set("state", selectedState);
-    }
-    params.set("property_type", propertyType);
-    params.set("limit", "50");
+    const controller = new AbortController();
+    setApiSuburbs([]);
+    setApiError(null);
+    const loadLeaderboard = async () => {
+      try {
+        const params = new URLSearchParams({
+          property_type: propertyType,
+          limit: "10000",
+          page: "1",
+        });
+        if (selectedState !== "All Australia") {
+          params.set("state", selectedState);
+        }
 
-    fetch(`/api/suburbs/leaderboard?${params.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Gagal mengambil data dari API");
-        return res.json();
-      })
-      .then((json: { data: ApiLeaderboardItem[] }) => {
-        if (!isMounted || !json.data || json.data.length === 0) return;
+        const firstResponse = await fetch(
+          `/api/suburbs/leaderboard?${params}`,
+          { signal: controller.signal },
+        );
+        if (!firstResponse.ok) {
+          throw new Error(`Leaderboard request failed (${firstResponse.status})`);
+        }
 
-        const mapped: SuburbLeaderboardItem[] = json.data.map((item) => ({
-          id: item.salCode2021,
-          rank: item.rank,
-          suburb: item.suburb,
-          state: item.state as SuburbLeaderboardItem["state"],
-          medianPrice: item.medianPrice ?? 0,
-          yoyChange: item.yoyChange ?? 0,
-          volume: item.salesVolume ?? 0,
-          seifaDecile: item.seifaDecile ?? 8,
-          colorHex: item.colorHex || "#EA580C",
-          coordinates: {
-            x: item.coordinates.lon ?? 750,
-            y: item.coordinates.lat ?? 550,
-          },
-        }));
+        const firstPage = await firstResponse.json() as {
+          data: ApiLeaderboardItem[];
+          pagination: { totalPages: number };
+        };
+        const remainingPages = await Promise.all(
+          Array.from(
+            { length: Math.max(0, firstPage.pagination.totalPages - 1) },
+            async (_, index) => {
+              const pageParams = new URLSearchParams(params);
+              pageParams.set("page", String(index + 2));
+              const response = await fetch(
+                `/api/suburbs/leaderboard?${pageParams}`,
+                { signal: controller.signal },
+              );
+              if (!response.ok) {
+                throw new Error(`Leaderboard request failed (${response.status})`);
+              }
+              return response.json() as Promise<{ data: ApiLeaderboardItem[] }>;
+            },
+          ),
+        );
+        const items = [
+          ...firstPage.data,
+          ...remainingPages.flatMap((page) => page.data),
+        ];
+        const mapped: SuburbLeaderboardItem[] = items.map((item) => {
+          const isPublished = item.dataStatus !== "not_published";
+          return {
+            id: item.salCode2021,
+            rank: item.rank,
+            suburb: item.suburb,
+            state: item.state as SuburbLeaderboardItem["state"],
+            medianPrice: isPublished ? item.medianPrice : null,
+            medianRent: isPublished ? item.medianRent : null,
+            grossYield: isPublished ? item.grossYield : null,
+            yoyChange: isPublished ? item.yoyChange : null,
+            volume: isPublished ? item.salesVolume : null,
+            seifaDecile: item.seifaDecile,
+            colorHex: item.colorHex,
+            dataStatus: item.dataStatus,
+            coordinates: {
+              x: item.coordinates.lon ?? 0,
+              y: item.coordinates.lat ?? 0,
+            },
+          };
+        });
 
         setApiSuburbs(mapped);
-      })
-      .catch(() => {
-        // Jika API belum tersedia atau DB offline, otomatis gunakan dataset fallback
-        setApiSuburbs(null);
-      });
+        setApiError(null);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Could not load suburb leaderboard:", error);
+        setApiSuburbs([]);
+        setApiError("Leaderboard data could not be loaded.");
+      }
+    };
 
+    void loadLeaderboard();
     return () => {
-      isMounted = false;
+      controller.abort();
     };
   }, [propertyType, selectedState]);
 
-  // Filter suburbs by Search Query
   const filteredSuburbs = useMemo(() => {
-    const baseData =
-      apiSuburbs && apiSuburbs.length > 0
-        ? apiSuburbs
-        : propertyType === "houses"
-          ? MOCK_HOUSES_LEADERBOARD
-          : MOCK_UNITS_LEADERBOARD;
-
-    return baseData.filter((item) => {
+    return apiSuburbs.filter((item) => {
       const matchState =
         selectedState === "All Australia" || item.state === selectedState;
       const matchSearch =
@@ -98,37 +133,54 @@ export default function HomePage() {
 
       return matchState && matchSearch;
     });
-  }, [apiSuburbs, propertyType, selectedState, searchQuery]);
+  }, [apiSuburbs, selectedState, searchQuery]);
 
   const handleResetView = () => {
     setSelectedState("All Australia");
     setSearchQuery("");
     setSelectedSuburb(null);
+    setResetToken((token) => token + 1);
+  };
+
+  const handleStateChange = (state: AustraliaState) => {
+    setSelectedState(state);
+    setSelectedSuburb(null);
+  };
+
+  const handleSuburbSelect = (suburb: SuburbLeaderboardItem) => {
+    setSelectedSuburb(suburb);
+    if (suburb.state !== selectedState) {
+      setSelectedState(suburb.state);
+    }
   };
 
   return (
-    <div className={styles.pageContainer}>
+    <div style={homeStyles.page}>
       {/* Top Navigation Bar */}
       <HomeNavbar
         propertyType={propertyType}
         onPropertyTypeChange={setPropertyType}
         selectedState={selectedState}
-        onStateChange={setSelectedState}
+        onStateChange={handleStateChange}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onResetView={handleResetView}
       />
 
       {/* Main Grid: Map & Suburb Leaderboard */}
-      <main className={styles.mainGrid}>
+      <main style={homeStyles.mainGrid}>
         {/* Left Card: Australia Interactive Map */}
         <AustraliaMap
           propertyType={propertyType}
           selectedState={selectedState}
-          onStateSelect={setSelectedState}
+          onStateSelect={handleStateChange}
           suburbs={filteredSuburbs}
           selectedSuburb={selectedSuburb}
-          onSuburbSelect={setSelectedSuburb}
+          hoveredLeaderboardState={hoveredLeaderboardState}
+          onSuburbSelect={handleSuburbSelect}
+          resetToken={resetToken}
+          scaleType={scaleType}
+          onScaleTypeChange={setScaleType}
         />
 
         {/* Right Card: Suburb Leaderboard Table */}
@@ -137,7 +189,10 @@ export default function HomePage() {
           selectedState={selectedState}
           suburbs={filteredSuburbs}
           selectedSuburb={selectedSuburb}
-          onSuburbSelect={setSelectedSuburb}
+          onSuburbSelect={handleSuburbSelect}
+          onHoverStateChange={setHoveredLeaderboardState}
+          errorMessage={apiError}
+          scaleType={scaleType}
         />
       </main>
     </div>

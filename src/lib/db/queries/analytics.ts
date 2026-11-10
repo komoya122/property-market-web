@@ -172,6 +172,17 @@ export async function getLeaderboard(
 
   const normalizedPropertyType =
     propertyType.toLowerCase() === "units" ? "Units" : "Houses";
+  const latestPeriods = db
+    .select({
+      salCode2021: factPropertySales.salCode2021,
+      periodYear: sql<number>`MAX(${factPropertySales.periodYear})`.as(
+        "latest_period_year",
+      ),
+    })
+    .from(factPropertySales)
+    .where(eq(factPropertySales.propertyType, normalizedPropertyType))
+    .groupBy(factPropertySales.salCode2021)
+    .as("latest_periods");
 
   try {
     // Bangun kondisi filter
@@ -189,6 +200,13 @@ export async function getLeaderboard(
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(factPropertySales)
+      .innerJoin(
+        latestPeriods,
+        and(
+          eq(factPropertySales.salCode2021, latestPeriods.salCode2021),
+          eq(factPropertySales.periodYear, latestPeriods.periodYear),
+        ),
+      )
       .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
       .where(whereClause);
 
@@ -248,6 +266,13 @@ export async function getLeaderboard(
           seifaDecile: factSeifaIndexes.irsadDecile,
         })
         .from(factPropertySales)
+        .innerJoin(
+          latestPeriods,
+          and(
+            eq(factPropertySales.salCode2021, latestPeriods.salCode2021),
+            eq(factPropertySales.periodYear, latestPeriods.periodYear),
+          ),
+        )
         .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
         .leftJoin(factSeifaIndexes, eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021))
         .where(whereClause)
@@ -256,7 +281,9 @@ export async function getLeaderboard(
         .offset(offset);
 
       const items: LeaderboardItemDto[] = rows.map((row, idx) => {
-        const price = row.medianPrice ? Number(row.medianPrice) : null;
+        const isPublished = row.dataStatus !== "not_published";
+        const price =
+          isPublished && row.medianPrice != null ? Number(row.medianPrice) : null;
         return {
           rank: offset + idx + 1,
           salCode2021: row.salCode2021,
@@ -264,10 +291,15 @@ export async function getLeaderboard(
           state: row.stateCode,
           propertyType: row.propertyType,
           medianPrice: price,
-          medianRent: row.medianRent ? Number(row.medianRent) : null,
-          grossYield: row.grossYield ? Number(row.grossYield) : null,
-          yoyChange: row.priceChange12mPct ? Number(row.priceChange12mPct) : null,
-          salesVolume: row.salesVolume ?? null,
+          medianRent:
+            isPublished && row.medianRent != null ? Number(row.medianRent) : null,
+          grossYield:
+            isPublished && row.grossYield != null ? Number(row.grossYield) : null,
+          yoyChange:
+            isPublished && row.priceChange12mPct != null
+              ? Number(row.priceChange12mPct)
+              : null,
+          salesVolume: isPublished ? row.salesVolume ?? null : null,
           seifaDecile: row.seifaDecile ?? null,
           dataStatus: row.dataStatus,
           colorHex: getChoroplethColor(price),
@@ -309,8 +341,8 @@ export async function getLeaderboard(
 
   // Sorting
   filtered.sort((a, b) => {
-    let aVal = a.medianPrice;
-    let bVal = b.medianPrice;
+    let aVal: number | null = a.medianPrice;
+    let bVal: number | null = b.medianPrice;
 
     if (sortBy === "yoy_change") {
       aVal = a.yoyChange;
@@ -323,6 +355,8 @@ export async function getLeaderboard(
       bVal = b.seifaDecile;
     }
 
+    if (aVal == null) return bVal == null ? 0 : 1;
+    if (bVal == null) return -1;
     return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
   });
 
@@ -337,12 +371,12 @@ export async function getLeaderboard(
     state: item.state,
     propertyType: normalizedPropertyType,
     medianPrice: item.medianPrice,
-    medianRent: Math.round(item.medianPrice * 0.0003),
-    grossYield: 3.5,
+    medianRent: null,
+    grossYield: null,
     yoyChange: item.yoyChange,
     salesVolume: item.volume,
     seifaDecile: item.seifaDecile,
-    dataStatus: "published",
+    dataStatus: "sample",
     colorHex: item.colorHex,
     coordinates: {
       lat: item.coordinates.y,
@@ -456,11 +490,11 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
       },
       marketProfile: {
         propertyType: sales?.propertyType ?? "Houses",
-        medianPrice: isNotPublished || !sales?.medianPrice ? null : Number(sales.medianPrice),
-        medianRent: isNotPublished || !sales?.medianRent ? null : Number(sales.medianRent),
-        grossYield: isNotPublished || !sales?.grossYield ? null : Number(sales.grossYield),
+        medianPrice: isNotPublished || sales?.medianPrice == null ? null : Number(sales.medianPrice),
+        medianRent: isNotPublished || sales?.medianRent == null ? null : Number(sales.medianRent),
+        grossYield: isNotPublished || sales?.grossYield == null ? null : Number(sales.grossYield),
         salesVolume: isNotPublished ? null : sales?.salesVolume ?? null,
-        priceChange12mPct: isNotPublished || !sales?.priceChange12mPct ? null : Number(sales.priceChange12mPct),
+        priceChange12mPct: isNotPublished || sales?.priceChange12mPct == null ? null : Number(sales.priceChange12mPct),
         vacancyRate: isNotPublished || !sales?.vacancyRate ? null : Number(sales.vacancyRate),
         dataSource: sales?.dataSource ?? null,
         dataStatus: sales?.dataStatus ?? "not_published",

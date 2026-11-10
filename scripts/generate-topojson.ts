@@ -81,6 +81,25 @@ async function main() {
   fs.mkdirSync(statesOutputDir, { recursive: true });
 
   // ---------------------------------------------------------------------------
+  // 0. Compile full state outlines independently of the residential SAL filter
+  // ---------------------------------------------------------------------------
+  console.log("\n🗺️  0. Mengompilasi batas penuh delapan state dan territory utama...");
+  const stateBoundariesOutputFile = path.join(
+    outputDir,
+    "australia_states.topojson",
+  );
+  const stateBoundariesCmd = [
+    `-i ${shpPath}`,
+    `-filter "STE_CODE21 != '9' && STE_CODE21 != 'Z'"`,
+    `-each "state_code = STE_CODE21"`,
+    `-dissolve state_code`,
+    `-simplify 5% weighted keep-shapes`,
+    `-filter-fields state_code`,
+    `-o format=topojson quantization=100000 ${stateBoundariesOutputFile}`,
+  ].join(" ");
+  await mapshaper.runCommands(stateBoundariesCmd);
+
+  // ---------------------------------------------------------------------------
   // 1. Ekstraksi 10.381 Core Residential Suburbs (Invariant Population Filter)
   // ---------------------------------------------------------------------------
   console.log("📋 1. Membaca Master Dataset dan menyaring 10.381 Core Residential Suburbs...");

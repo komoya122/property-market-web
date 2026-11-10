@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     const sortBy = (searchParams.get("sort_by") as LeaderboardParams["sortBy"]) || "median_price";
     const sortOrder = (searchParams.get("sort_order") as LeaderboardParams["sortOrder"]) || "desc";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "50", 10)));
+    const limit = Math.min(10_000, Math.max(1, parseInt(searchParams.get("limit") || "50", 10)));
 
     const result = await getLeaderboard({
       state,
@@ -37,4 +37,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
