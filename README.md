@@ -6,39 +6,44 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_PostGIS-blue?logo=postgresql)](https://www.postgresql.org/)
 [![Vitest](https://img.shields.io/badge/Vitest-3.0-yellow?logo=vitest)](https://vitest.dev/)
 
-Platform web analitik pasar properti Australia berbasis **Next.js (App Router)**. Aplikasi ini menyajikan peta choropleth interaktif, metrik pertumbuhan harga per suburb/SAL, perbandingan lintas wilayah, konteks makroekonomi (suku bunga RBA, inflasi, demografi sensus ABS, indeks SEIFA, sekolah ACARA, dan statistik kriminalitas), serta transparansi kualitas data.
+Platform web analitik pasar properti Australia berbasis **Next.js 15 (App Router)**. Aplikasi ini menyajikan visualisasi peta choropleth interaktif, metrik pergerakan harga per suburb (SAL), leaderboard kinerja pasar, konteks makroekonomi (suku bunga kas RBA, inflasi, demografi sensus ABS, indeks sosio-ekonomi SEIFA, sekolah ACARA, dan statistik kriminalitas), serta transparansi kualitas data.
 
 > [!NOTE]
-> **Bukan Nasihat Keuangan:** Platform ini menyajikan data analitik dan statistik deskriptif untuk tujuan informasi umum dan riset pasar, bukan rekomendasi finansial atau investasi individual.
+> **Bukan Nasihat Keuangan:** Platform ini menyajikan data analitik dan statistik deskriptif untuk tujuan riset dan perbandingan pasar properti umum, bukan rekomendasi finansial atau investasi individual.
 
 ---
 
-## 🔗 Ekosistem Repository
+## 🔗 Ekosistem Repositori
 
-Proyek ini terbagi menjadi 2 repositori utama:
+Proyek ini terbagi menjadi 2 repositori:
 
 | Repositori | Cakupan / Tanggung Jawab | Tautan |
 | :--- | :--- | :---: |
 | **`property-market-web`** *(Repo Ini)* | Frontend Next.js (App Router), Route Handlers, skema database Drizzle ORM, visualisasi peta & chart, dan integrasi UI. | *(Anda sedang di sini)* |
 | **`property-market-api`** | Backend FastAPI, pipeline Machine Learning, data ingestion (CoreLogic/ABS/RBA/Domain), model prediksi harga & what-if scenario. | 🔗 [**GitHub: property-market-api**](https://github.com/komoya122/property-market-api) |
 
-> Untuk arsitektur pipeline data, model machine learning, atau spesifikasi OpenAPI backend, silakan merujuk langsung ke repositori [**property-market-api**](https://github.com/komoya122/property-market-api).
-
 ---
 
-## 🏛️ Arsitektur Singkat
+## 🏛️ Arsitektur Sistem
 
 ```text
-Browser (Klien Web)
+Peramban Web (Client)
        │
        ▼
-Next.js 15 App Router (Frontend + Server Components + Route Handlers)
+Next.js 15 App Router (Frontend UI + Server Components + Route Handlers)
        │
        ├─► PostgreSQL 16 + PostGIS (Drizzle ORM)
-       │     └─► Tabel Dimensi: dim_suburb, geo_suburb_polygon
-       │     └─► Tabel Fakta: sales, census, seifa, schools, crime, cash_rate
+       │     ├─► Dimensi: dim_suburb (10.381 core suburbs), geo_suburb_polygon
+       │     └─► Fakta: fact_property_sales, fact_census_demographics, 
+       │                fact_seifa_indexes, fact_schools_acara, fact_crime_stats,
+       │                fact_macro_cash_rate
        │
-       └─► property-market-api (FastAPI / ML Service via private network)
+       ├─► Static TopoJSON Assets (CDN / public/data/geo/)
+       │     └─► australia_suburbs.topojson (5.54 MB, shared-arcs mesh)
+       │     └─► states/*.topojson (Per-state local drill-down)
+       │     └─► suburb_centroids.json (Instant camera fly-to lookup)
+       │
+       └─► property-market-api (FastAPI ML Service via private network)
              └─► Proyeksi harga, scoring suburb, simulasi skenario what-if
 ```
 
@@ -46,89 +51,170 @@ Next.js 15 App Router (Frontend + Server Components + Route Handlers)
 
 ## 💻 Prasyarat Sistem
 
+Sebelum memulai, pastikan perangkat Anda telah terpasang:
 - **Node.js** `>= 20.0.0` (Disarankan Node.js 22 LTS)
-- **pnpm** `>= 9.0.0` (Disarankan `pnpm@12` via corepack)
-- **Docker & Docker Compose** (Untuk menjalankan PostgreSQL 16 + PostGIS lokal)
+- **pnpm** `>= 9.0.0` (Disarankan `pnpm@12` via corepack: `corepack enable`)
+- **Docker & Docker Compose** (Untuk database PostgreSQL 16 + PostGIS)
+- **Git**
 
 ---
 
-## 🚀 Panduan Memulai Cepat (Quick Start)
+## 🚀 Panduan Onboarding Developer (Setup Cepat)
 
-### 1. Kloning Repositori & Instal Dependensi
+### Langkah 1: Kloning Repositori & Instal Dependensi
 ```bash
 git clone https://github.com/komoya122/property-market-web.git
 cd property-market-web
 pnpm install
 ```
 
-### 2. Konfigurasi Environment Variable
-Salin berkas `.env.example` ke `.env.local`:
+### Langkah 2: Konfigurasi Environment Variable
+Salin berkas template environment:
 ```bash
 cp .env.example .env.local
 ```
-Sesuaikan konfigurasi jika diperlukan (secara default sudah terhubung ke database lokal port `5432`).
-
-### 3. Jalankan Database Lokal (Docker)
-Jalankan kontainer PostgreSQL 16 dengan ekstensi PostGIS:
-```bash
-docker compose up -d db
-```
-*Pastikan kontainer berstatus sehat (`healthy`) dengan memeriksa `docker compose ps`.*
-
-### 4. Setup Skema Database & Data Awal (Seeding)
-Terapkan skema tabel Drizzle dan masukkan dummy data pengujian:
-```bash
-# Sinkronkan skema tabel ke database
-pnpm db:push
-
-# Masukkan data dummy awal (NSW, VIC, dsb.)
-pnpm db:seed
-```
-
-### 5. Jalankan Aplikasi di Mode Pengembangan
-```bash
-pnpm dev
-```
-Buka peramban di [http://localhost:3000](http://localhost:3000).
+*Secara default, kredensial `.env.example` sudah disesuaikan untuk langsung terhubung ke container PostgreSQL Docker lokal pada port `5432`.*
 
 ---
 
-## 🛠️ Daftar Perintah (Scripts Cheatsheet)
+## 🛠️ Menjalankan Lingkungan Pengembangan (2 Pilihan)
+
+Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
+
+### 🌟 Pilihan A: Mode Pengembangan Lokal *(Sangat Direkomendasikan)*
+> **Gunakan mode ini untuk koding sehari-hari.** Docker hanya menjalankan database PostgreSQL, sedangkan aplikasi Next.js berjalan di host Anda agar fitur **Hot-Reload / Fast Refresh** bekerja instan.
+
+1. **Nyalakan Database PostgreSQL di Docker**:
+   ```bash
+   docker compose up -d db
+   ```
+   *Tunggu beberapa detik hingga database berstatus `healthy` (`docker compose ps`).*
+
+2. **Inisialisasi Skema & Data Database (Hanya saat pertama kali / DB kosong)**:
+   ```bash
+   # Buat tabel-tabel di database
+   pnpm db:push
+
+   # Isi data awal (Pilih salah satu):
+   pnpm db:seed    # Opsi 1: Cepat (Mock data 5 suburb contoh, cocok untuk UI dev cepat)
+   # ATAU
+   pnpm db:ingest  # Opsi 2: Riil (10.381 core residential suburbs dari dataset resmi)
+   ```
+
+3. **Generate Aset Peta Geospasial (TopoJSON)**:
+   ```bash
+   pnpm geo:build
+   ```
+   *Perintah ini akan menyederhanakan shapefile dan menghasilkan file TopoJSON nasional di `public/data/geo/`.*
+
+4. **Jalankan Next.js Development Server**:
+   ```bash
+   pnpm dev
+   ```
+   Buka peramban di: **[http://localhost:3000](http://localhost:3000)**.
+
+---
+
+### 🐳 Pilihan B: Mode Full Container Docker *(Pengujian Production / Staging)*
+> **Gunakan mode ini jika Anda ingin menguji aplikasi berjalan sepenuhnya di dalam container Docker** persis seperti di server produksi.
+
+1. **Build dan Jalankan Seluruh Container**:
+   ```bash
+   docker compose up -d --build
+   ```
+   *Perintah ini akan menyalakan container `db` (Postgres) dan container `web` (Next.js standalone build).*
+
+2. **Inisialisasi Database (Jika volume baru pertama kali dibuat)**:
+   Karena database awal masih kosong, lakukan sinkronisasi skema dari host:
+   ```bash
+   pnpm db:push
+   pnpm db:seed    # atau pnpm db:ingest
+   ```
+
+3. **Akses Aplikasi**:
+   Aplikasi container dapat diakses langsung di: **[http://localhost:3000](http://localhost:3000)**.
+
+---
+
+## ❓ FAQ & Troubleshooting
+
+### Q1: Mengapa port 3000 menampilkan halaman welcome lama dan port 3001 menampilkan halaman slicing baru?
+**Penyebab:**
+Container Docker `web` sedang berjalan di latar belakang dan mengunci port 3000, lalu Anda menjalankan `pnpm dev` di terminal lokal. Karena port 3000 sudah terpakai oleh Docker, Next.js otomatis berpindah ke port 3001.
+
+**Solusi:**
+Jika ingin koding lokal dengan hot-reload:
+```bash
+# Matikan container web di Docker (biarkan container db tetap menyala)
+docker compose stop web
+
+# Jalankan server lokal
+pnpm dev
+```
+Sekarang server lokal Anda akan kembali berjalan di **`http://localhost:3000`**.
+
+---
+
+### Q2: Apakah perlu migrate / push database setiap kali menyalakan Docker?
+**TIDAK.**
+Database menggunakan persistent volume Docker (`pgdata`). Seluruh skema tabel dan data yang sudah diisi akan tersimpan permanen meskipun container di-stop atau laptop dimatikan.
+
+**Anda hanya perlu menjalankan `pnpm db:push` jika:**
+1. Baru pertama kali clone repo di perangkat baru.
+2. Volume Docker sengaja dihapus (`docker compose down -v`).
+3. Ada perubahan/penambahan kolom baru di [`src/lib/db/schema.ts`](./src/lib/db/schema.ts).
+
+---
+
+### Q3: Error `ERR_PNPM_IGNORED_BUILDS` saat `docker compose build`?
+Pastikan Anda sudah menarik commit terbaru. Pengaturan `pnpm-workspace.yaml` telah menonaktifkan build scripts native yang tidak dibutuhkan di Docker (`better-sqlite3: false`, `msgpackr-extract: false`), dan `Dockerfile` telah dilengkapi opsi `--ignore-scripts`.
+
+---
+
+## 📜 Daftar Perintah (Scripts Cheatsheet)
 
 | Perintah | Deskripsi |
 | :--- | :--- |
-| `pnpm dev` | Menjalankan server pengembangan Next.js (port 3000) |
-| `pnpm build` | Membangun bundel produksi (*standalone output*) |
-| `pnpm start` | Menjalankan server aplikasi hasil build produksi |
-| `pnpm lint` | Memeriksa kerapian dan aturan kode dengan ESLint |
-| `pnpm typecheck` | Memeriksa integritas tipe TypeScript (`tsc --noEmit`) |
-| `pnpm test` | Menjalankan pengujian unit & kontrak API dengan Vitest |
-| `pnpm test:watch` | Menjalankan pengujian interaktif (Vitest watch mode) |
+| `pnpm dev` | Menjalankan Next.js development server lokal dengan Hot-Reload (port 3000) |
+| `pnpm build` | Membangun bundel produksi Next.js (*standalone build*) |
+| `pnpm start` | Menjalankan server aplikasi Next.js hasil build produksi |
+| `pnpm lint` | Memeriksa kepatuhan kode dengan ESLint (`eslint src tests`) |
+| `pnpm typecheck` | Memeriksa validitas tipe TypeScript (`tsc --noEmit`) |
+| `pnpm test` | Menjalankan unit test dan contract test dengan Vitest |
+| `pnpm test:watch` | Menjalankan Vitest dalam mode interaktif *watch* |
 | `pnpm test:e2e` | Menjalankan pengujian end-to-end dengan Playwright |
-| `pnpm db:push` | Mendorong perubahan skema `src/lib/db/schema.ts` langsung ke DB |
-| `pnpm db:generate` | Membuat berkas migrasi SQL baru di direktori `drizzle/` |
-| `pnpm db:migrate` | Menerapkan migrasi tertunda ke database PostgreSQL |
-| `pnpm db:seed` | Mengisi data dummy awal (*suburbs, polygons, sales, metrics*) |
-| `pnpm types:generate` | Mengenerate ulang tipe TypeScript dari `contracts/openapi.json` |
+| **`pnpm db:push`** | Mendorong dan menyinkronkan skema Drizzle langsung ke PostgreSQL |
+| **`pnpm db:seed`** | Mengisi data dummy pengujian cepat (5 mock suburbs) |
+| **`pnpm db:ingest`** | Menjalankan ETL Ingestion lengkap (10.381 core residential suburbs dari dataset resmi) |
+| **`pnpm geo:build`** | Mengompilasi Shapefile ABS ke TopoJSON teroptimasi (`<= 6 MB`) di `public/data/geo/` |
 
 ---
 
-## 📚 Panduan Lengkap & Dokumentasi
+## 📚 Tautan Dokumentasi Lanjutan
 
-Dokumentasi detail mengenai standar tim, arsitektur, dan database tersimpan di direktori [`docs/`](./docs/):
+Dokumentasi detail mengenai arsitektur, data, dan pipeline teknis:
 
-- 📖 [**SOP Development & Git Workflow**](./docs/development/README.md) — Aturan percabangan Git, micro-commits, konvensi PR, dan alur GitHub Actions (CI).
-- 🗄️ [**Panduan Migrasi & Seeding Database**](./docs/migration-db/README.md) — Cara mengelola skema Drizzle ORM, migrasi SQL, dan pengisian dataset.
-- 📋 [**General Project SOP**](./docs/General-SOP.md) — Standar umum fase pengembangan, DoR, DoD, dan aturan peer review tim.
-- 🎨 [**Design System & UI Guidelines**](./docs/DESIGN.md) — Palet warna (Light/Dark/Choropleth), token UI, dan aksesibilitas WCAG 2.2 AA.
-- 🤖 [**Agent & Architecture Boundaries**](./docs/AGENTS.md) — Batasan tanggung jawab kode antara modul web dan backend/AI model.
-- 📐 [**Panduan Implementasi Arsitektur**](./docs/Property%20Market%20App%20Panduan%20Implementasi.md) — Spesifikasi teknis arsitektur sistem dan visualisasi data.
+- 🗺️ [**Dokumentasi Pipeline Geospasial TopoJSON [BE 03]**](./docs/pipeline/geospatial-topojson.md) — Simplifikasi topologis poligon suburb Visvalingam & kompresi bundle <= 6 MB.
+- 📂 [**Dokumentasi Pipeline ETL Ingestion Data [BE 02]**](./docs/pipeline/etl-ingestion.md) — Kriteria *Invariant Population Filter* (10.381 suburbs) dan kamus data.
+- 🗄️ [**Panduan Migrasi & Seeding Database**](./docs/migration-db/README.md) — Detail skema tabel Drizzle ORM, query client, dan PostgreSQL 16.
+- 📖 [**SOP Development & Git Workflow**](./docs/development/README.md) — Standar branch, micro-commits, konvensi PR, dan aturan CI.
+- 🎨 [**Design System & UI Guidelines**](./docs/DESIGN.md) — Token warna (Light/Dark/Choropleth map), tipografi, dan aksesibilitas WCAG 2.2 AA.
+- 🤖 [**Agent & Architecture Boundaries**](./docs/AGENTS.md) — Panduan integrasi kode antara modul web dan backend/AI model.
 
 ---
 
-## 🤝 Kontribusi & Alur Kerja
+## 🤝 Alur Kontribusi Git
 
-1. Selalu buat branch baru dari `Develop` (`git checkout -b feat/nama-fitur`).
-2. Jangan pernah melakukan push langsung ke `main` atau `Develop`.
-3. Buat Pull Request (PR) ke branch `Develop` dan pastikan minimal 1 approval dari rekan tim serta status CI GitHub Actions hijau (✅).
-4. Jika CI mengalami kegagalan sistem/infrastruktur, buat GitHub Issue agar tim DevOps dapat menindaklanjutinya.
+1. Buat branch fitur dari `Develop`:
+   ```bash
+   git checkout -b feat/nama-fitur
+   ```
+2. Buat commit terstruktur secara berkala (*micro-commits*):
+   ```bash
+   git commit -m "feat(scope): deskripsi perubahan ringkas"
+   ```
+3. Sebelum push, pastikan linting, types, dan unit test lolos:
+   ```bash
+   pnpm lint && pnpm typecheck && pnpm test
+   ```
+4. Buka Pull Request (PR) ke branch `Develop` untuk di-review oleh rekan tim.
