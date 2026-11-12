@@ -154,6 +154,52 @@ export default function HomePage() {
     }
   };
 
+  const handleSuggestionSelect = (suggestion: {
+    salCode2021: string;
+    suburbName: string;
+    stateCode: string;
+    stateName: string;
+    postcode: string | null;
+    centroidLat: number | null;
+    centroidLon: number | null;
+  }) => {
+    const validStateCodes = new Set<SuburbLeaderboardItem["state"]>([
+      "NSW",
+      "VIC",
+      "QLD",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT",
+    ]);
+
+    const nextState = validStateCodes.has(suggestion.stateCode as SuburbLeaderboardItem["state"])
+      ? (suggestion.stateCode as SuburbLeaderboardItem["state"])
+      : "NSW";
+
+    const nextSuburb: SuburbLeaderboardItem = {
+      id: suggestion.salCode2021,
+      rank: 0,
+      suburb: suggestion.suburbName,
+      state: nextState,
+      medianPrice: null,
+      yoyChange: null,
+      volume: null,
+      seifaDecile: null,
+      colorHex: "#E9E9E9",
+      dataStatus: "published",
+      coordinates: {
+        x: suggestion.centroidLon ?? 0,
+        y: suggestion.centroidLat ?? 0,
+      },
+    };
+
+    setSearchQuery(suggestion.suburbName);
+    setSelectedState(nextState);
+    setSelectedSuburb(nextSuburb);
+  };
+
   return (
     <div style={homeStyles.page}>
       {/* Top Navigation Bar */}
@@ -164,6 +210,7 @@ export default function HomePage() {
         onStateChange={handleStateChange}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        onSelectSuggestion={handleSuggestionSelect}
         onResetView={handleResetView}
       />
 

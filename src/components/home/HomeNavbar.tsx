@@ -16,6 +16,15 @@ interface HomeNavbarProps {
   onStateChange: (state: AustraliaState) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  onSelectSuggestion?: (suggestion: {
+    salCode2021: string;
+    suburbName: string;
+    stateCode: string;
+    stateName: string;
+    postcode: string | null;
+    centroidLat: number | null;
+    centroidLon: number | null;
+  }) => void;
   onResetView: () => void;
 }
 
@@ -37,6 +46,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
   onStateChange,
   searchQuery,
   onSearchChange,
+  onSelectSuggestion,
   onResetView,
 }) => (
   <header style={homeStyles.navbar}>
@@ -59,7 +69,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
     <div style={homeStyles.navControls}>
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
       <StateFilterDropdown value={selectedState} onChange={onStateChange} />
-      <SuburbSearchBox value={searchQuery} onChange={onSearchChange} />
+      <SuburbSearchBox value={searchQuery} onChange={onSearchChange} onSelectSuggestion={onSelectSuggestion} />
       <ResetViewButton onClick={onResetView} />
     </div>
   </header>
