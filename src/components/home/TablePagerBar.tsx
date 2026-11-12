@@ -18,37 +18,83 @@ export function TablePagerBar({
   totalPages,
   onPageChange,
 }: TablePagerBarProps) {
-  const pageButton: React.CSSProperties = {
-    padding: 4,
-    border: 0,
-    background: "transparent",
-    color: "var(--color-secondary-900)",
-    cursor: "pointer",
-    font: "inherit",
-    fontSize: "var(--font-size-10)",
-  };
+  const prevDisabled = page <= 1;
+  const nextDisabled = page >= totalPages;
 
   return (
-    <footer style={homeStyles.tableFooter}>
-      <span>
-        Showing {start}–{end} of {total.toLocaleString("en-AU")}
+    <footer
+      style={homeStyles.tableFooter}
+      data-node-id="235:8690"
+      data-name="Table/Pager Bar"
+    >
+      <span
+        style={{
+          color: "var(--color-text-muted)",
+          fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+          fontSize: 12,
+          fontWeight: 400,
+          lineHeight: "18px",
+        }}
+        data-node-id="218:22612"
+      >
+        Showing {start}-{end} of {total.toLocaleString("en-AU")}
       </span>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 16,
+        }}
+        data-node-id="218:22613"
+        data-name="Frame"
+      >
         <button
           type="button"
-          style={{ ...pageButton, ...(page === 1 ? { color: "var(--color-neutral-400)", cursor: "not-allowed" } : {}) }}
-          disabled={page === 1}
+          data-node-id="218:22614"
+          style={{
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            color: prevDisabled ? "var(--color-neutral-400)" : "var(--color-text-muted)",
+            cursor: prevDisabled ? "not-allowed" : "pointer",
+            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontSize: 12,
+            fontWeight: 400,
+            lineHeight: "18px",
+          }}
+          disabled={prevDisabled}
           onClick={() => onPageChange(Math.max(page - 1, 1))}
         >
           Prev
         </button>
-        <span style={{ color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
-          {page}/{totalPages}
+        <span
+          data-node-id="218:22615"
+          style={{
+            color: "var(--color-text)",
+            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontSize: 12,
+            fontWeight: 500,
+            lineHeight: "18px",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {page} / {totalPages}
         </span>
         <button
           type="button"
-          style={{ ...pageButton, ...(page === totalPages ? { color: "var(--color-neutral-400)", cursor: "not-allowed" } : {}) }}
-          disabled={page === totalPages}
+          data-node-id="218:22616"
+          style={{
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            color: nextDisabled ? "var(--color-neutral-400)" : "var(--color-secondary-600)",
+            cursor: nextDisabled ? "not-allowed" : "pointer",
+            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontSize: 12,
+            fontWeight: 500,
+            lineHeight: "18px",
+          }}
+          disabled={nextDisabled}
           onClick={() => onPageChange(Math.min(page + 1, totalPages))}
         >
           Next

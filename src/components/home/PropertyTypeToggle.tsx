@@ -9,21 +9,32 @@ interface PropertyTypeToggleProps {
 
 export function PropertyTypeToggle({ value, onChange }: PropertyTypeToggleProps) {
   return (
-    <div style={homeStyles.segmentedToggle} role="group" aria-label="Property type">
-      {(["houses", "units"] as const).map((type) => (
-        <button
-          type="button"
-          key={type}
-          style={{
-            ...homeStyles.toggleButton,
-            ...(value === type ? homeStyles.toggleButtonActive : {}),
-          }}
-          aria-pressed={value === type}
-          onClick={() => onChange(type)}
-        >
-          {type === "houses" ? "Houses" : "Units"}
-        </button>
-      ))}
+    <div
+      style={homeStyles.segmentedToggle}
+      role="group"
+      aria-label="Property type"
+      data-node-id="115:61"
+      data-name="Segmented Toggle"
+    >
+      {(["houses", "units"] as const).map((type) => {
+        const isActive = value === type;
+        return (
+          <button
+            type="button"
+            key={type}
+            data-node-id={type === "houses" ? "115:56" : "115:64"}
+            data-name="Toggle Option"
+            style={{
+              ...homeStyles.toggleButton,
+              ...(isActive ? homeStyles.toggleButtonActive : {}),
+            }}
+            aria-pressed={isActive}
+            onClick={() => onChange(type)}
+          >
+            {type === "houses" ? "Houses" : "Units"}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -70,11 +70,23 @@ export function FilterQualityRisk({
       <button
         type="button"
         style={homeStyles.filterButton}
+        data-node-id="366:21654"
+        data-name="Button"
         aria-expanded={open}
         aria-controls="quality-risk-filter"
         onClick={() => setOpen((value) => !value)}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+          data-node-id="I366:21654;1495:12903"
+          data-name="Left icon"
+        >
           <path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5z" />
         </svg>
         Filters

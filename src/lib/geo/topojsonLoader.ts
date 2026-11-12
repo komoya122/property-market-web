@@ -32,6 +32,7 @@ export interface MapSuburbFeature {
   stateCode: string;
   path: string;
   centroid: [number, number];
+  bounds: [[number, number], [number, number]];
 }
 
 export interface MapStateFeature {
@@ -39,6 +40,7 @@ export interface MapStateFeature {
   name: string;
   path: string;
   centroid: [number, number];
+  bounds: [[number, number], [number, number]];
 }
 
 export interface MapCapitalFeature {
@@ -130,6 +132,7 @@ export async function loadAustraliaTopoJson(): Promise<AustraliaMapData> {
         name: state.name,
         path,
         centroid: pathGenerator.centroid(item) as [number, number],
+        bounds: pathGenerator.bounds(item) as [[number, number], [number, number]],
       };
     })
     .filter((state): state is MapStateFeature => state !== null);
@@ -151,6 +154,7 @@ export async function loadAustraliaTopoJson(): Promise<AustraliaMapData> {
         stateCode: state.code,
         path,
         centroid,
+        bounds: pathGenerator.bounds(item) as [[number, number], [number, number]],
       };
     })
     .filter((suburb): suburb is MapSuburbFeature => suburb !== null);

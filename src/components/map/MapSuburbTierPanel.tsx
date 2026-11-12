@@ -1,0 +1,232 @@
+import React from "react";
+import type { PropertyType, SuburbLeaderboardItem } from "@/types/market";
+
+interface MapSuburbTierPanelProps {
+  propertyType: PropertyType;
+  stateCode: string;
+  capitalName: string;
+  suburbs: SuburbLeaderboardItem[];
+}
+
+const TIER_STYLES: Record<
+  PropertyType,
+  {
+    titleSuffix: string;
+    tag: string;
+    background: string[];
+    color: string[];
+    priceColor: string[];
+  }
+> = {
+  houses: {
+    titleSuffix: "· Suburb Tiers",
+    tag: "Choropleth Tiers",
+    background: ["#FEF0E9", "#FDE0D3", "#FCBA82", "#FA8252", "#EB590D", "#C2400D"],
+    color: ["#7D2E12", "#7D2E12", "#421408", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    priceColor: ["#7D2E12", "#7D2E12", "#421408", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+  },
+  units: {
+    titleSuffix: "— Suburb SAL Ramp",
+    tag: "6-Step Ramp",
+    background: ["#E5F0ED", "#CCE0DB", "#B2D1C9", "#66A394", "#338770", "#00694A"],
+    color: ["#212121", "#212121", "#212121", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    priceColor: ["#404D61", "#404D61", "#404D61", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+  },
+};
+
+function formatCompactPrice(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}m`;
+  if (value >= 1_000) return `$${Math.round(value / 1_000)}k`;
+  return `$${Math.round(value)}`;
+}
+
+export function MapSuburbTierPanel({
+  propertyType,
+  stateCode,
+  capitalName,
+  suburbs,
+}: MapSuburbTierPanelProps) {
+  const design = TIER_STYLES[propertyType];
+  const title = `${propertyType === "houses" ? "Greater " : ""}${capitalName} ${design.titleSuffix}`;
+
+  // Urutkan suburbs dari Tier 1 (harga termurah/warna paling muda di baris 1 kolom 1)
+  // hingga Tier 6 (harga termahal/warna paling tua di baris 2 kolom 3) sesuai desain Figma 188:2587
+  const orderedSuburbs = React.useMemo(() => {
+    const valid = suburbs.filter(
+      (s) => s.dataStatus !== "not_published" && s.medianPrice != null && s.medianPrice > 0,
+    );
+    const unpub = suburbs.filter(
+      (s) => s.dataStatus === "not_published" || s.medianPrice == null || s.medianPrice <= 0,
+    );
+    valid.sort((a, b) => (a.medianPrice ?? 0) - (b.medianPrice ?? 0));
+    return [...valid, ...unpub].slice(0, 6);
+  }, [suburbs]);
+
+  return (
+    <aside
+      aria-label={title}
+      data-state-code={stateCode}
+      style={{
+        position: "absolute",
+        zIndex: 4,
+        left: 16,
+        bottom: 8,
+        width: propertyType === "houses" ? 320 : 330,
+        height: propertyType === "houses" ? 193 : 199,
+        maxWidth: "calc(100% - 32px)",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        overflow: "hidden",
+        padding: 12,
+        border: `1px solid ${propertyType === "houses" ? "#E0E5F0" : "#E9E9E9"}`,
+        borderRadius: 10,
+        background: "#FFFFFF",
+        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
+        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+      }}
+    >
+      <header
+        style={{
+          display: "flex",
+          height: 19,
+          flexShrink: 0,
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 6,
+        }}
+      >
+        <span
+          style={{
+            overflow: "hidden",
+            color: "#212121",
+            fontSize: 12,
+            fontWeight: 600,
+            lineHeight: "16px",
+            letterSpacing: "0.6px",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {title}
+        </span>
+        <span
+          style={{
+            flexShrink: 0,
+            padding: "3px 8px",
+            border: "1px solid #D9E3F0",
+            borderRadius: 999,
+            background: "#F0F5FA",
+            color: "#3366A6",
+            fontSize: 9,
+            fontWeight: 700,
+            lineHeight: "11px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {design.tag}
+        </span>
+      </header>
+
+      {[orderedSuburbs.slice(0, 3), orderedSuburbs.slice(3, 6)].map((row, rowIndex) => (
+        <div
+          key={rowIndex}
+          style={{
+            display: "flex",
+            height: propertyType === "houses" ? 48 : rowIndex === 0 ? 49 : 51,
+            flexShrink: 0,
+            gap: 6,
+          }}
+        >
+          {row.map((item, index) => {
+            const tierIndex = rowIndex * 3 + index;
+            const isUnpublished =
+              item.dataStatus === "not_published" || item.medianPrice == null;
+
+            return (
+              <div
+                key={item.id}
+                data-tier-rank={tierIndex + 1}
+                data-tier-suburb={item.suburb}
+                aria-label={`Tier ${tierIndex + 1}: ${item.suburb}`}
+                style={{
+                  display: "flex",
+                  minWidth: 0,
+                  flex: "1 1 0",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  gap: 2,
+                  overflow: "hidden",
+                  boxSizing: "border-box",
+                  padding: "6px 8px",
+                  borderRadius: 6,
+                  background: isUnpublished
+                    ? "#E9E9E9"
+                    : design.background[tierIndex],
+                  color: isUnpublished ? "#4D4D4D" : design.color[tierIndex],
+                  fontWeight: 500,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span
+                  style={{
+                    overflow: "hidden",
+                    fontSize: 12,
+                    lineHeight: "18px",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {item.suburb}
+                </span>
+                <span
+                  style={{
+                    color: isUnpublished
+                      ? "#4D4D4D"
+                      : design.priceColor[tierIndex],
+                    fontSize: 10,
+                    lineHeight: "16px",
+                  }}
+                >
+                  {formatCompactPrice(item.medianPrice)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+
+      <div
+        style={{
+          display: "flex",
+          height: 28,
+          flexShrink: 0,
+          alignItems: "center",
+          gap: 6,
+          overflow: "hidden",
+          boxSizing: "border-box",
+          padding: "6px 8px",
+          border: "1px solid #E0E5F0",
+          borderRadius: 4,
+          background: "#F5F7FC",
+          color: "#404D66",
+          lineHeight: "normal",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {propertyType === "houses" && (
+          <span style={{ color: "#59667A", fontSize: 11 }}>
+            {capitalName} GPO · Baseline
+          </span>
+        )}
+        {propertyType === "units" && (
+          <img src="/icons/map-star.svg" width="14" height="14" alt="" />
+        )}
+        <span style={{ fontSize: 10 }}>
+          {capitalName} CBD (Reference Point)
+        </span>
+      </div>
+    </aside>
+  );
+}

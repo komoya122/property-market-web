@@ -63,6 +63,18 @@ describe("Australia TopoJSON map loader", () => {
     });
     expect(map.suburbs.every((suburb) => suburb.path.length > 0)).toBe(true);
     expect(map.states.every((state) => state.path.length > 0)).toBe(true);
+    expect(map.suburbs.every((suburb) => (
+      Number.isFinite(suburb.bounds[0][0]) &&
+      Number.isFinite(suburb.bounds[0][1]) &&
+      Number.isFinite(suburb.bounds[1][0]) &&
+      Number.isFinite(suburb.bounds[1][1])
+    ))).toBe(true);
+    expect(map.states.every((state) => (
+      Number.isFinite(state.bounds[0][0]) &&
+      Number.isFinite(state.bounds[0][1]) &&
+      Number.isFinite(state.bounds[1][0]) &&
+      Number.isFinite(state.bounds[1][1])
+    ))).toBe(true);
   }, 15_000);
 
   it("surfaces boundary loading failures", async () => {

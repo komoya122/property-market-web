@@ -153,13 +153,45 @@ export function SuburbSearchBox({
   };
 
   return (
-    <div style={homeStyles.searchWrap} ref={ref}>
-      <span style={{ position: "absolute", left: 8 }} aria-hidden="true">
-        <img src="/icons/icon-search.svg" width="13" height="13" alt="" />
+    <div
+      style={homeStyles.searchWrap}
+      ref={ref}
+      data-node-id="116:94"
+      data-name="Search Bar"
+    >
+      <span
+        style={{
+          position: "absolute",
+          left: 12,
+          display: "flex",
+          alignItems: "center",
+          pointerEvents: "none",
+        }}
+        aria-hidden="true"
+        data-node-id="116:95"
+        data-name="icon/search"
+      >
+        <svg width="15" height="15" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M9.75 5.25C9.75 7.73528 7.73528 9.75 5.25 9.75C2.76472 9.75 0.75 7.73528 0.75 5.25C0.75 2.76472 2.76472 0.75 5.25 0.75C7.73528 0.75 9.75 2.76472 9.75 5.25Z"
+            stroke="var(--color-text-muted)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8.75 8.75L12.25 12.25"
+            stroke="var(--color-text-muted)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </span>
       <input
         style={homeStyles.searchInput}
         type="search"
+        role="combobox"
         placeholder="Search suburb"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -168,7 +200,8 @@ export function SuburbSearchBox({
         aria-label="Search suburb"
         aria-autocomplete="list"
         aria-expanded={open}
-        aria-controls={open ? "suburb-search-suggestions" : undefined}
+        aria-controls="suburb-search-suggestions"
+        data-node-id="116:99"
       />
       {open && (
         <div
@@ -182,7 +215,7 @@ export function SuburbSearchBox({
             left: 0,
             right: 0,
             overflow: "hidden",
-            border: "1px solid var(--color-neutral-100)",
+            border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-input)",
             background: "var(--color-bg)",
             boxShadow: "var(--shadow-md)",

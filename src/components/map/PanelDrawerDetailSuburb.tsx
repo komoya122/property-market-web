@@ -1,6 +1,6 @@
 import React from "react";
-import { PropertyType, SuburbLeaderboardItem } from "@/types/market";
-import homeStyles from "./homeStyles";
+import type { PropertyType, SuburbLeaderboardItem } from "@/types/market";
+import homeStyles from "../home/homeStyles";
 
 export interface QuickInspectData {
   identity: {

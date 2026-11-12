@@ -7,6 +7,7 @@ import { EmptyState } from "./EmptyState";
 import {
   DEFAULT_QUALITY_FILTERS,
   FilterQualityRisk,
+  QualityFilters,
 } from "./FilterQualityRisk";
 import homeStyles from "./homeStyles";
 import { TablePagerBar } from "./TablePagerBar";
@@ -20,6 +21,8 @@ interface SuburbLeaderboardProps {
   onHoverStateChange: (state: AustraliaState | null) => void;
   errorMessage?: string | null;
   scaleType: "log" | "linear";
+  qualityFilters?: QualityFilters;
+  onQualityFiltersChange?: (filters: QualityFilters) => void;
 }
 
 type SortField = "rank" | "suburb" | "state" | "medianPrice" | "yoyChange" | "volume" | "seifaDecile";
@@ -51,7 +54,7 @@ function formatPercent(value: number | null) {
 const columnStyle: React.CSSProperties = {
   ...homeStyles.th,
   height: 34,
-  padding: "0 6px",
+  padding: "8px 6px",
 };
 
 const sortIconStyle: React.CSSProperties = {
@@ -71,12 +74,17 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   onHoverStateChange,
   errorMessage,
   scaleType,
+  qualityFilters,
+  onQualityFiltersChange,
 }) => {
   const [sortField, setSortField] = useState<SortField>("rank");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState(DEFAULT_QUALITY_FILTERS);
+  const [internalFilters, setInternalFilters] = useState(DEFAULT_QUALITY_FILTERS);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const filters = qualityFilters ?? internalFilters;
+  const setFilters = onQualityFiltersChange ?? setInternalFilters;
 
   const filteredSuburbs = useMemo(() => suburbs.filter((item) => {
     if (filters.observedOnly && item.dataStatus !== "published") return false;
@@ -126,21 +134,28 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
     }
   };
 
-  const headers: { field: SortField; title: string }[] = [
-    { field: "rank", title: "Rank" },
-    { field: "suburb", title: "Suburb" },
-    { field: "state", title: "State" },
-    { field: "medianPrice", title: "Median" },
-    { field: "yoyChange", title: "YoY" },
+  const headers: { field: SortField; title: string; width: number }[] = [
+    { field: "rank", title: "Rank", width: 59 },
+    { field: "suburb", title: "Suburb", width: 107 },
+    { field: "state", title: "State", width: 60 },
+    { field: "medianPrice", title: "Median", width: 98 },
+    { field: "yoyChange", title: "YoY", width: 52 },
   ];
 
   return (
-    <section style={{ ...homeStyles.card, ...homeStyles.tableCard }} aria-label="Suburb leaderboard">
-      <header style={homeStyles.tableHeader}>
-        <div>
-          <h2 style={homeStyles.cardTitle}>Suburb leaderboard · {selectedState}</h2>
-          <p style={homeStyles.cardSubtitle}>
-            {propertyType === "houses" ? "Houses" : "Units"}, sorted by Median Price. Ranks reflect active filters.
+    <section
+      style={{ ...homeStyles.card, ...homeStyles.tableCard }}
+      aria-label="Suburb leaderboard"
+      data-node-id="366:21649"
+      data-name="Leaderboard Panel"
+    >
+      <header style={homeStyles.tableHeader} data-node-id="366:21650">
+        <div data-node-id="366:21651" data-name="Frame">
+          <h2 style={homeStyles.boardTitle} data-node-id="366:21652">
+            Suburb leaderboard · {selectedState}
+          </h2>
+          <p style={homeStyles.boardSubtitle} data-node-id="366:21653">
+            {propertyType === "houses" ? "Houses" : "Units"}, sorted by Median Price. Click a row to fly to the suburb on the map.
           </p>
         </div>
         <FilterQualityRisk
@@ -164,11 +179,11 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
         />
       ) : (
         <div style={homeStyles.tableWrap}>
-          <table style={homeStyles.table}>
-            <thead>
+          <table style={homeStyles.table} data-node-id="219:25440" data-name="Table">
+            <thead data-node-id="214:20682" data-name="Header tabel">
               <tr>
-                {headers.map(({ field, title }) => (
-                  <th key={field} scope="col" style={columnStyle}>
+                {headers.map(({ field, title, width }) => (
+                  <th key={field} scope="col" style={{ ...columnStyle, width }}>
                     <button
                       type="button"
                       onClick={() => changeSort(field)}
@@ -178,9 +193,14 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     </button>
                   </th>
                 ))}
-                <th scope="col" style={{ ...columnStyle, cursor: "default" }}>12M Fcst</th>
+                <th scope="col" style={{ ...columnStyle, width: 80, cursor: "default" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                    12M Fcst
+                    <span style={sortIconStyle} aria-hidden="true" />
+                  </span>
+                </th>
                 {(["volume", "seifaDecile"] as const).map((field) => (
-                  <th key={field} scope="col" style={columnStyle}>
+                  <th key={field} scope="col" style={{ ...columnStyle, width: field === "volume" ? 69 : 63 }}>
                     <button type="button" onClick={() => changeSort(field)} style={headerButtonStyle}>
                       {field === "volume" ? "Volume" : "SEIFA"}
                       <span style={sortIconStyle} aria-hidden="true" />
@@ -192,10 +212,23 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
             <tbody>
               {pageItems.map((item) => {
                 const selected = isSameSuburb(selectedSuburb, item);
-                const activeRow = selected || hoveredId === item.id;
-                const activeCellStyle: React.CSSProperties = activeRow
-                  ? { background: "#FEF0E9" }
-                  : {};
+                const hovered = hoveredId === item.id;
+                const activeRow = selected || hovered;
+
+                // Figma 219:25439 (Select: #FEF0E9) vs Figma 219:24438 (Hover: rgba(254, 240, 233, 0.6))
+                const rowBackground = selected
+                  ? "#FEF0E9"
+                  : hovered
+                  ? "rgba(254, 240, 233, 0.6)"
+                  : "transparent";
+
+                const activeCellStyle: React.CSSProperties = {
+                  background: rowBackground,
+                  border: "none",
+                  borderBottom: "none",
+                  transition: "background-color var(--transition-fast)",
+                };
+
                 return (
                   <tr
                     key={item.id}
@@ -209,51 +242,79 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       onHoverStateChange(null);
                     }}
                     aria-selected={selected}
+                    data-node-id={selected ? "219:25439" : hovered ? "219:24438" : undefined}
+                    data-variant={selected ? "Table Select" : hovered ? "Table Hover" : undefined}
                     style={{ cursor: "pointer" }}
                   >
                     <td style={{
                       ...homeStyles.td,
                       ...activeCellStyle,
+                      width: 59,
                       borderTopLeftRadius: activeRow ? 8 : undefined,
                       borderBottomLeftRadius: activeRow ? 8 : undefined,
                       color: "var(--color-text-muted)",
                     }}>
                       {rankById.get(item.id) ?? item.rank}
                     </td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, maxWidth: 132 }}>
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          display: "inline-block",
-                          width: 8,
-                          height: 8,
-                          marginRight: 6,
-                          borderRadius: 2,
-                          background: getChoroplethColor(
-                            item.dataStatus === "not_published" ? null : item.medianPrice,
-                            prices,
-                            scaleType,
-                          ),
-                        }}
-                      />
-                      <span style={{ display: "inline-block", maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle" }}>
-                        {item.suburb}
-                      </span>
+                    <td style={{ ...homeStyles.td, ...activeCellStyle, width: 107 }}>
+                      <div style={{ display: "flex", alignItems: "center" }}>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            display: "inline-block",
+                            width: 9,
+                            height: 9,
+                            marginRight: 6,
+                            borderRadius: 2,
+                            flexShrink: 0,
+                            background: getChoroplethColor(
+                              item.dataStatus === "not_published" ? null : item.medianPrice,
+                              prices,
+                              scaleType,
+                            ),
+                          }}
+                        />
+                        <span
+                          style={{
+                            display: "inline-block",
+                            maxWidth: 92,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            verticalAlign: "middle",
+                            color: "var(--color-text)",
+                            fontWeight: 500,
+                          }}
+                        >
+                          {item.suburb}
+                        </span>
+                      </div>
                     </td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, color: "var(--color-text-muted)" }}>{item.state}</td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, fontVariantNumeric: "tabular-nums" }}>{formatPrice(item.medianPrice)}</td>
+                    <td style={{ ...homeStyles.td, ...activeCellStyle, width: 60, color: "var(--color-text-muted)" }}>{item.state}</td>
                     <td style={{
                       ...homeStyles.td,
                       ...activeCellStyle,
+                      width: 98,
+                      color: "var(--color-text)",
+                      fontWeight: 500,
+                      fontVariantNumeric: "tabular-nums",
+                    }}>
+                      {formatPrice(item.medianPrice)}
+                    </td>
+                    <td style={{
+                      ...homeStyles.td,
+                      ...activeCellStyle,
+                      width: 52,
+                      fontWeight: 500,
                       color: item.yoyChange == null ? "var(--color-text-muted)" : item.yoyChange < 0 ? "var(--color-danger-900)" : "var(--color-secondary-900)",
                     }}>
                       {formatPercent(item.yoyChange)}
                     </td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, color: "var(--color-text-muted)" }} aria-label="Forecast unavailable">—</td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, color: "var(--color-text-muted)" }}>{item.volume ?? "—"}</td>
+                    <td style={{ ...homeStyles.td, ...activeCellStyle, width: 80, color: "var(--color-text-muted)" }} aria-label="Forecast unavailable">—</td>
+                    <td style={{ ...homeStyles.td, ...activeCellStyle, width: 69, color: "var(--color-text-muted)" }}>{item.volume ?? "—"}</td>
                     <td style={{
                       ...homeStyles.td,
                       ...activeCellStyle,
+                      width: 63,
                       borderTopRightRadius: activeRow ? 8 : undefined,
                       borderBottomRightRadius: activeRow ? 8 : undefined,
                       color: "var(--color-text-muted)",

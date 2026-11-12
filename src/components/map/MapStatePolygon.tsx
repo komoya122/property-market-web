@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { MapStateFeature } from "@/lib/geo/topojsonLoader";
+import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
 
 interface MapStatePolygonProps {
   feature: MapStateFeature;

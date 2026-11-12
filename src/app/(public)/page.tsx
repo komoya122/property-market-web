@@ -3,9 +3,14 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
-import { AustraliaMap } from "@/components/home/AustraliaMap";
+import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
+import {
+  DEFAULT_QUALITY_FILTERS,
+  QualityFilters,
+} from "@/components/home/FilterQualityRisk";
 import homeStyles from "@/components/home/homeStyles";
+import layoutStyles from "@/components/home/dashboardLayout.module.css";
 
 interface ApiLeaderboardItem {
   rank: number;
@@ -26,6 +31,16 @@ interface ApiLeaderboardItem {
   };
 }
 
+function availableInputCount(item: SuburbLeaderboardItem) {
+  return [
+    item.medianPrice,
+    item.grossYield,
+    item.yoyChange,
+    item.volume,
+    item.seifaDecile,
+  ].filter((value) => value != null).length;
+}
+
 export default function HomePage() {
   const [propertyType, setPropertyType] = useState<PropertyType>("houses");
   const [selectedState, setSelectedState] = useState<AustraliaState>("All Australia");
@@ -33,9 +48,10 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSuburb, setSelectedSuburb] = useState<SuburbLeaderboardItem | null>(null);
   const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[]>([]);
+  const [qualityFilters, setQualityFilters] = useState<QualityFilters>(DEFAULT_QUALITY_FILTERS);
   const [apiError, setApiError] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState(0);
-  const [scaleType, setScaleType] = useState<"log" | "linear">("log");
+  const scaleType: "log" | "linear" = "log";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -123,8 +139,35 @@ export default function HomePage() {
     };
   }, [propertyType, selectedState]);
 
-  const filteredSuburbs = useMemo(() => {
+  useEffect(() => {
+    if (!selectedSuburb) return;
+    const updatedSuburb = apiSuburbs.find(
+      (item) => item.id === selectedSuburb.id,
+    );
+    if (updatedSuburb && updatedSuburb !== selectedSuburb) {
+      setSelectedSuburb(updatedSuburb);
+    }
+  }, [apiSuburbs, selectedSuburb]);
+
+  const qualityFilteredSuburbs = useMemo(() => {
     return apiSuburbs.filter((item) => {
+      if (qualityFilters.observedOnly && item.dataStatus !== "published") return false;
+      if (availableInputCount(item) < qualityFilters.minimumInputs) return false;
+      if (
+        item.medianPrice != null &&
+        item.medianPrice > qualityFilters.maximumMedianPrice * 1_000_000
+      ) {
+        return false;
+      }
+      return (
+        item.seifaDecile == null ||
+        item.seifaDecile >= qualityFilters.minimumSeifaDecile
+      );
+    });
+  }, [apiSuburbs, qualityFilters]);
+
+  const filteredSuburbs = useMemo(() => {
+    return qualityFilteredSuburbs.filter((item) => {
       const matchState =
         selectedState === "All Australia" || item.state === selectedState;
       const matchSearch =
@@ -133,12 +176,13 @@ export default function HomePage() {
 
       return matchState && matchSearch;
     });
-  }, [apiSuburbs, selectedState, searchQuery]);
+  }, [qualityFilteredSuburbs, selectedState, searchQuery]);
 
   const handleResetView = () => {
     setSelectedState("All Australia");
     setSearchQuery("");
     setSelectedSuburb(null);
+    setQualityFilters(DEFAULT_QUALITY_FILTERS);
     setResetToken((token) => token + 1);
   };
 
@@ -149,7 +193,7 @@ export default function HomePage() {
 
   const handleSuburbSelect = (suburb: SuburbLeaderboardItem) => {
     setSelectedSuburb(suburb);
-    if (suburb.state !== selectedState) {
+    if (suburb.state && suburb.state !== selectedState) {
       setSelectedState(suburb.state);
     }
   };
@@ -201,7 +245,12 @@ export default function HomePage() {
   };
 
   return (
-    <div style={homeStyles.page}>
+    <div
+      style={homeStyles.page}
+      className={layoutStyles.page}
+      data-node-id="154:5891"
+      data-name="Houses"
+    >
       {/* Top Navigation Bar */}
       <HomeNavbar
         propertyType={propertyType}
@@ -215,19 +264,18 @@ export default function HomePage() {
       />
 
       {/* Main Grid: Map & Suburb Leaderboard */}
-      <main style={homeStyles.mainGrid}>
+      <main className={layoutStyles.mainGrid}>
         {/* Left Card: Australia Interactive Map */}
         <AustraliaMap
           propertyType={propertyType}
           selectedState={selectedState}
           onStateSelect={handleStateChange}
-          suburbs={filteredSuburbs}
+          suburbs={qualityFilteredSuburbs}
           selectedSuburb={selectedSuburb}
           hoveredLeaderboardState={hoveredLeaderboardState}
           onSuburbSelect={handleSuburbSelect}
           resetToken={resetToken}
           scaleType={scaleType}
-          onScaleTypeChange={setScaleType}
         />
 
         {/* Right Card: Suburb Leaderboard Table */}
@@ -240,6 +288,8 @@ export default function HomePage() {
           onHoverStateChange={setHoveredLeaderboardState}
           errorMessage={apiError}
           scaleType={scaleType}
+          qualityFilters={qualityFilters}
+          onQualityFiltersChange={setQualityFilters}
         />
       </main>
     </div>

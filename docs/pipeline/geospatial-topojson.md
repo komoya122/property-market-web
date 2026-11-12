@@ -96,6 +96,15 @@ tersedia. Kontrol peta mendukung pan, zoom, reset, marker ibu kota, dan penanda
 CBD Sydney. Detail quick-inspect diambil dari endpoint
 `/api/suburbs/:code/quick-inspect`.
 
+Komponen peta berada di `src/components/map/`. `AustraliaMap.tsx` mengatur
+viewport dan interaksi; `NationalMapLayer.tsx` merender batas negara bagian
+serta bubble ibu kota yang ukurannya mengikuti volume penjualan yang tersedia.
+Renderer suburb terpisah di `states/` untuk NSW, VIC, QLD, WA, SA, TAS, ACT,
+dan NT, sementara `StateSuburbLayer.tsx` dan komponen poligon menangani logika
+render bersama. `StateLocator.tsx` menunjukkan posisi state aktif pada peta
+Australia mini. Perubahan viewport menggunakan transform CSS agar zoom halus,
+dan kontrol reset mengembalikan pan serta zoom ke posisi awal.
+
 Leaderboard menampilkan observasi periode terbaru untuk tiap suburb, bukan
 baris tahunan historis berulang. Frontend memuat data dalam halaman hingga
 10.000 baris agar skala peta memakai semua suburb yang tersedia, sementara
