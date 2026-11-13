@@ -216,6 +216,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                 const activeRow = selected || hovered;
 
                 // Figma 219:25439 (Select: #FEF0E9) vs Figma 219:24438 (Hover: rgba(254, 240, 233, 0.6))
+                // Dark mode hover and select overrides are applied via globals.css with tr[data-leaderboard-row]
                 const rowBackground = selected
                   ? "#FEF0E9"
                   : hovered
@@ -226,7 +227,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                   background: rowBackground,
                   border: "none",
                   borderBottom: "none",
-                  transition: "background-color var(--transition-fast)",
+                  transition: "background-color var(--transition-fast), color var(--transition-fast)",
                 };
 
                 return (
@@ -242,6 +243,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       onHoverStateChange(null);
                     }}
                     aria-selected={selected}
+                    data-leaderboard-row=""
                     data-node-id={selected ? "219:25439" : hovered ? "219:24438" : undefined}
                     data-variant={selected ? "Table Select" : hovered ? "Table Hover" : undefined}
                     style={{ cursor: "pointer" }}
@@ -252,7 +254,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       width: 59,
                       borderTopLeftRadius: activeRow ? 8 : undefined,
                       borderBottomLeftRadius: activeRow ? 8 : undefined,
-                      color: "var(--color-text-muted)",
+                      color: activeRow ? "var(--color-text)" : "var(--color-text-muted)",
+                      fontWeight: activeRow ? 600 : 500,
                     }}>
                       {rankById.get(item.id) ?? item.rank}
                     </td>
@@ -300,13 +303,21 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     }}>
                       {formatPrice(item.medianPrice)}
                     </td>
-                    <td style={{
-                      ...homeStyles.td,
-                      ...activeCellStyle,
-                      width: 52,
-                      fontWeight: 500,
-                      color: item.yoyChange == null ? "var(--color-text-muted)" : item.yoyChange < 0 ? "var(--color-danger-900)" : "var(--color-secondary-900)",
-                    }}>
+                    <td
+                      data-positive={item.yoyChange != null && item.yoyChange > 0 ? "true" : undefined}
+                      data-negative={item.yoyChange != null && item.yoyChange < 0 ? "true" : undefined}
+                      style={{
+                        ...homeStyles.td,
+                        ...activeCellStyle,
+                        width: 52,
+                        fontWeight: 500,
+                        color: item.yoyChange == null
+                          ? "var(--color-text-muted)"
+                          : item.yoyChange < 0
+                          ? "var(--color-danger)"
+                          : "var(--color-success)",
+                      }}
+                    >
                       {formatPercent(item.yoyChange)}
                     </td>
                     <td style={{ ...homeStyles.td, ...activeCellStyle, width: 80, color: "var(--color-text-muted)" }} aria-label="Forecast unavailable">—</td>

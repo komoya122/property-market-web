@@ -98,3 +98,51 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ===== LEADERBOARD TABLE: Row Hover and Selection Styles ===== */
+tr[data-leaderboard-row] {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+tr[data-leaderboard-row]:hover td {
+  background-color: var(--color-table-row-hover);
+}
+
+tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: var(--color-table-row-selected);
+}
+
+tr[data-leaderboard-row]:hover td:first-child,
+tr[data-leaderboard-row][aria-selected="true"] td:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+tr[data-leaderboard-row]:hover td:last-child,
+tr[data-leaderboard-row][aria-selected="true"] td:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Dark mode specific leaderboard table overrides */
+:root[data-theme="dark"] tr[data-leaderboard-row]:hover td,
+html[data-theme="dark"] tr[data-leaderboard-row]:hover td,
+html.dark tr[data-leaderboard-row]:hover td {
+  background-color: var(--color-table-row-hover, rgba(244, 101, 35, 0.14)) !important;
+}
+
+:root[data-theme="dark"] tr[data-leaderboard-row][aria-selected="true"] td,
+html[data-theme="dark"] tr[data-leaderboard-row][aria-selected="true"] td,
+html.dark tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) tr[data-leaderboard-row]:hover td {
+    background-color: var(--color-table-row-hover, rgba(244, 101, 35, 0.14)) !important;
+  }
+  :root:not([data-theme="light"]) tr[data-leaderboard-row][aria-selected="true"] td {
+    background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
+  }
+}

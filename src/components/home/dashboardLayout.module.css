@@ -5,10 +5,9 @@
   box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  .page {
-    background-color: var(--color-bg);
-  }
+:global([data-theme="dark"]) .page,
+:global(.dark) .page {
+  background-color: var(--color-bg);
 }
 
 .mainGrid {

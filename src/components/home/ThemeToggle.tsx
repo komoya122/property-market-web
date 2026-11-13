@@ -9,12 +9,20 @@ export function ThemeToggle() {
 
   useEffect(() => {
     setMounted(true);
+    try {
+      const storedTheme = localStorage.getItem("theme");
+      if (storedTheme === "dark" || storedTheme === "light") {
+        setTheme(storedTheme);
+        return;
+      }
+    } catch {
+      // Ignored
+    }
     const docTheme = document.documentElement.getAttribute("data-theme") as "light" | "dark" | null;
     if (docTheme === "dark" || docTheme === "light") {
       setTheme(docTheme);
     } else {
-      const isSystemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setTheme(isSystemDark ? "dark" : "light");
+      setTheme("light");
     }
   }, []);
 

@@ -10,15 +10,17 @@ const themeInitScript = `
 (function() {
   try {
     var storedTheme = localStorage.getItem('theme');
-    var isDark = storedTheme === 'dark' || (!storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    var activeTheme = storedTheme || (isDark ? 'dark' : 'light');
+    var activeTheme = storedTheme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', activeTheme);
     if (activeTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  } catch (e) {}
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.classList.remove('dark');
+  }
 })();
 `;
 
@@ -28,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

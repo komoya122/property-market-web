@@ -824,6 +824,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               fontSize: 18,
               fontWeight: 700,
               lineHeight: "23px",
+              color: "var(--color-text)",
             }}
           >
             {selectedState === "All Australia"
@@ -834,7 +835,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             style={{
               ...homeStyles.cardSubtitle,
               margin: "4px 0 0",
-              color: "#646464",
+              color: "var(--color-text-muted)",
               fontFamily: '"Plus Jakarta Sans", var(--font-body)',
               fontSize: 12,
               lineHeight: "16px",

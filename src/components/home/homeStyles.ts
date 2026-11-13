@@ -221,7 +221,7 @@ const homeStyles = {
   },
   card: {
     minWidth: 0,
-    border: `1px solid ${token("color-neutral-50")}`,
+    border: `1px solid ${token("color-border")}`,
     borderRadius: token("radius-card"),
     background: token("color-bg"),
   },
@@ -354,7 +354,7 @@ const homeStyles = {
     flexDirection: "column",
     alignSelf: "start",
     padding: 20,
-    border: `1px solid ${token("color-neutral-50")}`,
+    border: `1px solid ${token("color-border")}`,
     borderRadius: token("radius-card"),
     background: token("color-bg"),
     boxSizing: "border-box",

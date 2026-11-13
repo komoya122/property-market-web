@@ -101,15 +101,16 @@ export function MapLegendBar({
           role="note"
           style={{
             display: "inline-flex",
-            width: 319,
+            width: "fit-content",
             maxWidth: "100%",
-            height: 34,
+            height: 36,
+            minHeight: 36,
             boxSizing: "border-box",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
             overflow: "hidden",
-            padding: "8px 12px",
+            padding: "8px 16px",
             borderRadius: 8,
             background: "#F46523",
             color: "#FFFFFF",
@@ -127,7 +128,7 @@ export function MapLegendBar({
               placeItems: "center",
             }}
           >
-            <img src="/icons/sample-data-info.svg" alt="" />
+            <img src="/icons/sample-data-info.svg" alt="" width={16} height={16} />
           </span>
           <strong
             style={{
@@ -135,15 +136,15 @@ export function MapLegendBar({
               fontSize: 12,
               fontWeight: 600,
               lineHeight: "16px",
-              letterSpacing: "0.6px",
+              letterSpacing: "0.3px",
             }}
           >
             Sample data
           </strong>
-          <span style={{ color: "#E9E9E9", fontSize: 12, lineHeight: "18px" }}>
+          <span style={{ color: "rgba(255, 255, 255, 0.8)", fontSize: 12, lineHeight: "16px" }}>
             /
           </span>
-          <span style={{ color: "#E9E9E9", fontSize: 12, lineHeight: "18px" }}>
+          <span style={{ color: "rgba(255, 255, 255, 0.95)", fontSize: 12, lineHeight: "16px" }}>
             Commercial License Required
           </span>
         </div>
@@ -152,15 +153,15 @@ export function MapLegendBar({
           role="note"
           style={{
             display: "inline-flex",
-            width: 512,
+            width: "fit-content",
             maxWidth: "100%",
             height: 36,
+            minHeight: 36,
             boxSizing: "border-box",
             alignItems: "center",
             justifyContent: "center",
-            overflow: "hidden",
-            padding: "8px 12px",
-            border: "1px solid #E9E9E9",
+            padding: "8px 16px",
+            border: "1px solid rgba(255, 255, 255, 0.2)",
             borderRadius: 8,
             background: "#F46523",
             color: "#FFFFFF",

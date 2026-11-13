@@ -166,7 +166,7 @@ describe("Figma map detail components", () => {
     expect(markup).toContain(
       "142 Suburbs in Viewport · Click any suburb polygon to fly camera and sync leaderboard",
     );
-    expect(markup).toContain("width:512px");
+    expect(markup).toContain("width:fit-content");
     expect(markup).toContain("height:36px");
     expect(markup).not.toContain("Sample data");
   });
