@@ -8,6 +8,7 @@ import { PropertyTypeToggle } from "./PropertyTypeToggle";
 import { ResetViewButton } from "./ResetViewButton";
 import { StateFilterDropdown } from "./StateFilterDropdown";
 import { SuburbSearchBox } from "./SuburbSearchBox";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface HomeNavbarProps {
   propertyType: PropertyType;
@@ -85,6 +86,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
       <StateFilterDropdown value={selectedState} onChange={onStateChange} />
       <SuburbSearchBox value={searchQuery} onChange={onSearchChange} onSelectSuggestion={onSelectSuggestion} />
       <ResetViewButton onClick={onResetView} />
+      <ThemeToggle />
     </div>
   </header>
 );

@@ -10,8 +10,19 @@
   --color-canvas: #F4F5FA;
 }
 
+:root[data-theme="dark"],
+html[data-theme="dark"],
+html.dark {
+  --color-canvas: var(--color-bg);
+}
+
+:root[data-theme="light"],
+html[data-theme="light"] {
+  --color-canvas: #F4F5FA;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --color-canvas: var(--color-bg);
   }
 }
