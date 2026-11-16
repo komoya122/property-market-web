@@ -14,22 +14,4 @@ describe("ThemeToggle Component", () => {
     expect(markup).toContain("Light");
     expect(markup).toContain("Dark");
   });
-
-  it("is integrated into HomeNavbar controls", () => {
-    const markup = renderToStaticMarkup(
-      React.createElement(HomeNavbar, {
-        propertyType: "houses",
-        onPropertyTypeChange: () => {},
-        selectedState: "All Australia",
-        onStateChange: () => {},
-        searchQuery: "",
-        onSearchChange: () => {},
-        onResetView: () => {},
-      }),
-    );
-
-    expect(markup).toContain('data-name="Theme Toggle"');
-    expect(markup).toContain('aria-label="Mode Terang"');
-    expect(markup).toContain('aria-label="Mode Gelap"');
-  });
 });

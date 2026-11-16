@@ -5,6 +5,7 @@ import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/mar
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
+import { computeAustralianStateStats } from "@/lib/geo/stateStats";
 import {
   DEFAULT_QUALITY_FILTERS,
   QualityFilters,
@@ -44,6 +45,9 @@ function availableInputCount(item: SuburbLeaderboardItem) {
 export default function HomePage() {
   const [propertyType, setPropertyType] = useState<PropertyType>("houses");
   const [selectedState, setSelectedState] = useState<AustraliaState>("All Australia");
+  const [activeMapState, setActiveMapState] = useState<Exclude<AustraliaState, "All Australia"> | null>(null);
+  const [selectedYear, setSelectedYear] = useState<string>("2026");
+  const [availableYears, setAvailableYears] = useState<string[]>([]);
   const [hoveredLeaderboardState, setHoveredLeaderboardState] = useState<AustraliaState | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSuburb, setSelectedSuburb] = useState<SuburbLeaderboardItem | null>(null);
@@ -53,9 +57,30 @@ export default function HomePage() {
   const [resetToken, setResetToken] = useState(0);
   const scaleType: "log" | "linear" = "log";
 
+  // Fetch available years from database metadata (defaulting to the newest year)
+  useEffect(() => {
+    fetch("/api/suburbs/years")
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json() as Promise<{ data: (number | string)[] }>;
+      })
+      .then((json) => {
+        if (json?.data && json.data.length > 0) {
+          const strYears = json.data.map(String);
+          setAvailableYears(strYears);
+          const latestYear = strYears[0] ?? "2026";
+          setSelectedYear(latestYear);
+        }
+      })
+      .catch((err) => console.warn("Could not load available years:", err));
+  }, []);
+
+  // Effective state for leaderboard table (driven by clicked state on map when in National View)
+  const effectiveTableState: AustraliaState =
+    selectedState !== "All Australia" ? selectedState : activeMapState ?? "All Australia";
+
   useEffect(() => {
     const controller = new AbortController();
-    setApiSuburbs([]);
     setApiError(null);
     const loadLeaderboard = async () => {
       try {
@@ -64,6 +89,9 @@ export default function HomePage() {
           limit: "10000",
           page: "1",
         });
+        if (selectedYear) {
+          params.set("year", selectedYear);
+        }
         if (selectedState !== "All Australia") {
           params.set("state", selectedState);
         }
@@ -137,7 +165,7 @@ export default function HomePage() {
     return () => {
       controller.abort();
     };
-  }, [propertyType, selectedState]);
+  }, [propertyType, selectedState, selectedYear]);
 
   useEffect(() => {
     if (!selectedSuburb) return;
@@ -152,7 +180,12 @@ export default function HomePage() {
   const qualityFilteredSuburbs = useMemo(() => {
     return apiSuburbs.filter((item) => {
       if (qualityFilters.observedOnly && item.dataStatus !== "published") return false;
-      if (availableInputCount(item) < qualityFilters.minimumInputs) return false;
+      if (
+        qualityFilters.minimumInputs != null &&
+        availableInputCount(item) < qualityFilters.minimumInputs
+      ) {
+        return false;
+      }
       if (
         item.medianPrice != null &&
         item.medianPrice > qualityFilters.maximumMedianPrice * 1_000_000
@@ -166,20 +199,26 @@ export default function HomePage() {
     });
   }, [apiSuburbs, qualityFilters]);
 
+  const stateStats = useMemo(() => {
+    return computeAustralianStateStats(qualityFilteredSuburbs);
+  }, [qualityFilteredSuburbs]);
+
   const filteredSuburbs = useMemo(() => {
     return qualityFilteredSuburbs.filter((item) => {
       const matchState =
-        selectedState === "All Australia" || item.state === selectedState;
+        effectiveTableState === "All Australia" || item.state === effectiveTableState;
       const matchSearch =
         !searchQuery.trim() ||
         item.suburb.toLowerCase().includes(searchQuery.trim().toLowerCase());
 
       return matchState && matchSearch;
     });
-  }, [qualityFilteredSuburbs, selectedState, searchQuery]);
+  }, [qualityFilteredSuburbs, effectiveTableState, searchQuery]);
 
   const handleResetView = () => {
     setSelectedState("All Australia");
+    setActiveMapState(null);
+    setSelectedYear(availableYears[0] ?? "2026");
     setSearchQuery("");
     setSelectedSuburb(null);
     setQualityFilters(DEFAULT_QUALITY_FILTERS);
@@ -188,7 +227,16 @@ export default function HomePage() {
 
   const handleStateChange = (state: AustraliaState) => {
     setSelectedState(state);
+    setActiveMapState(state === "All Australia" ? null : (state as Exclude<AustraliaState, "All Australia">));
     setSelectedSuburb(null);
+  };
+
+  const handleStateSelectFromTable = (state: AustraliaState) => {
+    if (state === "All Australia") {
+      setActiveMapState(null);
+    } else {
+      setActiveMapState(state as Exclude<AustraliaState, "All Australia">);
+    }
   };
 
   const handleSuburbSelect = (suburb: SuburbLeaderboardItem) => {
@@ -257,6 +305,9 @@ export default function HomePage() {
         onPropertyTypeChange={setPropertyType}
         selectedState={selectedState}
         onStateChange={handleStateChange}
+        selectedYear={selectedYear}
+        onYearChange={setSelectedYear}
+        availableYears={availableYears}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSelectSuggestion={handleSuggestionSelect}
@@ -276,13 +327,18 @@ export default function HomePage() {
           onSuburbSelect={handleSuburbSelect}
           resetToken={resetToken}
           scaleType={scaleType}
+          activeNationalState={activeMapState}
+          onActiveNationalStateChange={setActiveMapState}
+          stateStats={stateStats}
         />
 
         {/* Right Card: Suburb Leaderboard Table */}
         <SuburbLeaderboard
           propertyType={propertyType}
-          selectedState={selectedState}
+          selectedState={effectiveTableState}
+          onStateSelect={handleStateSelectFromTable}
           suburbs={filteredSuburbs}
+          allSuburbs={qualityFilteredSuburbs}
           selectedSuburb={selectedSuburb}
           onSuburbSelect={handleSuburbSelect}
           onHoverStateChange={setHoveredLeaderboardState}
@@ -290,6 +346,7 @@ export default function HomePage() {
           scaleType={scaleType}
           qualityFilters={qualityFilters}
           onQualityFiltersChange={setQualityFilters}
+          stateStats={stateStats}
         />
       </main>
     </div>

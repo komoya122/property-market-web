@@ -45,7 +45,7 @@ export function ThemeToggle() {
     <div
       style={homeStyles.segmentedToggle}
       role="group"
-      aria-label="Pilihan mode tampilan (Light / Dark)"
+      aria-label="Theme mode toggle (Light / Dark)"
       data-node-id="115:80"
       data-name="Theme Toggle"
     >

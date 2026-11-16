@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
 import type { AustraliaState } from "@/types/market";
+import type { AustralianStateStat } from "@/lib/geo/stateStats";
+import { computeAustralianStateStats } from "@/lib/geo/stateStats";
 
 interface AustraliaStateMapProps {
   states: MapStateFeature[];
@@ -10,6 +12,7 @@ interface AustraliaStateMapProps {
   activeStateCode?: AustraliaState | null;
   onStateSelect: (state: AustraliaState) => void;
   onStateClick?: (state: AustraliaState) => void;
+  stateStats?: AustralianStateStat[];
 }
 
 const STATE_CODES = new Set<AustraliaState>([
@@ -23,16 +26,51 @@ const STATE_CODES = new Set<AustraliaState>([
   "NT",
 ]);
 
+// Heatmap colors by Rank (Rank 1: Highest median price -> brightest heat; Rank 8: Lowest -> dimmest)
+const RANK_HEAT_COLORS: Record<number, string> = {
+  1: "var(--color-primary-800)", // Rank 1: Highest median price (brightest/most vibrant heat)
+  2: "var(--color-primary-700)", // Rank 2
+  3: "var(--color-primary-600)", // Rank 3
+  4: "var(--color-primary-500)", // Rank 4
+  5: "var(--color-primary-400)", // Rank 5
+  6: "var(--color-primary-300)", // Rank 6
+  7: "var(--color-primary-200)", // Rank 7
+  8: "var(--color-primary-100)", // Rank 8: Lowest median price (dimmest/most faded heat)
+};
+
+function formatStatePrice(value?: number | null): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return "";
+  return new Intl.NumberFormat("en-AU", {
+    style: "currency",
+    currency: "AUD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 export function AustraliaStateMap({
   states,
   hoveredStateCode,
   activeStateCode,
   onStateSelect,
   onStateClick,
+  stateStats,
 }: AustraliaStateMapProps) {
   const [hoveredState, setHoveredState] = useState<string | null>(null);
 
-  const selectState = (state: MapStateFeature) => {
+  const statsByCode = useMemo(() => {
+    const list = stateStats ?? computeAustralianStateStats([]);
+    return new Map(list.map((item) => [item.code, item]));
+  }, [stateStats]);
+
+  const hasActiveState = Boolean(
+    activeStateCode && activeStateCode !== "All Australia",
+  );
+
+  const selectState = (
+    state: MapStateFeature,
+    event?: React.MouseEvent<SVGPathElement> | React.KeyboardEvent<SVGPathElement>,
+  ) => {
+    event?.stopPropagation();
     if (STATE_CODES.has(state.id as AustraliaState)) {
       if (onStateClick) {
         onStateClick(state.id as AustraliaState);
@@ -49,16 +87,35 @@ export function AustraliaStateMap({
       aria-label="Map of Australian states and territories"
     >
       {states.map((state) => {
+        const stat = statsByCode.get(state.id as AustralianStateStat["code"]);
+        const rank = stat?.rank ?? 5;
         const active = activeStateCode === state.id;
         const hovered = hoveredState === state.id || hoveredStateCode === state.id;
         const isHighlighted = active || hovered;
         const selectable = STATE_CODES.has(state.id as AustraliaState);
 
+        // Heatmap fill logic:
+        // - When NO state is active: each state renders according to heat map (Rank 1 brightest -> Rank 8 dimmest).
+        //   When hovered, state illuminates with active primary color.
+        // - When a state IS active: active/hovered state uses primary-900, other states stay dimmed (primary-200).
+        const fill = hasActiveState
+          ? isHighlighted
+            ? "var(--color-primary-900)"
+            : "var(--color-primary-200)"
+          : hovered
+            ? "var(--color-primary-900)"
+            : RANK_HEAT_COLORS[rank] ?? "var(--color-primary-200)";
+
+        const priceText = formatStatePrice(stat?.medianPrice);
+        const tooltipText = stat
+          ? `${state.name} • Rank #${stat.rank}${priceText ? ` • ${priceText}` : ""}`
+          : state.name;
+
         return (
           <path
             key={state.id}
             d={state.path}
-            fill={isHighlighted ? "var(--color-primary-900)" : "var(--color-primary-200)"}
+            fill={fill}
             stroke="var(--color-bg)"
             strokeWidth={isHighlighted ? 2 : 1.2}
             strokeLinejoin="round"
@@ -73,22 +130,23 @@ export function AustraliaStateMap({
             tabIndex={selectable ? 0 : undefined}
             data-state-code={state.id}
             data-state-name={state.name}
+            data-state-rank={stat?.rank}
             aria-label={selectable ? `Select ${state.name}` : state.name}
             onMouseEnter={() => setHoveredState(state.id)}
             onMouseLeave={() => setHoveredState((current) => current === state.id ? null : current)}
             onFocus={() => setHoveredState(state.id)}
             onBlur={() => setHoveredState((current) => current === state.id ? null : current)}
-            onClick={() => {
-              selectState(state);
+            onClick={(event) => {
+              selectState(state, event);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                selectState(state);
+                selectState(state, event);
               }
             }}
           >
-            <title>{state.name}</title>
+            <title>{tooltipText}</title>
           </path>
         );
       })}

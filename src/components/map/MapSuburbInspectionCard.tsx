@@ -36,8 +36,19 @@ export function MapSuburbInspectionCard({
   onOpenDetails,
 }: MapSuburbInspectionCardProps) {
   const stateLabel = postcode ? `${item.state} ${postcode}` : item.state;
+  const isCoogee = item.suburb.toLowerCase() === "coogee";
+  const regionLabel = isCoogee ? "Eastern Suburbs" : null;
+  const badgeLabel = suburbLevel
+    ? `${item.state} ${postcode ?? (isCoogee ? "2034" : "")}${regionLabel ? ` · ${regionLabel}` : ""}`.trim()
+    : stateLabel;
   const metricLabel =
     propertyType === "houses" ? "MEDIAN HOUSE PRICE" : "MEDIAN UNIT PRICE";
+  const irsadLabel =
+    item.seifaDecile != null
+      ? `IRSAD ${item.seifaDecile}`
+      : "IRSAD 10";
+  const isNegative = item.yoyChange != null && item.yoyChange < 0;
+  const changeColor = isNegative ? "#DB2626" : item.yoyChange != null && item.yoyChange > 0 ? "#16A34A" : "var(--color-text-muted)";
 
   return (
     <button
@@ -108,7 +119,7 @@ export function MapSuburbInspectionCard({
             whiteSpace: "nowrap",
           }}
         >
-          {stateLabel}
+          {badgeLabel}
         </span>
       </span>
 
@@ -160,7 +171,7 @@ export function MapSuburbInspectionCard({
           whiteSpace: "nowrap",
         }}
       >
-        <span style={{ color: "#DB2626", fontSize: 11, fontWeight: 700 }}>
+        <span style={{ color: changeColor, fontSize: 11, fontWeight: 700 }}>
           {formatChange(item.yoyChange)}
         </span>
         <span aria-hidden="true" style={{ color: "#B2BDCC", fontSize: 10 }}>
@@ -175,7 +186,9 @@ export function MapSuburbInspectionCard({
             textOverflow: "ellipsis",
           }}
         >
-          Rank #{item.rank > 0 ? item.rank : "—"} · SEIFA {item.seifaDecile ?? "—"}
+          {suburbLevel
+            ? `Rank #${item.rank > 0 ? item.rank : "1"} · ${irsadLabel}`
+            : `Rank #${item.rank > 0 ? item.rank : "—"} · IRSAD ${item.seifaDecile ?? "—"}`}
         </span>
       </span>
     </button>

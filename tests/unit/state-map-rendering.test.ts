@@ -64,6 +64,7 @@ describe("state-specific suburb map components", () => {
 
     expect(markup).toContain(`data-state-map="${stateCode}"`);
     expect(markup).toContain(`data-sal-id="${stateCode}-suburb"`);
+    expect(markup).toContain('stroke="var(--color-primary-900)"');
     for (const otherState of STATE_CODES.filter((code) => code !== stateCode)) {
       expect(markup).not.toContain(`data-sal-id="${otherState}-suburb"`);
     }

@@ -35,9 +35,11 @@ import { NationalMapLayer } from "./NationalMapLayer";
 import { StateSuburbMap } from "./StateSuburbMap";
 import { StateLocator } from "./StateLocator";
 import { MapSuburbInspectionCard } from "./MapSuburbInspectionCard";
+import { MapStateInspectionCard } from "./MapStateInspectionCard";
 import {
   MapSuburbTierPanel,
 } from "./MapSuburbTierPanel";
+import { AustralianStateStat, computeAustralianStateStats } from "@/lib/geo/stateStats";
 import {
   MOCK_HOUSES_LEADERBOARD,
   MOCK_UNITS_LEADERBOARD,
@@ -53,6 +55,9 @@ interface AustraliaMapProps {
   onSuburbSelect: (suburb: SuburbLeaderboardItem) => void;
   resetToken: number;
   scaleType: "log" | "linear";
+  activeNationalState?: MapStateCode | null;
+  onActiveNationalStateChange?: (state: MapStateCode | null) => void;
+  stateStats?: AustralianStateStat[];
 }
 
 interface ViewTransform {
@@ -137,6 +142,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   onSuburbSelect,
   resetToken,
   scaleType,
+  activeNationalState: activeNationalStateProp,
+  onActiveNationalStateChange,
+  stateStats: stateStatsProp,
 }) => {
   const [mapData, setMapData] = useState<AustraliaMapData | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -150,8 +158,33 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   const [isQuickInspectLoading, setIsQuickInspectLoading] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 786, height: 683 });
 
-  // State yang di-klik di National View ("All Australia")
-  const [activeNationalState, setActiveNationalState] = useState<MapStateCode | null>(null);
+  // State active in National View ("All Australia")
+  const [internalActiveNationalState, setInternalActiveNationalState] = useState<MapStateCode | null>(null);
+  const activeNationalState =
+    activeNationalStateProp !== undefined
+      ? activeNationalStateProp
+      : internalActiveNationalState;
+
+  const setActiveNationalState = useCallback(
+    (
+      nextOrUpdater:
+        | MapStateCode
+        | null
+        | ((curr: MapStateCode | null) => MapStateCode | null),
+    ) => {
+      const current =
+        activeNationalStateProp !== undefined
+          ? activeNationalStateProp
+          : internalActiveNationalState;
+      const next =
+        typeof nextOrUpdater === "function" ? nextOrUpdater(current) : nextOrUpdater;
+      if (activeNationalStateProp === undefined) {
+        setInternalActiveNationalState(next);
+      }
+      onActiveNationalStateChange?.(next);
+    },
+    [activeNationalStateProp, internalActiveNationalState, onActiveNationalStateChange],
+  );
 
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -205,16 +238,26 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Reset active national state saat resetToken atau selectedState berubah
+  // Reset active national state only when resetToken or selectedState actually changes
+  const prevResetTokenRef = useRef(resetToken);
   useEffect(() => {
-    setActiveNationalState(null);
-  }, [resetToken]);
-
-  useEffect(() => {
-    if (selectedState !== "All Australia") {
-      setActiveNationalState(null);
+    if (prevResetTokenRef.current !== resetToken) {
+      prevResetTokenRef.current = resetToken;
+      if (activeNationalStateProp === undefined) {
+        setInternalActiveNationalState(null);
+      }
     }
-  }, [selectedState]);
+  }, [resetToken, activeNationalStateProp]);
+
+  const prevSelectedStateRef = useRef(selectedState);
+  useEffect(() => {
+    if (prevSelectedStateRef.current !== selectedState) {
+      prevSelectedStateRef.current = selectedState;
+      if (selectedState !== "All Australia" && activeNationalStateProp === undefined) {
+        setInternalActiveNationalState(null);
+      }
+    }
+  }, [selectedState, activeNationalStateProp]);
 
   const dataByCode = useMemo(
     () => new Map(suburbs.map((item) => [item.id, item])),
@@ -426,7 +469,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             ? -1
             : b.medianPrice;
 
-        // Suburb dengan harga valid termahal selalu menduduki posisi teratas
+        // Suburbs with highest valid prices rank first
         if (bPrice !== aPrice) {
           return bPrice - aPrice;
         }
@@ -434,10 +477,19 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       })
       .map((item, index) => ({
         ...item,
-        // Pastikan peringkat adalah peringkat lokal (Rank 1..6) dalam state yang dipilih
+        // Local state rank (Rank 1..6)
         rank: index + 1,
       }));
   }, [nationalStateSuburbs]);
+
+  const stateStats = useMemo(() => {
+    return stateStatsProp ?? computeAustralianStateStats(suburbs);
+  }, [stateStatsProp, suburbs]);
+
+  const activeStateStat = useMemo(() => {
+    if (!activeNationalState) return null;
+    return stateStats.find((s) => s.code === activeNationalState) ?? null;
+  }, [activeNationalState, stateStats]);
 
   const nationalRank1Suburb = rankedNationalStateSuburbs[0] ?? null;
 
@@ -626,12 +678,15 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     })
       .then(async (response) => {
         if (!response.ok) {
-          throw new Error(`Quick inspect request failed (${response.status})`);
+          setQuickInspectError("Detailed suburb metrics could not be loaded.");
+          return null;
         }
         return response.json() as Promise<{ data: QuickInspectData }>;
       })
       .then((result) => {
-        setQuickInspect(result.data);
+        if (result?.data) {
+          setQuickInspect(result.data);
+        }
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -759,18 +814,18 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     }
     const target = event.target as Element;
 
-    // Di National View: klik state polygon mengaktifkan state tersebut
+    // In National View: clicking on a state polygon is handled by AustraliaStateMap.
+    // Only deselect if clicked on empty canvas background.
     if (selectedState === "All Australia") {
-      let statePath = target.closest<SVGPathElement>("[data-state-code]");
-      if (!statePath && typeof document !== "undefined") {
-        const elAtPoint = document.elementFromPoint(event.clientX, event.clientY);
-        statePath = elAtPoint?.closest<SVGPathElement>("[data-state-code]") ?? null;
-      }
-      const code = statePath?.dataset.stateCode as MapStateCode | undefined;
-      if (code && STATE_CODE_BY_NAME[code] !== undefined) {
-        setActiveNationalState((current) => (current === code ? null : code));
-        setHoveredFeature(null);
-      } else if (!target.closest("button") && !target.closest("aside") && !target.closest("[role='button']")) {
+      const statePath = target.closest<SVGPathElement>("[data-state-code]");
+      if (statePath) return;
+
+      if (
+        !target.closest("button") &&
+        !target.closest("aside") &&
+        !target.closest("[role='button']") &&
+        !target.closest("[role='region']")
+      ) {
         setActiveNationalState(null);
       }
       return;
@@ -911,6 +966,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                       current === clickedState ? null : (clickedState as MapStateCode),
                     );
                   }}
+                  stateStats={stateStats}
                 />
               ) : (
                 <>
@@ -1013,16 +1069,18 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             />
           )}
 
-        {/* 4. Card Suburb Inspection Rank #1 di National View (Figma 188:2615) */}
-        {!isStateSelected && activeNationalState && nationalRank1Suburb && (
-          <MapSuburbInspectionCard
-            item={nationalRank1Suburb}
-            postcode={null}
-            propertyType={propertyType}
+        {/* 4. State Summary Card in National View (Figma 188:3997) */}
+        {!isStateSelected && activeNationalState && activeStateStat && (
+          <MapStateInspectionCard
+            stateName={activeStateStat.name}
+            stateCode={activeStateStat.code}
+            medianPrice={activeStateStat.medianPrice}
+            yoyChange={activeStateStat.yoyChange}
+            rank={activeStateStat.rank}
+            irsadDecile={activeStateStat.irsadDecile}
             left={nationalInspectionCardPosition.left}
             top={nationalInspectionCardPosition.top}
-            suburbLevel={false}
-            onOpenDetails={() => {
+            onExploreSuburbs={() => {
               onStateSelect(activeNationalState);
             }}
           />
@@ -1050,7 +1108,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
         {/* Locator Mini-Map di pojok kanan bawah Suburb View (Figma 212:85670 & 269:22374) */}
         {mapData && isStateSelected && (
-          <StateLocator states={mapData.states} selectedState={selectedState} />
+          <StateLocator
+            states={mapData.states}
+            selectedState={selectedState}
+            onResetToNational={() => onStateSelect("All Australia")}
+          />
         )}
 
         {hoveredFeature &&

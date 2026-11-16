@@ -5,12 +5,15 @@ import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
 interface StateLocatorProps {
   states: MapStateFeature[];
   selectedState: Exclude<AustraliaState, "All Australia">;
+  onResetToNational?: () => void;
 }
 
-export function StateLocator({ states, selectedState }: StateLocatorProps) {
+export function StateLocator({ states, selectedState, onResetToNational }: StateLocatorProps) {
   return (
     <aside
-      aria-label={`Locator: ${selectedState} region`}
+      aria-label={`Locator: ${selectedState} region. Click to reset to All Australia.`}
+      onClick={onResetToNational}
+      title={onResetToNational ? "Click to return to All Australia" : undefined}
       style={{
         position: "absolute",
         right: "var(--space-16)",
@@ -23,7 +26,8 @@ export function StateLocator({ states, selectedState }: StateLocatorProps) {
         borderRadius: "var(--radius-md)",
         background: "rgba(255, 255, 255, 0.95)",
         boxShadow: "0 1px 4px rgba(0, 0, 0, 0.06)",
-        pointerEvents: "none",
+        pointerEvents: onResetToNational ? "auto" : "none",
+        cursor: onResetToNational ? "pointer" : "default",
         overflow: "hidden",
       }}
     >

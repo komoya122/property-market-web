@@ -3,11 +3,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
+import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
+import { SearchableDropdown } from "@/components/home/SearchableDropdown";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { MapLegendBar } from "@/components/map/MapLegendBar";
 import { MapSuburbInspectionCard } from "@/components/map/MapSuburbInspectionCard";
+import { MapStateInspectionCard } from "@/components/map/MapStateInspectionCard";
 import { MapSuburbTierPanel } from "@/components/map/MapSuburbTierPanel";
 import { NationalMapLayer } from "@/components/map/NationalMapLayer";
+import { PanelDrawerDetailSuburb } from "@/components/map/PanelDrawerDetailSuburb";
 import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
 
 function makeSuburb(
@@ -258,6 +262,40 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("var(--color-primary-900)");
   });
 
+  it("renders heatmap colors when no state is active, with rank #1 brightest and other states dimmed", () => {
+    const states = [
+      {
+        id: "ACT",
+        name: "Australian Capital Territory",
+        path: "M0 0",
+        centroid: [0, 0] as [number, number],
+        bounds: [[0, 0], [5, 5]] as [[number, number], [number, number]],
+      },
+      {
+        id: "TAS",
+        name: "Tasmania",
+        path: "M10 10",
+        centroid: [10, 10] as [number, number],
+        bounds: [[10, 10], [15, 15]] as [[number, number], [number, number]],
+      },
+    ];
+    const markup = renderToStaticMarkup(
+      React.createElement(NationalMapLayer, {
+        states,
+        hoveredStateCode: null,
+        activeStateCode: null,
+        onStateSelect: () => {},
+        onStateClick: () => {},
+      }),
+    );
+    // ACT is Rank 1 -> brightest heat color (var(--color-primary-800))
+    expect(markup).toContain('data-state-code="ACT"');
+    expect(markup).toContain('fill="var(--color-primary-800)"');
+    // TAS is Rank 8 -> dimmest heat color (var(--color-primary-100))
+    expect(markup).toContain('data-state-code="TAS"');
+    expect(markup).toContain('fill="var(--color-primary-100)"');
+  });
+
   it("renders Rank #1 Queensland inspection card with valid price and Rank #1 (Figma 188:2615)", () => {
     const markup = renderToStaticMarkup(
       React.createElement(MapSuburbInspectionCard, {
@@ -287,9 +325,66 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("MEDIAN HOUSE PRICE");
     expect(markup).toContain("$2,718,000");
     expect(markup).toContain("Rank #1");
-    expect(markup).toContain("SEIFA 10");
+    expect(markup).toContain("IRSAD 10");
     expect(markup).toContain("▲ +1.1% YoY");
     expect(markup).not.toContain("Rank #16");
+  });
+
+  it("renders State Inspection Card matching Figma 188:3997 specification", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(MapStateInspectionCard, {
+        stateName: "New South Wales",
+        stateCode: "NSW",
+        medianPrice: 1_350_000,
+        yoyChange: 3.2,
+        rank: 1,
+        irsadDecile: 8,
+        left: 350,
+        top: 210,
+      }),
+    );
+
+    expect(markup).toContain('data-node-id="188:3997"');
+    expect(markup).toContain('data-node-id="188:3998"');
+    expect(markup).toContain("New South Wales");
+    expect(markup).toContain("NSW");
+    expect(markup).toContain('data-node-id="188:4002"');
+    expect(markup).toContain("Median Sale Price");
+    expect(markup).toContain("$1,350,000");
+    expect(markup).toContain('data-node-id="188:4005"');
+    expect(markup).toContain("▲ +3.2% YoY");
+    expect(markup).toContain("Rank #1 · IRSAD 8");
+  });
+
+  it("renders State Inspection Card and Top 6 Suburbs panel on National Map when a state is active (Figma 188:3912)", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(AustraliaMap, {
+        propertyType: "houses",
+        selectedState: "All Australia",
+        onStateSelect: () => {},
+        suburbs: sampleSuburbs,
+        selectedSuburb: null,
+        hoveredLeaderboardState: null,
+        onSuburbSelect: () => {},
+        resetToken: 0,
+        scaleType: "log",
+        activeNationalState: "NSW",
+      }),
+    );
+
+    // Map remains at national view (does not switch to suburb choropleth view)
+    expect(markup).not.toContain("Greater Sydney · Suburb Choropleth");
+
+    // State card is rendered with state summary (Figma 188:3997)
+    expect(markup).toContain('data-node-id="188:3997"');
+    expect(markup).toContain("New South Wales");
+    expect(markup).toContain("NSW");
+    expect(markup).toContain("Median Sale Price");
+    expect(markup).toContain("▲ +3.2% YoY");
+    expect(markup).toContain("Rank #1 · IRSAD 8");
+
+    // Top 6 suburbs panel is rendered (Figma 188:3969)
+    expect(markup).toContain("Greater Sydney · Suburb Tiers");
   });
 
   it("renders Greater Brisbane Suburb Tiers panel with top 6 published suburbs and prices (Figma 188:2587)", () => {
@@ -419,9 +514,10 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-node-id="116:94"');
     expect(markup).toContain('placeholder="Search suburb"');
 
-    // Reset View Button
-    expect(markup).toContain('data-node-id="115:74"');
-    expect(markup).toContain("Reset view");
+    // Year Filter Dropdown (replaces Reset View and Theme Mode per user request)
+    expect(markup).toContain('data-name="Dropdown / Year Filter"');
+    expect(markup).toContain('aria-label="Filter by year"');
+    expect(markup).toContain("2026");
 
     // Existing semantic CSS variable tokens
     expect(markup).toContain("var(--color-bg)");
@@ -474,7 +570,229 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-node-id="218:22615"');
     expect(markup).toContain('data-node-id="218:22616"');
 
+    // Column headers: IRSAD is present, 12M Fcst and Volume are removed
+    expect(markup).toContain("IRSAD");
+    expect(markup).toContain('aria-label="Sort by IRSAD"');
+    expect(markup).not.toContain("12M Fcst");
+    expect(markup).not.toContain("12M Fest");
+    expect(markup).not.toContain(">Volume<");
+
     // No row divider line between rows
     expect(markup).not.toContain("border-bottom:1px solid var(--color-neutral-50)");
+  });
+
+  it("renders State Leaderboard with 8 Australian states when All Australia is selected", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(SuburbLeaderboard, {
+        propertyType: "houses",
+        selectedState: "All Australia",
+        suburbs: sampleSuburbs,
+        selectedSuburb: null,
+        onSuburbSelect: () => {},
+        onHoverStateChange: () => {},
+        scaleType: "log",
+      }),
+    );
+
+    // Title indicates Australia National State Leaderboard
+    expect(markup).toContain("State leaderboard · Australia");
+
+    // 8 Australian States present
+    expect(markup).toContain("New South Wales");
+    expect(markup).toContain("Victoria");
+    expect(markup).toContain("Queensland");
+    expect(markup).toContain("Western Australia");
+    expect(markup).toContain("South Australia");
+    expect(markup).toContain("Tasmania");
+    expect(markup).toContain("Australian Capital Territory");
+    expect(markup).toContain("Northern Territory");
+
+    // Suburb rows should not be rendered in State Leaderboard mode
+    expect(markup).not.toContain("Coogee");
+    expect(markup).not.toContain("Bondi");
+  });
+
+  it("renders the Quick-Inspect Suburb Drawer (Figma 328:7191 / 328:13158)", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(PanelDrawerDetailSuburb, {
+        suburb: {
+          id: "1028",
+          rank: 1,
+          suburb: "Coogee",
+          state: "NSW",
+          medianPrice: 3_403_000,
+          yoyChange: -4.1,
+          volume: 65,
+          seifaDecile: 10,
+          colorHex: "#F46523",
+          dataStatus: "published",
+          coordinates: { x: 0, y: 0 },
+        },
+        propertyType: "houses",
+        details: {
+          identity: {
+            suburbName: "Coogee",
+            stateName: "New South Wales",
+            postcode: "2034",
+            areaSqkm: 3.8,
+          },
+          marketProfile: {
+            medianPrice: 3_403_000,
+            medianRent: 1200,
+            grossYield: 2.2,
+            salesVolume: 65,
+            priceChange12mPct: -4.1,
+            dataStatus: "published",
+          },
+          seifa: {
+            irsadScore: 1175,
+            irsadDecile: 10,
+            ierScore: 1135,
+            ierDecile: 10,
+            ieoScore: 1094,
+            ieoDecile: 9,
+          },
+          schools: {
+            totalSchools: 5,
+            averageIcseaScore: 1100,
+          },
+          disclaimer:
+            "Transaction data is a market indicator and does not constitute an official property valuation.",
+        },
+        loading: false,
+        error: null,
+        onClose: () => {},
+      }),
+    );
+
+    // Header pills
+    expect(markup).toContain("Coogee");
+    expect(markup).toContain("New South Wales");
+    expect(markup).toContain("NSW");
+    expect(markup).toContain("Sample ID NSW1028");
+
+    // Market Liquidity section
+    expect(markup).toContain("Market liquidity");
+    expect(markup).toContain("Median House");
+    expect(markup).toContain("$3,403,000");
+    expect(markup).toContain("-4.1%");
+    expect(markup).toContain("Median Unit");
+    expect(markup).toContain("$1,070,000");
+
+    // 3 Stat Cards
+    expect(markup).toContain("Sales volume");
+    expect(markup).toContain("65");
+    expect(markup).toContain("Normal rolling");
+    expect(markup).toContain("Gross rental yield");
+    expect(markup).toContain("2.2%");
+    expect(markup).toContain("Houses Weekly");
+    expect(markup).toContain("YoY houses");
+
+    // Socio Economic Profile with Donut charts
+    expect(markup).toContain("Socio economic profile (SEIFA 2021)");
+    expect(markup).toContain("IRSAD");
+    expect(markup).toContain("1175");
+    expect(markup).toContain("IER");
+    expect(markup).toContain("1135");
+    expect(markup).toContain("IEO");
+    expect(markup).toContain("1094");
+    expect(markup).toContain("Decile 10");
+    expect(markup).toContain("Decile 9");
+
+    // Community and education
+    expect(markup).toContain("Community and education");
+    expect(markup).toContain("AVG school ICSEA (catchment)");
+    expect(markup).toContain("1100");
+    expect(markup).toContain("Nearest elite school");
+    expect(markup).toContain("2.3 km");
+
+    // Disclaimer
+    expect(markup).toContain(
+      "Transaction data is a market indicator and does not constitute an official property valuation.",
+    );
+  });
+
+  it("renders SearchableDropdown matching Figma 599:41722 and 599:31145 specification", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(SearchableDropdown, {
+        value: "NSW",
+        options: [
+          { value: "All Australia", label: "All State" },
+          { value: "NSW", label: "New South Wales" },
+          { value: "VIC", label: "Victoria" },
+        ],
+        onChange: () => {},
+        placeholder: "Select state",
+        searchPlaceholder: "Search state...",
+        dataNodeId: "599:41722",
+        dataName: "Dropdown / State",
+      }),
+    );
+
+    expect(markup).toContain("New South Wales");
+    expect(markup).toContain('data-node-id="599:41722"');
+    expect(markup).toContain('data-name="Dropdown / State"');
+  });
+
+  it("renders FilterQualityRisk with searchable State and Suburb dropdowns", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(FilterQualityRisk, {
+        filters: {
+          ...DEFAULT_QUALITY_FILTERS,
+          state: "NSW",
+          suburb: "Coogee",
+          suburbs: ["Coogee", "Paddington"],
+        },
+        allSuburbs: sampleSuburbs,
+        onApply: () => {},
+        onReset: () => {},
+      }),
+    );
+
+    // Filter button is rendered
+    expect(markup).toContain("Filters");
+    expect(markup).toContain('data-name="Button"');
+  });
+
+  it("renders SearchableDropdown in multi-select mode with selection count badge", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(SearchableDropdown, {
+        multiSelect: true,
+        values: ["Coogee", "Paddington"],
+        options: [
+          { value: "Coogee", label: "Coogee" },
+          { value: "Paddington", label: "Paddington" },
+          { value: "Bondi", label: "Bondi" },
+        ],
+        placeholder: "Select suburbs",
+      }),
+    );
+
+    expect(markup).toContain("2 suburbs selected");
+    expect(markup).toContain(">2<"); // count badge
+  });
+
+  it("SuburbLeaderboard filters multiple selected suburbs accurately", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(SuburbLeaderboard, {
+        propertyType: "houses",
+        selectedState: "NSW",
+        suburbs: sampleSuburbs,
+        selectedSuburb: null,
+        onSuburbSelect: () => {},
+        onHoverStateChange: () => {},
+        scaleType: "log",
+        qualityFilters: {
+          ...DEFAULT_QUALITY_FILTERS,
+          state: "NSW",
+          suburbs: ["Coogee", "Paddington"],
+        },
+      }),
+    );
+
+    expect(markup).toContain("Coogee");
+    expect(markup).toContain("Paddington");
+    // Ascot (QLD) or other suburbs not in the multi-select filter should not be in the table
+    expect(markup).not.toContain("Ascot");
   });
 });

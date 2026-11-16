@@ -9,6 +9,8 @@ export async function GET(request: NextRequest) {
 
     const state = searchParams.get("state") || undefined;
     const propertyType = (searchParams.get("property_type") as LeaderboardParams["propertyType"]) || "houses";
+    const yearParam = searchParams.get("year");
+    const year = yearParam && !isNaN(parseInt(yearParam, 10)) ? parseInt(yearParam, 10) : undefined;
     const sortBy = (searchParams.get("sort_by") as LeaderboardParams["sortBy"]) || "median_price";
     const sortOrder = (searchParams.get("sort_order") as LeaderboardParams["sortOrder"]) || "desc";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
@@ -17,6 +19,7 @@ export async function GET(request: NextRequest) {
     const result = await getLeaderboard({
       state,
       propertyType,
+      year,
       sortBy,
       sortOrder,
       page,

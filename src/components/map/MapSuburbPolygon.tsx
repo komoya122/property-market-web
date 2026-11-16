@@ -16,11 +16,15 @@ export const MapSuburbPolygon = memo(function MapSuburbPolygon({
     <path
       d={feature.path}
       fill={fill}
-      stroke={selected ? "var(--color-neutral-900)" : "var(--color-bg)"}
-      strokeWidth={selected ? 1.4 : 0.32}
+      stroke="var(--color-primary-900)"
+      strokeWidth={selected ? 2 : 0.6}
       strokeLinejoin="round"
       vectorEffect="non-scaling-stroke"
-      style={{ transition: "fill var(--transition-fast)", cursor: "pointer" }}
+      style={{
+        transition: "fill var(--transition-fast), stroke-width var(--transition-fast)",
+        cursor: "pointer",
+        filter: selected ? "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2))" : "none",
+      }}
       data-sal-id={feature.id}
       data-name={feature.name}
       data-state-code={feature.stateCode}

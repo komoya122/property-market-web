@@ -122,7 +122,7 @@ export function HoverTooltipCard({
           •
         </span>
         <span style={{ color: "#4D668C" }}>
-          Rank #{item.rank} · SEIFA {item.seifaDecile ?? "—"}
+          Rank #{item.rank} · IRSAD {item.seifaDecile ?? "—"}
         </span>
       </div>
     </div>

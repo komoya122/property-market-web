@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getLeaderboard } from "@/lib/db/queries/analytics";
+import { getAvailableYears, getLeaderboard } from "@/lib/db/queries/analytics";
 
 describe("Analytics Engine - Leaderboard", () => {
   it("harus mengembalikan data leaderboard dengan nilai default (Houses, sorted by median_price desc)", async () => {
@@ -66,5 +66,21 @@ describe("Analytics Engine - Leaderboard", () => {
 
     expect(res.pagination.totalItems).toBeLessThanOrEqual(10_381);
     expect(new Set(suburbCodes).size).toBe(suburbCodes.length);
+  });
+
+  it("harus mengembalikan daftar tahun yang tersedia di database secara dinamis", async () => {
+    const years = await getAvailableYears();
+    expect(Array.isArray(years)).toBe(true);
+    expect(years.length).toBeGreaterThan(0);
+    expect(years[0]).toBeGreaterThanOrEqual(2020);
+    // Verifikasi urutan menurun (descending)
+    for (let i = 0; i < years.length - 1; i++) {
+      expect(years[i]).toBeGreaterThanOrEqual(years[i + 1]);
+    }
+  });
+
+  it("harus mendukung filter berdasarkan tahun tertentu (misal: 2024)", async () => {
+    const res = await getLeaderboard({ year: 2024, limit: 20 });
+    expect(res.data.length).toBeGreaterThan(0);
   });
 });

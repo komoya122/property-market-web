@@ -5,16 +5,18 @@ import Link from "next/link";
 import { AustraliaState, PropertyType } from "@/types/market";
 import homeStyles from "./homeStyles";
 import { PropertyTypeToggle } from "./PropertyTypeToggle";
-import { ResetViewButton } from "./ResetViewButton";
 import { StateFilterDropdown } from "./StateFilterDropdown";
 import { SuburbSearchBox } from "./SuburbSearchBox";
-import { ThemeToggle } from "./ThemeToggle";
+import { YearFilterDropdown } from "./YearFilterDropdown";
 
 interface HomeNavbarProps {
   propertyType: PropertyType;
   onPropertyTypeChange: (type: PropertyType) => void;
   selectedState: AustraliaState;
   onStateChange: (state: AustraliaState) => void;
+  selectedYear?: string;
+  onYearChange?: (year: string) => void;
+  availableYears?: string[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSelectSuggestion?: (suggestion: {
@@ -26,7 +28,7 @@ interface HomeNavbarProps {
     centroidLat: number | null;
     centroidLon: number | null;
   }) => void;
-  onResetView: () => void;
+  onResetView?: () => void;
 }
 
 export const HomeNavbar: React.FC<HomeNavbarProps> = ({
@@ -34,10 +36,12 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
   onPropertyTypeChange,
   selectedState,
   onStateChange,
+  selectedYear = "2026",
+  onYearChange,
+  availableYears,
   searchQuery,
   onSearchChange,
   onSelectSuggestion,
-  onResetView,
 }) => (
   <header style={homeStyles.navbar} data-node-id="116:711" data-name="Global Control Bar">
     <Link
@@ -84,9 +88,12 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
     <div style={homeStyles.navControls} data-node-id="116:721" data-name="Controls">
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
       <StateFilterDropdown value={selectedState} onChange={onStateChange} />
+      <YearFilterDropdown
+        value={selectedYear}
+        onChange={onYearChange ?? (() => {})}
+        years={availableYears}
+      />
       <SuburbSearchBox value={searchQuery} onChange={onSearchChange} onSelectSuggestion={onSelectSuggestion} />
-      <ResetViewButton onClick={onResetView} />
-      <ThemeToggle />
     </div>
   </header>
 );
