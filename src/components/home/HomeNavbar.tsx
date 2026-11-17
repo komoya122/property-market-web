@@ -43,7 +43,12 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
   onSearchChange,
   onSelectSuggestion,
 }) => (
-  <header style={homeStyles.navbar} data-node-id="116:711" data-name="Global Control Bar">
+  <header
+    style={homeStyles.navbar}
+    data-node-id="116:711"
+    data-name="Global Control Bar"
+    data-property-type={propertyType}
+  >
     <Link
       style={homeStyles.brand}
       href="/"
@@ -51,7 +56,18 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
       data-node-id="115:47"
       data-name="Brand Lockup"
     >
-      <div style={homeStyles.brandIcon} aria-hidden="true" data-node-id="115:48" data-name="Brand Mark">
+      <div
+        style={{
+          ...homeStyles.brandIcon,
+          background:
+            propertyType === "units"
+              ? "var(--color-secondary-900)"
+              : "var(--color-primary-900)",
+        }}
+        aria-hidden="true"
+        data-node-id="115:48"
+        data-name="Brand Mark"
+      >
         <svg
           width="20"
           height="20"
@@ -92,6 +108,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
         value={selectedYear}
         onChange={onYearChange ?? (() => {})}
         years={availableYears}
+        propertyType={propertyType}
       />
       <SuburbSearchBox value={searchQuery} onChange={onSearchChange} onSelectSuggestion={onSelectSuggestion} />
     </div>

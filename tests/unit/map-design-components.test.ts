@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
+import { TablePagerBar } from "@/components/home/TablePagerBar";
 import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
 import { SearchableDropdown } from "@/components/home/SearchableDropdown";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
@@ -11,7 +12,10 @@ import { MapSuburbInspectionCard } from "@/components/map/MapSuburbInspectionCar
 import { MapStateInspectionCard } from "@/components/map/MapStateInspectionCard";
 import { MapSuburbTierPanel } from "@/components/map/MapSuburbTierPanel";
 import { NationalMapLayer } from "@/components/map/NationalMapLayer";
-import { PanelDrawerDetailSuburb } from "@/components/map/PanelDrawerDetailSuburb";
+import {
+  PanelDrawerDetailSuburb,
+  getDecileDescriptor,
+} from "@/components/map/PanelDrawerDetailSuburb";
 import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
 
 function makeSuburb(
@@ -83,12 +87,12 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-state-code="QLD"');
     expect(markup).toContain('data-tier-rank="1"');
     expect(markup).toContain('data-tier-suburb="Suburb One"');
-    expect(markup).toContain("background:#FEF0E9");
+    expect(markup).toContain("background:var(--color-primary-50)");
     expect(markup).toContain("$1.20m");
     expect(markup).toContain("—");
     expect(markup).toContain("Brisbane GPO · Baseline");
     expect(markup).toContain("Brisbane CBD (Reference Point)");
-    expect(markup).toContain("background:#E9E9E9");
+    expect(markup).toContain("background:var(--color-neutral-50)");
   });
 
   it("renders the units tier ramp and the positioned inspection card", () => {
@@ -116,7 +120,7 @@ describe("Figma map detail components", () => {
 
     expect(tierMarkup).toContain("Melbourne — Suburb SAL Ramp");
     expect(tierMarkup).toContain('data-tier-rank="1"');
-    expect(tierMarkup).toContain("background:#E5F0ED");
+    expect(tierMarkup).toContain("background:var(--color-secondary-50)");
     expect(tierMarkup).toContain("Melbourne CBD (Reference Point)");
     expect(tierMarkup).toContain("/icons/map-star.svg");
     expect(cardMarkup).toContain("Coogee");
@@ -145,7 +149,7 @@ describe("Figma map detail components", () => {
     expect(markup).not.toContain("sales volume markers");
   });
 
-  it("renders the data-range legend and sample-data notice", () => {
+  it("renders the data-range legend matching Figma 621:22902", () => {
     const markup = renderToStaticMarkup(
       React.createElement(MapLegendBar, {
         minimum: 500_000,
@@ -155,24 +159,7 @@ describe("Figma map detail components", () => {
 
     expect(markup).toContain("Price range $500k to $2.00m");
     expect(markup).toContain("No published data");
-    expect(markup).toContain("Sample data");
-  });
-
-  it("renders the suburb-viewport notice from the Figma suburb view", () => {
-    const markup = renderToStaticMarkup(
-      React.createElement(MapLegendBar, {
-        minimum: 500_000,
-        maximum: 2_000_000,
-        viewportCount: 142,
-      }),
-    );
-
-    expect(markup).toContain(
-      "142 Suburbs in Viewport · Click any suburb polygon to fly camera and sync leaderboard",
-    );
-    expect(markup).toContain("width:fit-content");
-    expect(markup).toContain("height:36px");
-    expect(markup).not.toContain("Sample data");
+    expect(markup).toContain('data-node-id="621:22902"');
   });
 
   it("hides inspection card and tier panel when All Australia is selected initially", () => {
@@ -286,14 +273,18 @@ describe("Figma map detail components", () => {
         activeStateCode: null,
         onStateSelect: () => {},
         onStateClick: () => {},
+        stateStats: [
+          { code: "ACT", name: "Australian Capital Territory", medianPrice: 1000000, yoyChange: 2, irsadDecile: 9, suburbCount: 100, rank: 1 },
+          { code: "TAS", name: "Tasmania", medianPrice: 500000, yoyChange: 1, irsadDecile: 5, suburbCount: 50, rank: 8 },
+        ],
       }),
     );
-    // ACT is Rank 1 -> brightest heat color (var(--color-primary-800))
+    // ACT is Rank 1 -> brightest heat color (var(--color-primary-900))
     expect(markup).toContain('data-state-code="ACT"');
-    expect(markup).toContain('fill="var(--color-primary-800)"');
-    // TAS is Rank 8 -> dimmest heat color (var(--color-primary-100))
+    expect(markup).toContain('fill="var(--color-primary-900)"');
+    // TAS is Rank 8 -> dimmest heat color (var(--color-primary-200))
     expect(markup).toContain('data-state-code="TAS"');
-    expect(markup).toContain('fill="var(--color-primary-100)"');
+    expect(markup).toContain('fill="var(--color-primary-200)"');
   });
 
   it("renders Rank #1 Queensland inspection card with valid price and Rank #1 (Figma 188:2615)", () => {
@@ -330,7 +321,7 @@ describe("Figma map detail components", () => {
     expect(markup).not.toContain("Rank #16");
   });
 
-  it("renders State Inspection Card matching Figma 188:3997 specification", () => {
+  it("renders State Inspection Card matching Figma 602:16756 specification", () => {
     const markup = renderToStaticMarkup(
       React.createElement(MapStateInspectionCard, {
         stateName: "New South Wales",
@@ -338,25 +329,30 @@ describe("Figma map detail components", () => {
         medianPrice: 1_350_000,
         yoyChange: 3.2,
         rank: 1,
-        irsadDecile: 8,
+        suburbCount: 1207,
+        selectedYear: "2026",
         left: 350,
         top: 210,
       }),
     );
 
-    expect(markup).toContain('data-node-id="188:3997"');
-    expect(markup).toContain('data-node-id="188:3998"');
+    expect(markup).toContain('data-node-id="602:16756"');
+    expect(markup).toContain('data-name="Tooltip"');
+    expect(markup).toContain("width:297px");
+    expect(markup).toContain("height:116px");
+    expect(markup).toContain('data-node-id="I602:16756;612:16821"');
     expect(markup).toContain("New South Wales");
-    expect(markup).toContain("NSW");
-    expect(markup).toContain('data-node-id="188:4002"');
-    expect(markup).toContain("Median Sale Price");
+    expect(markup).toContain("NSW 2026");
+    expect(markup).toContain('data-node-id="I602:16756;612:16825"');
+    expect(markup).toContain("STATE MEDIAN PRICE");
     expect(markup).toContain("$1,350,000");
-    expect(markup).toContain('data-node-id="188:4005"');
+    expect(markup).toContain('data-node-id="I602:16756;612:16828"');
     expect(markup).toContain("▲ +3.2% YoY");
-    expect(markup).toContain("Rank #1 · IRSAD 8");
+    expect(markup).toContain("State Rank #1 ·");
+    expect(markup).toContain("1,207 Suburbs");
   });
 
-  it("renders State Inspection Card and Top 6 Suburbs panel on National Map when a state is active (Figma 188:3912)", () => {
+  it("renders State Inspection Card and Top 6 Suburbs panel on National Map when a state is active (Figma 188:3912 / 602:16756)", () => {
     const markup = renderToStaticMarkup(
       React.createElement(AustraliaMap, {
         propertyType: "houses",
@@ -375,16 +371,40 @@ describe("Figma map detail components", () => {
     // Map remains at national view (does not switch to suburb choropleth view)
     expect(markup).not.toContain("Greater Sydney · Suburb Choropleth");
 
-    // State card is rendered with state summary (Figma 188:3997)
-    expect(markup).toContain('data-node-id="188:3997"');
+    // State card is rendered with state summary (Figma 602:16756)
+    expect(markup).toContain('data-node-id="602:16756"');
     expect(markup).toContain("New South Wales");
-    expect(markup).toContain("NSW");
-    expect(markup).toContain("Median Sale Price");
+    expect(markup).toContain("NSW 2026");
+    expect(markup).toContain("STATE MEDIAN PRICE");
     expect(markup).toContain("▲ +3.2% YoY");
-    expect(markup).toContain("Rank #1 · IRSAD 8");
+    expect(markup).toContain("State Rank #1");
 
     // Top 6 suburbs panel is rendered (Figma 188:3969)
     expect(markup).toContain("Greater Sydney · Suburb Tiers");
+  });
+
+  it("renders Leader Line (Figma 188:4608) and Anchor Beacon (Figma 188:4609) with tokens", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(AustraliaMap, {
+        propertyType: "houses",
+        selectedState: "All Australia",
+        onStateSelect: () => {},
+        suburbs: sampleSuburbs,
+        selectedSuburb: null,
+        hoveredLeaderboardState: null,
+        onSuburbSelect: () => {},
+        resetToken: 0,
+        scaleType: "log",
+        activeNationalState: "NSW",
+      }),
+    );
+
+    expect(markup).toContain('data-node-id="188:4608"');
+    expect(markup).toContain('data-name="Coogee Leader Line"');
+    expect(markup).toContain('stroke="var(--color-bg, #FFFFFF)"');
+    expect(markup).toContain('data-node-id="188:4609"');
+    expect(markup).toContain('data-name="Coogee Anchor Beacon"');
+    expect(markup).toContain("var(--color-primary-900)");
   });
 
   it("renders Greater Brisbane Suburb Tiers panel with top 6 published suburbs and prices (Figma 188:2587)", () => {
@@ -449,24 +469,24 @@ describe("Figma map detail components", () => {
     // Row 1 (Tiers 1-3: Blacktown $740k, Parramatta $1.12m, Chatswood $2.15m)
     expect(markup).toContain("Blacktown");
     expect(markup).toContain("$740k");
-    expect(markup).toContain("background:#FEF0E9");
+    expect(markup).toContain("background:var(--color-primary-50)");
     expect(markup).toContain("Parramatta");
     expect(markup).toContain("$1.12m");
-    expect(markup).toContain("background:#FDE0D3");
+    expect(markup).toContain("background:var(--color-primary-100)");
     expect(markup).toContain("Chatswood");
     expect(markup).toContain("$2.15m");
-    expect(markup).toContain("background:#FCBA82");
+    expect(markup).toContain("background:var(--color-primary-300)");
 
     // Row 2 (Tiers 4-6: Neutral Bay $2.80m, Bondi $2.88m, Coogee $3.40m)
     expect(markup).toContain("Neutral Bay");
     expect(markup).toContain("$2.80m");
-    expect(markup).toContain("background:#FA8252");
+    expect(markup).toContain("background:var(--color-primary-500)");
     expect(markup).toContain("Bondi");
     expect(markup).toContain("$2.88m");
-    expect(markup).toContain("background:#EB590D");
+    expect(markup).toContain("background:var(--color-primary-700)");
     expect(markup).toContain("Coogee");
     expect(markup).toContain("$3.40m");
-    expect(markup).toContain("background:#C2400D");
+    expect(markup).toContain("background:var(--color-primary-900)");
 
     // CBD Row
     expect(markup).toContain("Sydney GPO · Baseline");
@@ -514,8 +534,8 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-node-id="116:94"');
     expect(markup).toContain('placeholder="Search suburb"');
 
-    // Year Filter Dropdown (replaces Reset View and Theme Mode per user request)
-    expect(markup).toContain('data-name="Dropdown / Year Filter"');
+    // Year Filter Dropdown (Figma 571:17246)
+    expect(markup).toContain('data-node-id="571:17246"');
     expect(markup).toContain('aria-label="Filter by year"');
     expect(markup).toContain("2026");
 
@@ -549,13 +569,13 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-node-id="366:21650"');
     expect(markup).toContain('data-node-id="366:21652"');
     expect(markup).toContain('data-node-id="366:21653"');
-    expect(markup).toContain("Houses, sorted by Median Price. Click a row to fly to the suburb on the map.");
+    expect(markup).toContain("ranked by Feasibility Composite Score");
     expect(markup).toContain('data-node-id="366:21654"');
 
-    // Selected row (Figma 219:25439) with #FEF0E9 background
+    // Selected row (Figma 219:25439) with var(--color-primary-50) background
     expect(markup).toContain('data-node-id="219:25439"');
     expect(markup).toContain('data-variant="Table Select"');
-    expect(markup).toContain("background:#FEF0E9");
+    expect(markup).toContain("background:var(--color-table-row-selected)");
     expect(markup).toContain("border-top-left-radius:8px");
     expect(markup).toContain("border-bottom-left-radius:8px");
     expect(markup).toContain("border-top-right-radius:8px");
@@ -672,7 +692,7 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("Sample ID NSW1028");
 
     // Market Liquidity section
-    expect(markup).toContain("Market liquidity");
+    expect(markup).toContain("Market Liquidity");
     expect(markup).toContain("Median House");
     expect(markup).toContain("$3,403,000");
     expect(markup).toContain("-4.1%");
@@ -686,10 +706,11 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("Gross rental yield");
     expect(markup).toContain("2.2%");
     expect(markup).toContain("Houses Weekly");
-    expect(markup).toContain("YoY houses");
+    expect(markup).toContain("YoY (houses)");
 
     // Socio Economic Profile with Donut charts
-    expect(markup).toContain("Socio economic profile (SEIFA 2021)");
+    expect(markup).toContain("Socio economic profile");
+    expect(markup).toContain("SEIFA 2021");
     expect(markup).toContain("IRSAD");
     expect(markup).toContain("1175");
     expect(markup).toContain("IER");
@@ -708,8 +729,144 @@ describe("Figma map detail components", () => {
 
     // Disclaimer
     expect(markup).toContain(
-      "Transaction data is a market indicator and does not constitute an official property valuation.",
+      "State Valuer-General",
     );
+    expect(markup).toContain(
+      "ABS 2021",
+    );
+  });
+
+  it("dynamically formats SEIFA decile descriptors and colors matching Figma 621:25382 specification", () => {
+    // Decile 1 - 3: danger palette (color 900, track 100)
+    expect(getDecileDescriptor(1)).toEqual({
+      label: "Most Disadvantaged",
+      color: "var(--color-danger-900)",
+      trackColor: "var(--color-danger-100)",
+    });
+    expect(getDecileDescriptor(2)).toEqual({
+      label: "Highly Disadvantaged",
+      color: "var(--color-danger-900)",
+      trackColor: "var(--color-danger-100)",
+    });
+    expect(getDecileDescriptor(3)).toEqual({
+      label: "Moderately Disadvantaged",
+      color: "var(--color-danger-900)",
+      trackColor: "var(--color-danger-100)",
+    });
+
+    // Decile 4 - 5: primary palette (color 900, track 100)
+    expect(getDecileDescriptor(4)).toEqual({
+      label: "Below Average",
+      color: "var(--color-primary-900)",
+      trackColor: "var(--color-primary-100)",
+    });
+    expect(getDecileDescriptor(5)).toEqual({
+      label: "Lower Median",
+      color: "var(--color-primary-900)",
+      trackColor: "var(--color-primary-100)",
+    });
+
+    // Decile 6 - 10: success palette (color 900, track 100)
+    expect(getDecileDescriptor(6)).toEqual({
+      label: "Upper Median",
+      color: "var(--color-success-900)",
+      trackColor: "var(--color-success-100)",
+    });
+    expect(getDecileDescriptor(7)).toEqual({
+      label: "Above Average",
+      color: "var(--color-success-900)",
+      trackColor: "var(--color-success-100)",
+    });
+    expect(getDecileDescriptor(8)).toEqual({
+      label: "Advantaged",
+      color: "var(--color-success-900)",
+      trackColor: "var(--color-success-100)",
+    });
+    expect(getDecileDescriptor(9)).toEqual({
+      label: "Highly Advantaged",
+      color: "var(--color-success-900)",
+      trackColor: "var(--color-success-100)",
+    });
+    expect(getDecileDescriptor(10)).toEqual({
+      label: "Most Advantaged",
+      color: "var(--color-success-900)",
+      trackColor: "var(--color-success-100)",
+    });
+
+    // Test rendering within Suburb Drawer with varying deciles (e.g. decile 1, 4, 8)
+    const markup = renderToStaticMarkup(
+      React.createElement(PanelDrawerDetailSuburb, {
+        suburb: {
+          id: "2000",
+          rank: 5,
+          suburb: "Mount Druitt",
+          state: "NSW",
+          medianPrice: 850_000,
+          yoyChange: 5.2,
+          volume: 40,
+          seifaDecile: 2,
+          colorHex: "#F46523",
+          dataStatus: "published",
+          coordinates: { x: 0, y: 0 },
+        },
+        propertyType: "houses",
+        details: {
+          identity: {
+            suburbName: "Mount Druitt",
+            stateName: "New South Wales",
+            postcode: "2770",
+            areaSqkm: 5.0,
+          },
+          marketProfile: {
+            medianPrice: 850_000,
+            medianRent: 550,
+            grossYield: 4.1,
+            salesVolume: 40,
+            priceChange12mPct: 5.2,
+            dataStatus: "published",
+          },
+          seifa: {
+            irsadScore: 880,
+            irsadDecile: 2,
+            ierScore: 920,
+            ierDecile: 4,
+            ieoScore: 990,
+            ieoDecile: 7,
+          },
+          schools: {
+            totalSchools: 4,
+            averageIcseaScore: 950,
+          },
+          disclaimer: "Official disclaimer",
+        },
+        loading: false,
+        error: null,
+        onClose: () => {},
+      }),
+    );
+
+    // Header icon matching Figma 328:13258
+    expect(markup).toContain('data-name="Icon / chart-no-axes-combined"');
+    expect(markup).toContain('data-node-id="328:13258"');
+
+    // Donut chart dimensions matching Figma 328:13386 (65px x 65px)
+    expect(markup).toContain('width="65"');
+    expect(markup).toContain('height="65"');
+
+    // Decile 2: Highly Disadvantaged with danger palette (color 900, track 100)
+    expect(markup).toContain("Highly Disadvantaged");
+    expect(markup).toContain("var(--color-danger-900)");
+    expect(markup).toContain("var(--color-danger-100)");
+
+    // Decile 4: Below Average with primary palette (color 900, track 100)
+    expect(markup).toContain("Below Average");
+    expect(markup).toContain("var(--color-primary-900)");
+    expect(markup).toContain("var(--color-primary-100)");
+
+    // Decile 7: Above Average with success palette (color 900, track 100)
+    expect(markup).toContain("Above Average");
+    expect(markup).toContain("var(--color-success-900)");
+    expect(markup).toContain("var(--color-success-100)");
   });
 
   it("renders SearchableDropdown matching Figma 599:41722 and 599:31145 specification", () => {
@@ -794,5 +951,78 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("Paddington");
     // Ascot (QLD) or other suburbs not in the multi-select filter should not be in the table
     expect(markup).not.toContain("Ascot");
+  });
+
+  it("synchronizes suburb rank in state/suburb view across leaderboard table and map inspection card", () => {
+    // Coogee in NSW has rank 1
+    const coogee = sampleSuburbs[0];
+    const mapMarkup = renderMap("NSW", coogee);
+
+    // Map inspection card must display Rank #1
+    expect(mapMarkup).toContain("Rank #1");
+    expect(mapMarkup).toContain("Coogee");
+
+    // Leaderboard table must display Rank 1 for Coogee
+    const tableMarkup = renderToStaticMarkup(
+      React.createElement(SuburbLeaderboard, {
+        propertyType: "houses",
+        selectedState: "NSW",
+        suburbs: sampleSuburbs.filter((s) => s.state === "NSW"),
+        selectedSuburb: coogee ?? null,
+        onSuburbSelect: () => {},
+        onHoverStateChange: () => {},
+        scaleType: "log",
+      }),
+    );
+
+    expect(tableMarkup).toContain("Coogee");
+    expect(tableMarkup).toContain(">1<");
+  });
+
+  it("renders TablePagerBar with dynamic active state and Figma 366:19145 specifications", () => {
+    // Page 1 of 25: Prev is disabled (muted), Next is enabled (secondary-600)
+    const pagerPage1 = renderToStaticMarkup(
+      React.createElement(TablePagerBar, {
+        start: 1,
+        end: 50,
+        total: 1207,
+        page: 1,
+        totalPages: 25,
+        onPageChange: () => {},
+      }),
+    );
+    expect(pagerPage1).toContain('data-node-id="235:8690"');
+    expect(pagerPage1).toContain("Showing 1-50 of 1,207");
+    expect(pagerPage1).toContain("1 / 25");
+    // Next button has secondary-600
+    expect(pagerPage1).toContain("var(--color-secondary-600)");
+
+    // Page 2 of 25: Both Prev and Next are enabled (secondary-600)
+    const pagerPage2 = renderToStaticMarkup(
+      React.createElement(TablePagerBar, {
+        start: 51,
+        end: 100,
+        total: 1207,
+        page: 2,
+        totalPages: 25,
+        onPageChange: () => {},
+      }),
+    );
+    expect(pagerPage2).toContain("51-100 of 1,207");
+    expect(pagerPage2).toContain("2 / 25");
+
+    // Page 25 of 25: Next is disabled, Prev is enabled
+    const pagerPage25 = renderToStaticMarkup(
+      React.createElement(TablePagerBar, {
+        start: 1201,
+        end: 1207,
+        total: 1207,
+        page: 25,
+        totalPages: 25,
+        onPageChange: () => {},
+      }),
+    );
+    expect(pagerPage25).toContain("1,201-1,207 of 1,207");
+    expect(pagerPage25).toContain("25 / 25");
   });
 });

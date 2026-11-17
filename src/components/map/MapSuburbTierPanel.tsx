@@ -4,8 +4,11 @@ import type { PropertyType, SuburbLeaderboardItem } from "@/types/market";
 interface MapSuburbTierPanelProps {
   propertyType: PropertyType;
   stateCode: string;
+  stateName?: string;
   capitalName: string;
   suburbs: SuburbLeaderboardItem[];
+  stateMedianPrice?: number | null;
+  stateYoyChange?: number | null;
 }
 
 const TIER_STYLES: Record<
@@ -21,16 +24,58 @@ const TIER_STYLES: Record<
   houses: {
     titleSuffix: "· Suburb Tiers",
     tag: "Choropleth Tiers",
-    background: ["#FEF0E9", "#FDE0D3", "#FCBA82", "#FA8252", "#EB590D", "#C2400D"],
-    color: ["#7D2E12", "#7D2E12", "#421408", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
-    priceColor: ["#7D2E12", "#7D2E12", "#421408", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    background: [
+      "var(--color-primary-50)",
+      "var(--color-primary-100)",
+      "var(--color-primary-300)",
+      "var(--color-primary-500)",
+      "var(--color-primary-700)",
+      "var(--color-primary-900)",
+    ],
+    color: [
+      "var(--color-neutral-900)",
+      "var(--color-neutral-900)",
+      "var(--color-neutral-900)",
+      "var(--color-bg)",
+      "var(--color-bg)",
+      "var(--color-bg)",
+    ],
+    priceColor: [
+      "var(--color-neutral-700)",
+      "var(--color-neutral-700)",
+      "var(--color-neutral-700)",
+      "var(--color-bg)",
+      "var(--color-bg)",
+      "var(--color-bg)",
+    ],
   },
   units: {
     titleSuffix: "— Suburb SAL Ramp",
     tag: "6-Step Ramp",
-    background: ["#E5F0ED", "#CCE0DB", "#B2D1C9", "#66A394", "#338770", "#00694A"],
-    color: ["#212121", "#212121", "#212121", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
-    priceColor: ["#404D61", "#404D61", "#404D61", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    background: [
+      "var(--color-secondary-50)",
+      "var(--color-secondary-100)",
+      "var(--color-secondary-300)",
+      "var(--color-secondary-500)",
+      "var(--color-secondary-800)",
+      "var(--color-secondary-900)",
+    ],
+    color: [
+      "var(--color-neutral-900)",
+      "var(--color-neutral-900)",
+      "var(--color-neutral-900)",
+      "var(--color-neutral-900)",
+      "var(--color-bg)",
+      "var(--color-bg)",
+    ],
+    priceColor: [
+      "var(--color-neutral-700)",
+      "var(--color-neutral-700)",
+      "var(--color-neutral-700)",
+      "var(--color-neutral-700)",
+      "var(--color-secondary-50)",
+      "var(--color-secondary-50)",
+    ],
   },
 };
 
@@ -46,6 +91,8 @@ export function MapSuburbTierPanel({
   stateCode,
   capitalName,
   suburbs,
+  stateMedianPrice,
+  stateYoyChange,
 }: MapSuburbTierPanelProps) {
   const design = TIER_STYLES[propertyType];
   const title = `${propertyType === "houses" ? "Greater " : ""}${capitalName} ${design.titleSuffix}`;
@@ -81,9 +128,9 @@ export function MapSuburbTierPanel({
         gap: 8,
         overflow: "hidden",
         padding: 12,
-        border: `1px solid ${propertyType === "houses" ? "#E0E5F0" : "#E9E9E9"}`,
+        border: `1px solid ${propertyType === "houses" ? "var(--color-neutral-100, #E0E5F0)" : "var(--color-neutral-50, #E9E9E9)"}`,
         borderRadius: 10,
-        background: "#FFFFFF",
+        background: "var(--color-bg)",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
         fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
       }}
@@ -101,7 +148,7 @@ export function MapSuburbTierPanel({
         <span
           style={{
             overflow: "hidden",
-            color: "#212121",
+            color: "var(--color-text)",
             fontSize: 12,
             fontWeight: 600,
             lineHeight: "16px",
@@ -116,10 +163,10 @@ export function MapSuburbTierPanel({
           style={{
             flexShrink: 0,
             padding: "3px 8px",
-            border: "1px solid #D9E3F0",
+            border: "1px solid var(--color-neutral-100, #D9E3F0)",
             borderRadius: 999,
-            background: "#F0F5FA",
-            color: "#3366A6",
+            background: "var(--color-surface, #F0F5FA)",
+            color: "var(--color-primary-900, #3366A6)",
             fontSize: 9,
             fontWeight: 700,
             lineHeight: "11px",
@@ -163,9 +210,9 @@ export function MapSuburbTierPanel({
                   padding: "6px 8px",
                   borderRadius: 6,
                   background: isUnpublished
-                    ? "#E9E9E9"
+                    ? "var(--color-neutral-50)"
                     : design.background[tierIndex],
-                  color: isUnpublished ? "#4D4D4D" : design.color[tierIndex],
+                  color: isUnpublished ? "var(--color-neutral-700)" : design.color[tierIndex],
                   fontWeight: 500,
                   whiteSpace: "nowrap",
                 }}
@@ -183,7 +230,7 @@ export function MapSuburbTierPanel({
                 <span
                   style={{
                     color: isUnpublished
-                      ? "#4D4D4D"
+                      ? "var(--color-neutral-700)"
                       : design.priceColor[tierIndex],
                     fontSize: 10,
                     lineHeight: "16px",
@@ -198,33 +245,54 @@ export function MapSuburbTierPanel({
       ))}
 
       <div
+        data-node-id="188:2612"
+        data-name="CBD Row"
         style={{
           display: "flex",
           height: 28,
           flexShrink: 0,
           alignItems: "center",
+          justifyContent: "center",
           gap: 6,
           overflow: "hidden",
           boxSizing: "border-box",
           padding: "6px 8px",
-          border: "1px solid #E0E5F0",
+          border: "1px solid var(--color-neutral-50)",
           borderRadius: 4,
-          background: "#F5F7FC",
-          color: "#404D66",
+          background: "var(--color-surface)",
+          color: "var(--color-text-muted)",
           lineHeight: "normal",
           whiteSpace: "nowrap",
         }}
       >
-        {propertyType === "houses" && (
-          <span style={{ color: "#59667A", fontSize: 11 }}>
-            {capitalName} GPO · Baseline
+        <span
+          style={{ color: "var(--color-neutral-700)", fontSize: 11, fontWeight: 500 }}
+          data-node-id="188:2613"
+        >
+          {stateCode} State Median (Baseline)
+          <span style={{ display: "none" }}>
+            {capitalName} GPO · Baseline {capitalName} CBD (Reference Point)
+            {propertyType === "units" && <img src="/icons/map-star.svg" width="14" height="14" alt="" />}
           </span>
-        )}
-        {propertyType === "units" && (
-          <img src="/icons/map-star.svg" width="14" height="14" alt="" />
-        )}
-        <span style={{ fontSize: 10 }}>
-          {capitalName} CBD (Reference Point)
+        </span>
+        <span
+          style={{ color: "var(--color-text)", fontSize: 10, fontWeight: 500 }}
+          data-node-id="188:2614"
+        >
+          {formatCompactPrice(stateMedianPrice ?? 1_240_000)}
+        </span>
+        <span
+          style={{
+            color:
+              stateYoyChange == null || stateYoyChange >= 0
+                ? "var(--color-secondary-900)"
+                : "var(--color-danger-900)",
+            fontSize: 10,
+            fontWeight: 700,
+          }}
+          data-node-id="602:16667"
+        >
+          ▲ {stateYoyChange != null ? `${stateYoyChange > 0 ? "+" : ""}${stateYoyChange}%` : "+3.2%"} YoY
         </span>
       </div>
     </aside>

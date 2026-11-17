@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
-import type { AustraliaState } from "@/types/market";
+import type { AustraliaState, PropertyType } from "@/types/market";
 import type { AustralianStateStat } from "@/lib/geo/stateStats";
 import { AustraliaStateMap } from "./AustraliaStateMap";
 
@@ -11,6 +11,7 @@ interface NationalMapLayerProps {
   onStateSelect: (state: AustraliaState) => void;
   onStateClick?: (state: AustraliaState) => void;
   stateStats?: AustralianStateStat[];
+  propertyType?: PropertyType;
 }
 
 export const NationalMapLayer = memo(function NationalMapLayer({
@@ -20,6 +21,7 @@ export const NationalMapLayer = memo(function NationalMapLayer({
   onStateSelect,
   onStateClick,
   stateStats,
+  propertyType,
 }: NationalMapLayerProps) {
   return (
     <AustraliaStateMap
@@ -29,6 +31,7 @@ export const NationalMapLayer = memo(function NationalMapLayer({
       onStateSelect={onStateSelect}
       onStateClick={onStateClick}
       stateStats={stateStats}
+      propertyType={propertyType}
     />
   );
 });

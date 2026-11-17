@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
-import type { AustraliaState } from "@/types/market";
+import type { AustraliaState, PropertyType } from "@/types/market";
 import type { AustralianStateStat } from "@/lib/geo/stateStats";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
 
@@ -13,6 +13,7 @@ interface AustraliaStateMapProps {
   onStateSelect: (state: AustraliaState) => void;
   onStateClick?: (state: AustraliaState) => void;
   stateStats?: AustralianStateStat[];
+  propertyType?: PropertyType;
 }
 
 const STATE_CODES = new Set<AustraliaState>([
@@ -27,16 +28,29 @@ const STATE_CODES = new Set<AustraliaState>([
 ]);
 
 // Heatmap colors by Rank (Rank 1: Highest median price -> brightest heat; Rank 8: Lowest -> dimmest)
-const RANK_HEAT_COLORS: Record<number, string> = {
-  1: "var(--color-primary-800)", // Rank 1: Highest median price (brightest/most vibrant heat)
-  2: "var(--color-primary-700)", // Rank 2
-  3: "var(--color-primary-600)", // Rank 3
-  4: "var(--color-primary-500)", // Rank 4
-  5: "var(--color-primary-400)", // Rank 5
-  6: "var(--color-primary-300)", // Rank 6
-  7: "var(--color-primary-200)", // Rank 7
-  8: "var(--color-primary-100)", // Rank 8: Lowest median price (dimmest/most faded heat)
+export const STATE_RANK_HEAT_COLORS: Record<number, string> = {
+  1: "var(--color-primary-900)",
+  2: "var(--color-primary-800)",
+  3: "var(--color-primary-700)",
+  4: "var(--color-primary-600)",
+  5: "var(--color-primary-500)",
+  6: "var(--color-primary-400)",
+  7: "var(--color-primary-300)",
+  8: "var(--color-primary-200)",
 };
+
+export const STATE_RANK_HEAT_COLORS_UNITS: Record<number, string> = {
+  1: "var(--color-secondary-900)",
+  2: "var(--color-secondary-800)",
+  3: "var(--color-secondary-700)",
+  4: "var(--color-secondary-600)",
+  5: "var(--color-secondary-500)",
+  6: "var(--color-secondary-400)",
+  7: "var(--color-secondary-300)",
+  8: "var(--color-secondary-200)",
+};
+
+const RANK_HEAT_COLORS = STATE_RANK_HEAT_COLORS;
 
 function formatStatePrice(value?: number | null): string {
   if (value == null || !Number.isFinite(value) || value <= 0) return "";
@@ -54,6 +68,7 @@ export function AustraliaStateMap({
   onStateSelect,
   onStateClick,
   stateStats,
+  propertyType = "houses",
 }: AustraliaStateMapProps) {
   const [hoveredState, setHoveredState] = useState<string | null>(null);
 
@@ -65,6 +80,11 @@ export function AustraliaStateMap({
   const hasActiveState = Boolean(
     activeStateCode && activeStateCode !== "All Australia",
   );
+
+  const isUnits = propertyType === "units";
+  const rankHeatColors = isUnits ? STATE_RANK_HEAT_COLORS_UNITS : STATE_RANK_HEAT_COLORS;
+  const activeColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
+  const inactiveColor = isUnits ? "var(--color-secondary-200)" : "var(--color-primary-200)";
 
   const selectState = (
     state: MapStateFeature,
@@ -96,15 +116,15 @@ export function AustraliaStateMap({
 
         // Heatmap fill logic:
         // - When NO state is active: each state renders according to heat map (Rank 1 brightest -> Rank 8 dimmest).
-        //   When hovered, state illuminates with active primary color.
-        // - When a state IS active: active/hovered state uses primary-900, other states stay dimmed (primary-200).
+        //   When hovered, state illuminates with active primary/secondary color.
+        // - When a state IS active: active/hovered state uses primary-900 / secondary-900, other states stay dimmed.
         const fill = hasActiveState
           ? isHighlighted
-            ? "var(--color-primary-900)"
-            : "var(--color-primary-200)"
+            ? activeColor
+            : inactiveColor
           : hovered
-            ? "var(--color-primary-900)"
-            : RANK_HEAT_COLORS[rank] ?? "var(--color-primary-200)";
+            ? activeColor
+            : rankHeatColors[rank] ?? inactiveColor;
 
         const priceText = formatStatePrice(stat?.medianPrice);
         const tooltipText = stat

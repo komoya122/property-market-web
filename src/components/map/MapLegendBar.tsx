@@ -1,20 +1,34 @@
 import React from "react";
+import type { PropertyType } from "@/types/market";
 
 interface MapLegendBarProps {
   minimum: number | null;
   maximum: number | null;
   viewportCount?: number;
+  propertyType?: PropertyType;
 }
 
-const LEGEND_COLORS = [
-  "#FBC1A7",
-  "#FAB291",
-  "#F8A37B",
-  "#F79365",
-  "#F6844F",
-  "#F57439",
-  "#F46523",
+const LEGEND_COLORS_HOUSES = [
+  "var(--color-primary-300)",
+  "var(--color-primary-400)",
+  "var(--color-primary-500)",
+  "var(--color-primary-600)",
+  "var(--color-primary-700)",
+  "var(--color-primary-800)",
+  "var(--color-primary-900)",
 ] as const;
+
+const LEGEND_COLORS_UNITS = [
+  "var(--color-secondary-300)",
+  "var(--color-secondary-400)",
+  "var(--color-secondary-500)",
+  "var(--color-secondary-600)",
+  "var(--color-secondary-700)",
+  "var(--color-secondary-800)",
+  "var(--color-secondary-900)",
+] as const;
+
+const LEGEND_COLORS = LEGEND_COLORS_HOUSES;
 
 function formatCompactCurrency(value: number | null) {
   if (value == null || !Number.isFinite(value)) return "—";
@@ -29,18 +43,20 @@ export function MapLegendBar({
   minimum,
   maximum,
   viewportCount,
+  propertyType = "houses",
 }: MapLegendBarProps) {
+  const legendColors = propertyType === "units" ? LEGEND_COLORS_UNITS : LEGEND_COLORS_HOUSES;
   return (
     <footer
       style={{
         display: "flex",
         flexShrink: 0,
-        flexDirection: "column",
-        alignItems: "flex-start",
-        gap: 16,
+        alignItems: "center",
         margin: "16px 20px 20px",
         fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
       }}
+      data-node-id="621:22902"
+      data-name="Legend"
     >
       <div
         role="img"
@@ -52,9 +68,18 @@ export function MapLegendBar({
           alignItems: "center",
           gap: 24,
         }}
+        data-node-id="235:11087"
+        data-name="Scale"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ color: "#909090", fontSize: 12, lineHeight: "18px" }}>
+        <div
+          style={{ display: "flex", alignItems: "center", gap: 12 }}
+          data-node-id="235:11071"
+          data-name="Ramp Scale"
+        >
+          <span
+            style={{ color: "var(--color-neutral-400)", fontSize: "var(--font-size-12)", lineHeight: "var(--line-height-18)" }}
+            data-node-id="235:11072"
+          >
             {formatCompactCurrency(minimum)}
           </span>
           <span
@@ -62,20 +87,30 @@ export function MapLegendBar({
             style={{
               display: "flex",
               width: 308,
-              maxWidth: "32vw",
               height: 8,
               overflow: "hidden",
-              borderRadius: 999,
+              borderRadius: "var(--radius-full, 9999px)",
             }}
+            data-node-id="235:11073"
+            data-name="Colour ramp"
           >
-            {LEGEND_COLORS.map((color) => (
+            {legendColors.map((color, idx) => (
               <span
                 key={color}
-                style={{ flex: "1 1 0", minWidth: 0, background: color }}
+                style={{
+                  width: 44,
+                  height: 8,
+                  flexShrink: 0,
+                  background: color,
+                }}
+                data-name={`step-${idx + 1}`}
               />
             ))}
           </span>
-          <span style={{ color: "#909090", fontSize: 12, lineHeight: "18px" }}>
+          <span
+            style={{ color: "var(--color-neutral-400)", fontSize: "var(--font-size-12)", lineHeight: "var(--line-height-18)" }}
+            data-node-id="235:11081"
+          >
             {formatCompactCurrency(maximum)}
           </span>
         </div>
@@ -85,97 +120,28 @@ export function MapLegendBar({
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            color: "#909090",
-            fontSize: 12,
-            lineHeight: "18px",
+            color: "var(--color-neutral-400)",
+            fontSize: "var(--font-size-12)",
+            lineHeight: "var(--line-height-16)",
             whiteSpace: "nowrap",
           }}
+          data-node-id="235:11082"
+          data-name="No data"
         >
-          <img src="/icons/map-no-data.svg" alt="" />
+          <span
+            style={{
+              display: "inline-block",
+              width: 8,
+              height: 8,
+              background: "var(--color-neutral-200)",
+              borderRadius: 1,
+              flexShrink: 0,
+            }}
+            aria-hidden="true"
+          />
           No published data
         </span>
       </div>
-
-      {viewportCount == null ? (
-        <div
-          role="note"
-          style={{
-            display: "inline-flex",
-            width: "fit-content",
-            maxWidth: "100%",
-            height: 36,
-            minHeight: 36,
-            boxSizing: "border-box",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            overflow: "hidden",
-            padding: "8px 16px",
-            borderRadius: 8,
-            background: "#F46523",
-            color: "#FFFFFF",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-            whiteSpace: "nowrap",
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              display: "grid",
-              width: 16,
-              height: 16,
-              flexShrink: 0,
-              placeItems: "center",
-            }}
-          >
-            <img src="/icons/sample-data-info.svg" alt="" width={16} height={16} />
-          </span>
-          <strong
-            style={{
-              flexShrink: 0,
-              fontSize: 12,
-              fontWeight: 600,
-              lineHeight: "16px",
-              letterSpacing: "0.3px",
-            }}
-          >
-            Sample data
-          </strong>
-          <span style={{ color: "rgba(255, 255, 255, 0.8)", fontSize: 12, lineHeight: "16px" }}>
-            /
-          </span>
-          <span style={{ color: "rgba(255, 255, 255, 0.95)", fontSize: 12, lineHeight: "16px" }}>
-            Commercial License Required
-          </span>
-        </div>
-      ) : (
-        <div
-          role="note"
-          style={{
-            display: "inline-flex",
-            width: "fit-content",
-            maxWidth: "100%",
-            height: 36,
-            minHeight: 36,
-            boxSizing: "border-box",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "8px 16px",
-            border: "1px solid rgba(255, 255, 255, 0.2)",
-            borderRadius: 8,
-            background: "#F46523",
-            color: "#FFFFFF",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-            fontSize: 12,
-            fontWeight: 400,
-            lineHeight: "18px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {viewportCount.toLocaleString("en-AU")} Suburbs in Viewport · Click
-          {" "}any suburb polygon to fly camera and sync leaderboard
-        </div>
-      )}
     </footer>
   );
 }

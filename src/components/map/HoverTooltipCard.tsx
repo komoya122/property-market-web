@@ -1,6 +1,5 @@
 import React from "react";
 import type { SuburbLeaderboardItem } from "@/types/market";
-import homeStyles from "../home/homeStyles";
 
 interface HoverTooltipCardProps {
   suburb: string;
@@ -11,13 +10,18 @@ interface HoverTooltipCardProps {
   maxX: number;
 }
 
-function formatCurrency(value: number | null) {
+function formatCurrency(value: number | null): string {
   if (value == null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-AU", {
     style: "currency",
     currency: "AUD",
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+function formatPercent(value: number | null): string {
+  if (value == null) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 }
 
 export function HoverTooltipCard({
@@ -28,89 +32,154 @@ export function HoverTooltipCard({
   y,
   maxX,
 }: HoverTooltipCardProps) {
+  const isNegative = item.yoyChange != null && item.yoyChange < 0;
   const changeColor =
     item.yoyChange == null
       ? "var(--color-text-muted)"
-      : item.yoyChange < 0
-        ? "#D93333"
-        : "var(--color-secondary-900)";
+      : isNegative
+        ? "var(--color-danger-900)"
+        : "var(--color-success-900)";
+
   return (
     <div
       role="tooltip"
+      data-node-id="602:16756"
+      data-name="Tooltip"
       style={{
-        ...homeStyles.tooltip,
-        width: 206,
-        boxSizing: "border-box",
-        padding: "12px 14px",
-        borderColor: "#E0E5F0",
-        borderRadius: 10,
-        boxShadow: "0 6px 16px rgba(0, 0, 0, 0.12)",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-        left: Math.min(x + 14, Math.max(8, maxX - 214)),
+        position: "absolute",
+        zIndex: 700,
+        left: Math.min(x + 14, Math.max(8, maxX - 310)),
         top: Math.max(8, y - 20),
+        display: "flex",
+        width: 297,
+        height: 116,
+        flexDirection: "column",
+        gap: 8,
+        overflow: "hidden",
+        boxSizing: "border-box",
+        padding: "13px 15px",
+        border: "1px solid var(--color-neutral-50)",
+        borderRadius: 8,
+        background: "var(--color-bg)",
+        boxShadow: "var(--shadow-floating)",
+        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        pointerEvents: "none",
+        textAlign: "left",
       }}
     >
+      {/* Header: Suburb Name and State Badge (Figma 612:16821) */}
       <div
+        data-node-id="I602:16756;612:16821"
+        data-name="Header"
         style={{
-          ...homeStyles.tooltipHeader,
-          width: 176,
-          height: 24,
-          marginBottom: 8,
-          fontSize: 16,
-          lineHeight: "24px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          lineHeight: "normal",
         }}
       >
-        <strong style={{ color: "#141F33", fontSize: 16, fontWeight: 600 }}>
-          {suburb}
-        </strong>
-        <span style={{
-          width: 24,
-          flexShrink: 0,
-          borderRadius: 4,
-          background: "#EDF5FF",
-          color: "#1C66D9",
-          fontSize: 10,
-          fontWeight: 700,
-          lineHeight: "13px",
-          textAlign: "center",
-        }}>{state}</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 8 }}>
         <span
+          data-node-id="I602:16756;612:16822"
           style={{
-            ...homeStyles.tooltipLabel,
-            color: "#738099",
+            fontSize: 14,
+            fontWeight: "var(--font-weight-bold, 700)",
+            color: "var(--color-neutral-900)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+          title={suburb}
+        >
+          {suburb}
+        </span>
+        <div
+          data-node-id="I602:16756;612:16823"
+          data-name="State Badge"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "2px 6px",
+            borderRadius: 4,
+            border: "1px solid var(--color-primary-900)",
+            background: "var(--color-bg)",
+            flexShrink: 0,
+          }}
+        >
+          <span
+            data-node-id="I602:16756;612:16824"
+            style={{
+              fontSize: 10,
+              fontWeight: "var(--font-weight-bold, 700)",
+              color: "var(--color-primary-900)",
+              lineHeight: "normal",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {state}
+          </span>
+        </div>
+      </div>
+
+      {/* Price Section: Median Sale Price (Figma 612:16825) */}
+      <div
+        data-node-id="I602:16756;612:16825"
+        data-name="Price Section"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
+          width: "100%",
+          whiteSpace: "nowrap",
+        }}
+      >
+        <span
+          data-node-id="I602:16756;612:16826"
+          style={{
             fontSize: 10,
+            fontWeight: "var(--font-weight-medium, 500)",
+            color: "var(--color-neutral-500)",
             lineHeight: "16px",
           }}
         >
           Median Sale Price
         </span>
         <strong
+          data-node-id="I602:16756;612:16827"
           style={{
-            ...homeStyles.tooltipPrice,
-            marginTop: 0,
-            color: "#0F1729",
-            fontSize: 20,
-            lineHeight: "26px",
+            fontSize: 18,
+            fontWeight: "var(--font-weight-bold, 700)",
+            color: "var(--color-neutral-900)",
+            lineHeight: 1.3,
           }}
         >
           {formatCurrency(item.medianPrice)}
         </strong>
       </div>
+
+      {/* Stats Row: YoY • Rank #X · SEIFA Y (Figma 612:16828) */}
       <div
+        data-node-id="I602:16756;612:16828"
+        data-name="Stats Row"
         style={{
-          ...homeStyles.tooltipMetrics,
-          marginTop: 0,
-          justifyContent: "flex-start",
+          display: "flex",
           alignItems: "center",
-          gap: 6,
+          gap: 10,
           fontSize: 11,
-          lineHeight: "14px",
           whiteSpace: "nowrap",
+          overflow: "hidden",
         }}
       >
-        <span style={{ color: changeColor }}>
+        <span
+          data-node-id="I602:16756;612:16829"
+          style={{
+            color: changeColor,
+            fontWeight: "var(--font-weight-bold, 700)",
+            lineHeight: "normal",
+            flexShrink: 0,
+          }}
+        >
           {item.yoyChange != null && item.yoyChange < 0
             ? "▼ "
             : item.yoyChange != null && item.yoyChange > 0
@@ -118,19 +187,35 @@ export function HoverTooltipCard({
               : ""}
           {formatPercent(item.yoyChange)} YoY
         </span>
-        <span aria-hidden="true" style={{ color: "#B2BDCC", fontSize: 10 }}>
+        <span
+          data-node-id="I602:16756;612:16830"
+          aria-hidden="true"
+          style={{
+            color: "var(--color-neutral-50)",
+            fontSize: 10,
+            lineHeight: "normal",
+            flexShrink: 0,
+          }}
+        >
           •
         </span>
-        <span style={{ color: "#4D668C" }}>
-          Rank #{item.rank} · IRSAD {item.seifaDecile ?? "—"}
+        <span
+          data-node-id="I602:16756;612:16831"
+          style={{
+            color: "var(--color-neutral-900)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            fontSize: 11,
+          }}
+        >
+          <span style={{ fontWeight: "var(--font-weight-medium, 500)", lineHeight: "normal" }}>
+            Rank #{item.rank > 0 ? item.rank : 1} ·{" "}
+          </span>
+          <span style={{ fontWeight: "var(--font-weight-bold, 700)", lineHeight: "normal" }}>
+            {item.seifaDecile != null ? `SEIFA ${item.seifaDecile}` : "IRSAD 10"}
+          </span>
         </span>
       </div>
     </div>
   );
-}
-
-function formatPercent(value: number | null) {
-  return value == null
-    ? "—"
-    : `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 }

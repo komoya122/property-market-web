@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { PropertyType } from "@/types/market";
 import homeStyles from "./homeStyles";
 
 interface YearFilterDropdownProps {
   value: string;
   onChange: (value: string) => void;
   years?: string[];
+  propertyType?: PropertyType;
 }
 
 const DEFAULT_AVAILABLE_YEARS = [
@@ -19,7 +21,12 @@ const DEFAULT_AVAILABLE_YEARS = [
   "2020",
 ];
 
-export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdownProps) {
+export function YearFilterDropdown({
+  value,
+  onChange,
+  years,
+  propertyType = "houses",
+}: YearFilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const availableYears = years && years.length > 0 ? years : DEFAULT_AVAILABLE_YEARS;
@@ -42,13 +49,14 @@ export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdow
 
   return (
     <div
-      style={homeStyles.selectWrap}
+      style={homeStyles.yearSelectWrap}
       ref={ref}
-      data-name="Dropdown / Year Filter"
+      data-node-id="571:17246"
+      data-name="Dropdown / State Filter"
     >
       <button
         type="button"
-        style={homeStyles.selectButton}
+        style={homeStyles.yearSelectButton}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label="Filter by year"
@@ -62,49 +70,42 @@ export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdow
             minWidth: 0,
             overflow: "hidden",
           }}
+          data-node-id="I571:17246;116:29"
+          data-name="Value"
         >
-          {/* Calendar Icon */}
-          <span
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-            aria-hidden="true"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--color-text-muted)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-          </span>
           <span
             style={{
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
+              fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
               fontSize: 14,
               fontWeight: 500,
+              lineHeight: "20px",
               color: "var(--color-text)",
             }}
+            data-node-id="I571:17246;116:34"
           >
             {value}
           </span>
         </div>
         <span
-          style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            width: 16,
+            height: 16,
+          }}
           aria-hidden="true"
+          data-node-id="I571:17246;116:35"
+          data-name="icon/chevron-down"
         >
           <svg
             width="10"
             height="6"
-            viewBox="0 0 10 6"
+            viewBox="0 0 9.5 5.5"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             style={{
@@ -113,7 +114,7 @@ export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdow
             }}
           >
             <path
-              d="M1 1L5 5L9 1"
+              d="M0.75 0.75L4.75 4.75L8.75 0.75"
               stroke="var(--color-text-muted)"
               strokeWidth="1.5"
               strokeLinecap="round"
@@ -134,14 +135,23 @@ export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdow
         >
           {availableYears.map((year) => {
             const selected = year === value;
+            const activeBg =
+              propertyType === "units"
+                ? "var(--color-secondary-50)"
+                : "var(--color-primary-50)";
+            const activeColor =
+              propertyType === "units"
+                ? "var(--color-secondary-900)"
+                : "var(--color-primary-900)";
+
             return (
               <li key={year} role="option" aria-selected={selected}>
                 <button
                   type="button"
                   style={{
                     ...homeStyles.selectOption,
-                    background: selected ? "var(--color-primary-50)" : "transparent",
-                    color: selected ? "var(--color-primary-900)" : "var(--color-text)",
+                    background: selected ? activeBg : "transparent",
+                    color: selected ? activeColor : "var(--color-text)",
                     fontWeight: selected ? 600 : 500,
                   }}
                   onClick={() => {
@@ -155,7 +165,7 @@ export function YearFilterDropdown({ value, onChange, years }: YearFilterDropdow
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        color: "var(--color-primary-900)",
+                        color: activeColor,
                       }}
                       aria-hidden="true"
                     >

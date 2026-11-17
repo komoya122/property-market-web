@@ -6,6 +6,7 @@ import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
+import { calculateCompositeScores } from "@/lib/geo/compositeScore";
 import {
   DEFAULT_QUALITY_FILTERS,
   QualityFilters,
@@ -51,6 +52,7 @@ export default function HomePage() {
   const [hoveredLeaderboardState, setHoveredLeaderboardState] = useState<AustraliaState | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSuburb, setSelectedSuburb] = useState<SuburbLeaderboardItem | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[]>([]);
   const [qualityFilters, setQualityFilters] = useState<QualityFilters>(DEFAULT_QUALITY_FILTERS);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -151,7 +153,21 @@ export default function HomePage() {
           };
         });
 
-        setApiSuburbs(mapped);
+        // Hitung Composite Score untuk penentuan ranking default seluruh suburb
+        const scoreMap = calculateCompositeScores(mapped);
+        const sortedByComposite = [...mapped].sort((a, b) => {
+          const scoreA = scoreMap.get(a) ?? -1;
+          const scoreB = scoreMap.get(b) ?? -1;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return (b.medianPrice ?? 0) - (a.medianPrice ?? 0);
+        });
+        const rankMap = new Map(sortedByComposite.map((item, index) => [item.id, index + 1]));
+        const rankedMapped = mapped.map((item) => ({
+          ...item,
+          rank: rankMap.get(item.id) ?? item.rank,
+        }));
+
+        setApiSuburbs(rankedMapped);
         setApiError(null);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -203,8 +219,43 @@ export default function HomePage() {
     return computeAustralianStateStats(qualityFilteredSuburbs);
   }, [qualityFilteredSuburbs]);
 
+  const stateRankMap = useMemo(() => {
+    const byState = new Map<string, SuburbLeaderboardItem[]>();
+    for (const item of qualityFilteredSuburbs) {
+      const list = byState.get(item.state) ?? [];
+      list.push(item);
+      byState.set(item.state, list);
+    }
+
+    const map = new Map<string, number>();
+    for (const [, list] of byState.entries()) {
+      const scoreMap = calculateCompositeScores(list);
+      const sorted = [...list].sort((a, b) => {
+        const scoreA = scoreMap.get(a) ?? -1;
+        const scoreB = scoreMap.get(b) ?? -1;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        const aPrice = a.medianPrice ?? 0;
+        const bPrice = b.medianPrice ?? 0;
+        if (bPrice !== aPrice) return bPrice - aPrice;
+        return a.suburb.localeCompare(b.suburb);
+      });
+      sorted.forEach((item, index) => {
+        map.set(item.id, index + 1);
+      });
+    }
+
+    return map;
+  }, [qualityFilteredSuburbs]);
+
+  const rankedSuburbs = useMemo(() => {
+    return qualityFilteredSuburbs.map((item) => ({
+      ...item,
+      rank: stateRankMap.get(item.id) ?? item.rank,
+    }));
+  }, [qualityFilteredSuburbs, stateRankMap]);
+
   const filteredSuburbs = useMemo(() => {
-    return qualityFilteredSuburbs.filter((item) => {
+    return rankedSuburbs.filter((item) => {
       const matchState =
         effectiveTableState === "All Australia" || item.state === effectiveTableState;
       const matchSearch =
@@ -213,7 +264,7 @@ export default function HomePage() {
 
       return matchState && matchSearch;
     });
-  }, [qualityFilteredSuburbs, effectiveTableState, searchQuery]);
+  }, [rankedSuburbs, effectiveTableState, searchQuery]);
 
   const handleResetView = () => {
     setSelectedState("All Australia");
@@ -221,6 +272,7 @@ export default function HomePage() {
     setSelectedYear(availableYears[0] ?? "2026");
     setSearchQuery("");
     setSelectedSuburb(null);
+    setIsDrawerOpen(false);
     setQualityFilters(DEFAULT_QUALITY_FILTERS);
     setResetToken((token) => token + 1);
   };
@@ -229,21 +281,61 @@ export default function HomePage() {
     setSelectedState(state);
     setActiveMapState(state === "All Australia" ? null : (state as Exclude<AustraliaState, "All Australia">));
     setSelectedSuburb(null);
+    setIsDrawerOpen(false);
+    setQualityFilters((prev) => ({
+      ...prev,
+      state,
+      suburbs: state === prev.state ? prev.suburbs : [],
+      suburb: state === prev.state ? prev.suburb : "",
+    }));
   };
 
   const handleStateSelectFromTable = (state: AustraliaState) => {
+    setSelectedSuburb(null);
+    setIsDrawerOpen(false);
     if (state === "All Australia") {
       setActiveMapState(null);
+      setSelectedState("All Australia");
+      setQualityFilters((prev) => ({
+        ...prev,
+        state: "All Australia",
+        suburbs: [],
+        suburb: "",
+      }));
     } else {
-      setActiveMapState(state as Exclude<AustraliaState, "All Australia">);
+      const st = state as Exclude<AustraliaState, "All Australia">;
+      setActiveMapState(st);
+      setSelectedState(st);
+      setQualityFilters((prev) => ({
+        ...prev,
+        state: st,
+        suburbs: st === prev.state ? prev.suburbs : [],
+        suburb: st === prev.state ? prev.suburb : "",
+      }));
     }
   };
 
-  const handleSuburbSelect = (suburb: SuburbLeaderboardItem) => {
+  const handleSuburbSelect = (suburb: SuburbLeaderboardItem | null) => {
     setSelectedSuburb(suburb);
+    if (!suburb) {
+      setIsDrawerOpen(false);
+      return;
+    }
     if (suburb.state && suburb.state !== selectedState) {
       setSelectedState(suburb.state);
+      setActiveMapState(suburb.state);
+      setQualityFilters((prev) => ({
+        ...prev,
+        state: suburb.state,
+        suburbs: [],
+        suburb: "",
+      }));
     }
+  };
+
+  const handleSuburbSelectFromTable = (suburb: SuburbLeaderboardItem) => {
+    handleSuburbSelect(suburb);
+    setIsDrawerOpen(true);
   };
 
   const handleSuggestionSelect = (suggestion: {
@@ -270,17 +362,21 @@ export default function HomePage() {
       ? (suggestion.stateCode as SuburbLeaderboardItem["state"])
       : "NSW";
 
-    const nextSuburb: SuburbLeaderboardItem = {
+    const existing = apiSuburbs.find((it) => it.id === suggestion.salCode2021);
+
+    const nextSuburb: SuburbLeaderboardItem = existing ?? {
       id: suggestion.salCode2021,
       rank: 0,
       suburb: suggestion.suburbName,
       state: nextState,
       medianPrice: null,
-      yoyChange: null,
+      medianRent: null,
+      grossYield: null,
       volume: null,
+      yoyChange: null,
       seifaDecile: null,
-      colorHex: "#E9E9E9",
-      dataStatus: "published",
+      colorHex: "var(--color-neutral-300, #D1D5DB)",
+      dataStatus: "not_published",
       coordinates: {
         x: suggestion.centroidLon ?? 0,
         y: suggestion.centroidLat ?? 0,
@@ -289,15 +385,24 @@ export default function HomePage() {
 
     setSearchQuery(suggestion.suburbName);
     setSelectedState(nextState);
+    setActiveMapState(nextState);
     setSelectedSuburb(nextSuburb);
+    setIsDrawerOpen(true);
+    setQualityFilters((prev) => ({
+      ...prev,
+      state: nextState,
+      suburbs: [],
+      suburb: "",
+    }));
   };
 
   return (
     <div
       style={homeStyles.page}
       className={layoutStyles.page}
-      data-node-id="154:5891"
-      data-name="Houses"
+      data-node-id={propertyType === "units" ? "188:3912" : "154:5891"}
+      data-name={propertyType === "units" ? "Units Condition" : "Houses"}
+      data-property-type={propertyType}
     >
       {/* Top Navigation Bar */}
       <HomeNavbar
@@ -321,7 +426,7 @@ export default function HomePage() {
           propertyType={propertyType}
           selectedState={selectedState}
           onStateSelect={handleStateChange}
-          suburbs={qualityFilteredSuburbs}
+          suburbs={rankedSuburbs}
           selectedSuburb={selectedSuburb}
           hoveredLeaderboardState={hoveredLeaderboardState}
           onSuburbSelect={handleSuburbSelect}
@@ -330,6 +435,9 @@ export default function HomePage() {
           activeNationalState={activeMapState}
           onActiveNationalStateChange={setActiveMapState}
           stateStats={stateStats}
+          selectedYear={selectedYear}
+          isDrawerOpen={isDrawerOpen}
+          onDrawerOpenChange={setIsDrawerOpen}
         />
 
         {/* Right Card: Suburb Leaderboard Table */}
@@ -338,15 +446,16 @@ export default function HomePage() {
           selectedState={effectiveTableState}
           onStateSelect={handleStateSelectFromTable}
           suburbs={filteredSuburbs}
-          allSuburbs={qualityFilteredSuburbs}
+          allSuburbs={rankedSuburbs}
           selectedSuburb={selectedSuburb}
-          onSuburbSelect={handleSuburbSelect}
+          onSuburbSelect={handleSuburbSelectFromTable}
           onHoverStateChange={setHoveredLeaderboardState}
           errorMessage={apiError}
           scaleType={scaleType}
           qualityFilters={qualityFilters}
           onQualityFiltersChange={setQualityFilters}
           stateStats={stateStats}
+          selectedYear={selectedYear}
         />
       </main>
     </div>

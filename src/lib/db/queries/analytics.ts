@@ -9,10 +9,11 @@ import {
   factCrimeStats,
   geoSuburbPolygon,
 } from "@/lib/db/schema";
-import {
-  MOCK_HOUSES_LEADERBOARD,
-  MOCK_UNITS_LEADERBOARD,
-} from "@/data/mock-leaderboard";
+// NOTE: Mock data imports disabled — data sepenuhnya dari database
+// import {
+//   MOCK_HOUSES_LEADERBOARD,
+//   MOCK_UNITS_LEADERBOARD,
+// } from "@/data/mock-leaderboard";
 
 export interface LeaderboardParams {
   state?: string;
@@ -141,54 +142,6 @@ export interface AutocompleteItemDto {
   centroidLon: number | null;
 }
 
-const FALLBACK_AUTOCOMPLETE_SUBURBS: AutocompleteItemDto[] = [
-  {
-    salCode2021: "13156",
-    suburbName: "Parramatta",
-    stateCode: "NSW",
-    stateName: "New South Wales",
-    postcode: "2150",
-    centroidLat: -33.815,
-    centroidLon: 151.0011,
-  },
-  {
-    salCode2021: "13364",
-    suburbName: "Richmond",
-    stateCode: "NSW",
-    stateName: "New South Wales",
-    postcode: "2753",
-    centroidLat: -33.598,
-    centroidLon: 150.758,
-  },
-  {
-    salCode2021: "22195",
-    suburbName: "Richmond",
-    stateCode: "VIC",
-    stateName: "Victoria",
-    postcode: "3121",
-    centroidLat: -37.823,
-    centroidLon: 144.998,
-  },
-  {
-    salCode2021: "60542",
-    suburbName: "Sandy Bay",
-    stateCode: "TAS",
-    stateName: "Tasmania",
-    postcode: "7005",
-    centroidLat: -42.905,
-    centroidLon: 147.325,
-  },
-  {
-    salCode2021: "51422",
-    suburbName: "Subiaco",
-    stateCode: "WA",
-    stateName: "Western Australia",
-    postcode: "6008",
-    centroidLat: -31.947,
-    centroidLon: 115.825,
-  },
-];
-
 const STATUTORY_DISCLAIMER =
   "Informasi analitik pasar properti ini disajikan untuk tujuan riset umum dan tidak dapat dianggap sebagai rekomendasi finansial, hukum, atau investasi properti individual.";
 
@@ -267,67 +220,53 @@ export async function getLeaderboard(
     .as("latest_periods");
 
   try {
-    // Bangun kondisi filter
-    const conditions = [
-      eq(factPropertySales.propertyType, normalizedPropertyType),
-    ];
-
-    if (targetPeriodYear != null) {
-      conditions.push(eq(factPropertySales.periodYear, targetPeriodYear));
-    }
+    // Bangun kondisi filter untuk dim_suburb
+    const conditions = [];
 
     if (state && state.toLowerCase() !== "all" && state.toLowerCase() !== "all australia") {
       conditions.push(eq(dimSuburb.stateCode, state.toUpperCase()));
     }
 
-    const whereClause = and(...conditions);
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Hitung total items
+    // Hitung total items dari seluruh suburb yang terdaftar di dimensi suburb
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
-      .from(factPropertySales)
-      .innerJoin(
-        latestPeriods,
-        and(
-          eq(factPropertySales.salCode2021, latestPeriods.salCode2021),
-          eq(factPropertySales.periodYear, latestPeriods.periodYear),
-        ),
-      )
-      .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
+      .from(dimSuburb)
       .where(whereClause);
 
     const totalDbCount = Number(countResult[0]?.count ?? 0);
 
-    // Jika di database ada data, ambil dari DB
+    // Jika di database ada data suburb, ambil dari DB
     if (totalDbCount > 0) {
-      // Tentukan sort expression
+      // Tentukan sort expression dengan NULLS LAST agar suburb dengan data aktual muncul di atas
       let sortExpr;
       switch (sortBy) {
         case "yoy_change":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.priceChange12mPct)
-            : desc(factPropertySales.priceChange12mPct);
+            ? sql`${factPropertySales.priceChange12mPct} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.priceChange12mPct} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "sales_volume":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.salesVolume)
-            : desc(factPropertySales.salesVolume);
+            ? sql`${factPropertySales.salesVolume} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.salesVolume} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "gross_yield":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.grossYield)
-            : desc(factPropertySales.grossYield);
+            ? sql`${factPropertySales.grossYield} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.grossYield} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "seifa_decile":
           sortExpr = sortOrder === "asc"
-            ? asc(factSeifaIndexes.irsadDecile)
-            : desc(factSeifaIndexes.irsadDecile);
+            ? sql`${factSeifaIndexes.irsadDecile} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factSeifaIndexes.irsadDecile} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "median_price":
         default:
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.medianPrice)
-            : desc(factPropertySales.medianPrice);
+            ? sql`${factPropertySales.medianPrice} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.medianPrice} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
       }
 
@@ -342,24 +281,28 @@ export async function getLeaderboard(
           postcode: dimSuburb.postcode,
           centroidLat: dimSuburb.centroidLat,
           centroidLon: dimSuburb.centroidLon,
-          propertyType: factPropertySales.propertyType,
+          propertyType: sql<string>`COALESCE(${factPropertySales.propertyType}, ${normalizedPropertyType})`,
           medianPrice: factPropertySales.medianPrice,
           medianRent: factPropertySales.medianRent,
           grossYield: factPropertySales.grossYield,
           salesVolume: factPropertySales.salesVolume,
           priceChange12mPct: factPropertySales.priceChange12mPct,
-          dataStatus: factPropertySales.dataStatus,
+          dataStatus: sql<string>`COALESCE(${factPropertySales.dataStatus}, 'not_published')`,
           seifaDecile: factSeifaIndexes.irsadDecile,
         })
-        .from(factPropertySales)
-        .innerJoin(
+        .from(dimSuburb)
+        .leftJoin(
           latestPeriods,
+          eq(dimSuburb.salCode2021, latestPeriods.salCode2021),
+        )
+        .leftJoin(
+          factPropertySales,
           and(
-            eq(factPropertySales.salCode2021, latestPeriods.salCode2021),
+            eq(dimSuburb.salCode2021, factPropertySales.salCode2021),
             eq(factPropertySales.periodYear, latestPeriods.periodYear),
+            eq(factPropertySales.propertyType, normalizedPropertyType),
           ),
         )
-        .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
         .leftJoin(factSeifaIndexes, eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021))
         .where(whereClause)
         .orderBy(sortExpr)
@@ -385,7 +328,7 @@ export async function getLeaderboard(
             isPublished && row.priceChange12mPct != null
               ? Number(row.priceChange12mPct)
               : null,
-          salesVolume: isPublished ? row.salesVolume ?? null : null,
+          salesVolume: isPublished && row.salesVolume != null ? Number(row.salesVolume) : null,
           seifaDecile: row.seifaDecile ?? null,
           dataStatus: row.dataStatus,
           colorHex: getChoroplethColor(price),
@@ -411,301 +354,20 @@ export async function getLeaderboard(
       };
     }
   } catch (error) {
-    console.warn("⚠️ DB Leaderboard query failed, falling back to mock dataset:", error);
+    console.error("❌ DB Leaderboard query failed:", error);
   }
 
-  // Fallback: Gunakan mock dataset terkurasi sesuai spesifikasi Figma
-  const sourceMock =
-    normalizedPropertyType === "Units"
-      ? MOCK_UNITS_LEADERBOARD
-      : MOCK_HOUSES_LEADERBOARD;
-
-  let filtered = [...sourceMock];
-  if (state && state.toLowerCase() !== "all" && state.toLowerCase() !== "all australia") {
-    filtered = filtered.filter((item) => item.state.toUpperCase() === state.toUpperCase());
-  }
-
-  // Sorting
-  filtered.sort((a, b) => {
-    let aVal: number | null = a.medianPrice;
-    let bVal: number | null = b.medianPrice;
-
-    if (sortBy === "yoy_change") {
-      aVal = a.yoyChange;
-      bVal = b.yoyChange;
-    } else if (sortBy === "sales_volume") {
-      aVal = a.volume;
-      bVal = b.volume;
-    } else if (sortBy === "seifa_decile") {
-      aVal = a.seifaDecile;
-      bVal = b.seifaDecile;
-    }
-
-    if (aVal == null) return bVal == null ? 0 : 1;
-    if (bVal == null) return -1;
-    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
-  });
-
-  const totalMockItems = filtered.length;
-  const totalPages = Math.ceil(totalMockItems / limit) || 1;
-  const paginated = filtered.slice((page - 1) * limit, page * limit);
-
-  const items: LeaderboardItemDto[] = paginated.map((item, idx) => ({
-    rank: (page - 1) * limit + idx + 1,
-    salCode2021: item.id,
-    suburb: item.suburb,
-    state: item.state,
-    propertyType: normalizedPropertyType,
-    medianPrice: item.medianPrice,
-    medianRent: null,
-    grossYield: null,
-    yoyChange: item.yoyChange,
-    salesVolume: item.volume,
-    seifaDecile: item.seifaDecile,
-    dataStatus: "sample",
-    colorHex: item.colorHex,
-    coordinates: {
-      lat: item.coordinates.y,
-      lon: item.coordinates.x,
-    },
-  }));
-
+  // Mock data dinonaktifkan — kembalikan empty result jika DB bermasalah
   return {
-    data: items,
+    data: [],
     pagination: {
       currentPage: page,
       limit,
-      totalItems: totalMockItems,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
+      totalItems: 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
     },
-  };
-}
-
-function getFallbackQuickInspect(salCode2021: string): QuickInspectDto | null {
-  if (salCode2021 === "99999") return null;
-
-  if (salCode2021 === "13167") {
-    return {
-      identity: {
-        salCode2021: "13167",
-        suburbName: "Parramatta",
-        stateCode: "NSW",
-        stateName: "New South Wales",
-        postcode: "2150",
-        areaSqkm: 5.3,
-        coordinates: { lat: -33.815, lon: 151.0011 },
-        boundingBox: null,
-      },
-      marketProfile: {
-        propertyType: "Houses",
-        medianPrice: 1550000,
-        medianRent: 650,
-        grossYield: 3.1,
-        salesVolume: 120,
-        priceChange12mPct: 4.5,
-        vacancyRate: 1.8,
-        dataSource: "Valuer General NSW",
-        dataStatus: "published",
-      },
-      seifa: {
-        irsadScore: 1025,
-        irsadDecile: 7,
-        irsdScore: 1010,
-        irsdDecile: 7,
-        ierScore: 1015,
-        ierDecile: 7,
-        ieoScore: 1040,
-        ieoDecile: 8,
-      },
-      demographics: {
-        usualResidentPop: 31000,
-        medianAge: 32,
-        medianTotHhdIncWeekly: 2100,
-        medianMortgageRepayMonthly: 2400,
-        medianRentWeekly: 520,
-        avgHouseholdSize: 2.3,
-        composition: { pctSeparateHouse: 15.0, pctTownhouse: 12.0, pctApartment: 73.0 },
-        tenure: { pctOwnedOutright: 18.0, pctMortgaged: 28.0, pctRented: 54.0 },
-      },
-      schools: {
-        totalSchools: 6,
-        averageIcseaScore: 1080,
-        items: [
-          {
-            schoolId: "SCH-13167-1",
-            schoolName: "Parramatta Public School",
-            schoolSector: "Government",
-            schoolType: "Primary",
-            icseaScore: 1115,
-            totalEnrolments: 680,
-          },
-        ],
-      },
-      crime: {
-        financialYear: "2023-24",
-        incidentCount: 310,
-        ratePer1kPop: 10.0,
-        policeAgency: "NSW Police Force",
-        offenceGroup: "Property and deception offences",
-      },
-      disclaimer: STATUTORY_DISCLAIMER,
-    };
-  }
-
-  if (salCode2021 === "10399") {
-    return {
-      identity: {
-        salCode2021: "10399",
-        suburbName: "Blair Athol (NSW)",
-        stateCode: "NSW",
-        stateName: "New South Wales",
-        postcode: "2560",
-        areaSqkm: 2.1,
-        coordinates: { lat: -34.07, lon: 150.81 },
-        boundingBox: null,
-      },
-      marketProfile: {
-        propertyType: "Houses",
-        medianPrice: null,
-        medianRent: null,
-        grossYield: null,
-        salesVolume: null,
-        priceChange12mPct: null,
-        vacancyRate: null,
-        dataSource: null,
-        dataStatus: "not_published",
-      },
-      seifa: {
-        irsadScore: 980,
-        irsadDecile: 5,
-        irsdScore: 970,
-        irsdDecile: 5,
-        ierScore: 990,
-        ierDecile: 5,
-        ieoScore: 960,
-        ieoDecile: 4,
-      },
-      demographics: null,
-      schools: {
-        totalSchools: 1,
-        averageIcseaScore: 995,
-        items: [],
-      },
-      crime: null,
-      disclaimer: STATUTORY_DISCLAIMER,
-    };
-  }
-
-  const defaultMock = MOCK_HOUSES_LEADERBOARD[0] ?? {
-    id: "coogee-nsw",
-    rank: 1,
-    suburb: "Coogee",
-    state: "NSW" as const,
-    medianPrice: 3403000,
-    yoyChange: -4.1,
-    volume: 65,
-    seifaDecile: 10,
-    colorHex: "#C2400D",
-    coordinates: { x: 755, y: 550 },
-  };
-
-  const mockMatch =
-    MOCK_HOUSES_LEADERBOARD.find(
-      (m) =>
-        m.id === salCode2021 ||
-        m.id.replace(/\D/g, "") === salCode2021.replace(/\D/g, "") ||
-        m.suburb.toLowerCase() === salCode2021.toLowerCase(),
-    ) ?? defaultMock;
-
-  const stateCode = mockMatch.state ?? "NSW";
-  const stateNames: Record<string, string> = {
-    NSW: "New South Wales",
-    VIC: "Victoria",
-    QLD: "Queensland",
-    SA: "South Australia",
-    WA: "Western Australia",
-    TAS: "Tasmania",
-    ACT: "Australian Capital Territory",
-    NT: "Northern Territory",
-  };
-
-  return {
-    identity: {
-      salCode2021,
-      suburbName: mockMatch.suburb,
-      stateCode,
-      stateName: stateNames[stateCode] ?? "New South Wales",
-      postcode: stateCode === "NSW" ? "2034" : "3000",
-      areaSqkm: 3.8,
-      coordinates: {
-        lat: mockMatch.coordinates.y,
-        lon: mockMatch.coordinates.x,
-      },
-      boundingBox: null,
-    },
-    marketProfile: {
-      propertyType: "Houses",
-      medianPrice: mockMatch.medianPrice ?? 3403000,
-      medianRent: 1200,
-      grossYield: 2.2,
-      salesVolume: mockMatch.volume ?? 65,
-      priceChange12mPct: mockMatch.yoyChange ?? -4.1,
-      vacancyRate: 1.2,
-      dataSource: "Sample Mock Data",
-      dataStatus: mockMatch.dataStatus ?? "published",
-    },
-    seifa: {
-      irsadScore: 1175,
-      irsadDecile: mockMatch.seifaDecile ?? 10,
-      irsdScore: 1150,
-      irsdDecile: mockMatch.seifaDecile ?? 10,
-      ierScore: 1135,
-      ierDecile: 10,
-      ieoScore: 1094,
-      ieoDecile: 9,
-    },
-    demographics: {
-      usualResidentPop: 15212,
-      medianAge: 36,
-      medianTotHhdIncWeekly: 2450,
-      medianMortgageRepayMonthly: 3100,
-      medianRentWeekly: 750,
-      avgHouseholdSize: 2.4,
-      composition: {
-        pctSeparateHouse: 35.2,
-        pctTownhouse: 18.4,
-        pctApartment: 46.4,
-      },
-      tenure: {
-        pctOwnedOutright: 28.5,
-        pctMortgaged: 32.1,
-        pctRented: 39.4,
-      },
-    },
-    schools: {
-      totalSchools: 4,
-      averageIcseaScore: 1100,
-      items: [
-        {
-          schoolId: "SCH-001",
-          schoolName: `${mockMatch.suburb} Public School`,
-          schoolSector: "Government",
-          schoolType: "Primary",
-          icseaScore: 1100,
-          totalEnrolments: 520,
-        },
-      ],
-    },
-    crime: {
-      financialYear: "2023-24",
-      incidentCount: 142,
-      ratePer1kPop: 9.3,
-      policeAgency: `${stateCode} Police`,
-      offenceGroup: "Property and deception offences",
-    },
-    disclaimer: STATUTORY_DISCLAIMER,
   };
 }
 
@@ -724,8 +386,7 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
 
     const suburb = suburbRows[0];
     if (!suburb) {
-      if (salCode2021 === "99999") return null;
-      return getFallbackQuickInspect(salCode2021);
+      return null;
     }
 
     // Ambil data poligon/bounding box jika ada
@@ -868,8 +529,8 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
       disclaimer: STATUTORY_DISCLAIMER,
     };
   } catch (err) {
-    console.warn("⚠️ DB Quick-Inspect query failed, falling back to mock dataset:", err);
-    return getFallbackQuickInspect(salCode2021);
+    console.error("❌ DB Quick-Inspect query failed:", err);
+    return null;
   }
 }
 
@@ -922,30 +583,9 @@ export async function searchSuburbsAutocomplete(
       }));
     }
   } catch {
-    // Abaikan jika DB offline, gunakan mock
+    console.error("❌ DB Autocomplete query failed");
   }
 
-  // Fallback pencarian dari data statis yang konsisten dengan seed DB dan test case
-  const queryLower = trimmed.toLowerCase();
-  const matched = FALLBACK_AUTOCOMPLETE_SUBURBS.filter((item) => {
-    const haystacks = [
-      item.suburbName,
-      item.stateCode,
-      item.stateName,
-      item.postcode ?? "",
-      item.salCode2021,
-    ].map((value) => value.toLowerCase());
-
-    return haystacks.some((value) => value.includes(queryLower));
-  }).slice(0, limit);
-
-  return matched.map((item) => ({
-    salCode2021: item.salCode2021,
-    suburbName: item.suburbName,
-    stateCode: item.stateCode,
-    stateName: item.stateName,
-    postcode: item.postcode,
-    centroidLat: item.centroidLat,
-    centroidLon: item.centroidLon,
-  }));
+  // Mock data dinonaktifkan — kembalikan empty array jika DB bermasalah
+  return [];
 }

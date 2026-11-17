@@ -6,8 +6,8 @@ import {
 } from "@/lib/geo/choropleth";
 
 describe("choropleth color scale", () => {
-  it("uses six sequential colors across published price values", () => {
-    const values = [400_000, 800_000, 1_200_000, 1_600_000, 2_000_000, 2_400_000];
+  it("uses sequential colors across published price values", () => {
+    const values = [400_000, 800_000, 1_200_000, 1_600_000, 2_000_000, 2_400_000, 2_800_000];
     const colors = values.map((value) =>
       getChoroplethColor(value, values, "linear"),
     );
@@ -19,7 +19,7 @@ describe("choropleth color scale", () => {
 
   it("uses logarithmic ranges by default and handles one-price datasets", () => {
     expect(getChoroplethColor(2_000_000, [100_000, 2_000_000])).toBe(
-      CHOROPLETH_COLORS[5],
+      CHOROPLETH_COLORS[6],
     );
     expect(getChoroplethColor(2_000_000, [2_000_000])).toBe(
       CHOROPLETH_COLORS[2],

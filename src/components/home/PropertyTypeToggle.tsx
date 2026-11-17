@@ -26,7 +26,15 @@ export function PropertyTypeToggle({ value, onChange }: PropertyTypeToggleProps)
             data-name="Toggle Option"
             style={{
               ...homeStyles.toggleButton,
-              ...(isActive ? homeStyles.toggleButtonActive : {}),
+              ...(isActive
+                ? {
+                    ...homeStyles.toggleButtonActive,
+                    background:
+                      value === "units"
+                        ? "var(--color-secondary-900)"
+                        : "var(--color-primary-900)",
+                  }
+                : {}),
             }}
             aria-pressed={isActive}
             onClick={() => onChange(type)}

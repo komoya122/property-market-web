@@ -285,72 +285,50 @@ export function FilterQualityRisk({
             />
           </div>
 
-          {/* 2. Suburb (Dropdown / Multi-select - Only active when a specific state is selected) */}
-          {draft.state !== "All Australia" ? (
-            <div style={labelStyle}>
-              <span style={rangeTitleStyle}>
-                <span style={fieldTitleStyle}>
-                  Suburbs {draft.suburbs && draft.suburbs.length > 0 ? `(${draft.suburbs.length})` : ""}
-                </span>
-                {draft.suburbs && draft.suburbs.length > 0 && (
-                  <button
-                    type="button"
-                    style={{
-                      border: 0,
-                      background: "transparent",
-                      color: "var(--color-danger-900)",
-                      fontSize: 11,
-                      cursor: "pointer",
-                      padding: 0,
-                    }}
-                    onClick={() => {
-                      set("suburbs", []);
-                      set("suburb", "");
-                    }}
-                  >
-                    Clear all
-                  </button>
-                )}
+          {/* 2. Suburb (Dropdown / Multi-select) */}
+          <div style={labelStyle}>
+            <span style={rangeTitleStyle}>
+              <span style={fieldTitleStyle}>
+                Suburbs {draft.suburbs && draft.suburbs.length > 0 ? `(${draft.suburbs.length})` : ""}
               </span>
-              <SearchableDropdown
-                multiSelect
-                values={draft.suburbs ?? []}
-                options={suburbOptions}
-                onValuesChange={(vals) => {
-                  set("suburbs", vals);
-                  set("suburb", vals[0] ?? "");
-                }}
-                placeholder="All Suburbs (Multi-select)"
-                searchPlaceholder={`Search ${draft.state} suburbs...`}
-                dataNodeId="599:31145"
-                dataName="Dropdown / Suburbs"
-              />
-            </div>
-          ) : (
-            <div style={{ ...labelStyle, opacity: 0.6 }}>
-              <span style={rangeTitleStyle}>
-                <span style={fieldTitleStyle}>Suburb</span>
-                <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
-                  Disabled
-                </span>
-              </span>
-              <div
-                style={{
-                  ...selectStyle,
-                  display: "flex",
-                  alignItems: "center",
-                  color: "var(--color-text-muted)",
-                  background: "var(--color-neutral-50, #F4F5FA)",
-                  cursor: "not-allowed",
-                  fontSize: 12,
-                  userSelect: "none",
-                }}
-                title="Select a specific state above to filter suburbs"
-              >
-                Select a state first to filter suburbs...
-              </div>
-            </div>
-          )}
+              {draft.suburbs && draft.suburbs.length > 0 && (
+                <button
+                  type="button"
+                  style={{
+                    border: 0,
+                    background: "transparent",
+                    color: "var(--color-danger-900)",
+                    fontSize: 11,
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                  onClick={() => {
+                    set("suburbs", []);
+                    set("suburb", "");
+                  }}
+                >
+                  Clear all
+                </button>
+              )}
+            </span>
+            <SearchableDropdown
+              multiSelect
+              values={draft.suburbs ?? []}
+              options={suburbOptions}
+              onValuesChange={(vals) => {
+                set("suburbs", vals);
+                set("suburb", vals[0] ?? "");
+              }}
+              placeholder="All Suburbs (Multi-select)"
+              searchPlaceholder={
+                draft.state === "All Australia"
+                  ? "Search suburbs..."
+                  : `Search ${draft.state} suburbs...`
+              }
+              dataNodeId="599:31145"
+              dataName="Dropdown / Suburbs"
+            />
+          </div>
 
           {/* 3. Max Median Price */}
           <label style={labelStyle}>

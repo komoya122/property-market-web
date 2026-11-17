@@ -48,55 +48,62 @@ export function MapSuburbInspectionCard({
       ? `IRSAD ${item.seifaDecile}`
       : "IRSAD 10";
   const isNegative = item.yoyChange != null && item.yoyChange < 0;
-  const changeColor = isNegative ? "#DB2626" : item.yoyChange != null && item.yoyChange > 0 ? "#16A34A" : "var(--color-text-muted)";
+  const changeColor = isNegative
+    ? "var(--color-danger-900)"
+    : item.yoyChange != null && item.yoyChange > 0
+      ? "var(--color-success-900)"
+      : "var(--color-text-muted)";
 
   return (
     <button
       type="button"
       aria-label={`Open detailed market profile for ${item.suburb}`}
       onClick={onOpenDetails}
+      data-node-id="602:16756"
+      data-name="Tooltip"
       style={{
         position: "absolute",
         zIndex: 5,
         left,
         top,
         display: "flex",
-        width: suburbLevel ? 239 : 237,
+        width: suburbLevel ? 239 : 297,
         height: suburbLevel ? 118 : 128,
         flexDirection: "column",
         gap: 8,
         overflow: "hidden",
         boxSizing: "border-box",
-        padding: "14px 16px",
-        border: "1px solid #E0E5F0",
-        borderRadius: 12,
-        background: suburbLevel ? "rgba(255, 255, 255, 0.98)" : "#FFFFFF",
-        boxShadow: suburbLevel
-          ? "0 2px 8px rgba(0, 0, 0, 0.08)"
-          : "0 6px 16px rgba(0, 0, 0, 0.12)",
-        color: "#141F33",
+        padding: "12px 14px",
+        border: "1px solid var(--color-neutral-50)",
+        borderRadius: 8,
+        background: "var(--color-bg)",
+        boxShadow: "var(--shadow-floating)",
+        color: "var(--color-neutral-900)",
         cursor: "pointer",
         fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
         textAlign: "left",
       }}
     >
       <span
+        data-node-id="I602:16756;612:16821"
+        data-name="Header"
         style={{
           display: "flex",
           width: "100%",
-          height: suburbLevel ? 19 : 24,
           flexShrink: 0,
           alignItems: "center",
-          justifyContent: "flex-start",
+          justifyContent: "space-between",
           gap: 8,
+          lineHeight: "normal",
         }}
       >
         <strong
+          data-node-id="I602:16756;612:16822"
           style={{
             overflow: "hidden",
-            fontSize: suburbLevel ? 15 : 16,
-            fontWeight: suburbLevel ? 700 : 600,
-            lineHeight: suburbLevel ? "19px" : "24px",
+            fontSize: 14,
+            fontWeight: "var(--font-weight-bold, 700)",
+            color: "var(--color-neutral-900)",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}
@@ -104,17 +111,20 @@ export function MapSuburbInspectionCard({
           {item.suburb}
         </strong>
         <span
+          data-node-id="I602:16756;612:16823"
+          data-name="State Badge"
           style={{
             display: "inline-flex",
             flexShrink: 0,
             alignItems: "center",
-            padding: suburbLevel ? "2px 6px" : 0,
+            padding: "2px 6px",
             borderRadius: 4,
-            background: "#F0F5FF",
-            color: "#1C4FD9",
-            fontSize: 9,
-            fontWeight: 700,
-            lineHeight: suburbLevel ? "11px" : "13px",
+            border: "1px solid var(--color-primary-900)",
+            background: "var(--color-bg)",
+            color: "var(--color-primary-900)",
+            fontSize: 10,
+            fontWeight: "var(--font-weight-bold, 700)",
+            lineHeight: "normal",
             textAlign: "center",
             whiteSpace: "nowrap",
           }}
@@ -124,6 +134,8 @@ export function MapSuburbInspectionCard({
       </span>
 
       <span
+        data-node-id="I602:16756;612:16825"
+        data-name="Price Section"
         style={{
           display: "flex",
           flexShrink: 0,
@@ -133,11 +145,12 @@ export function MapSuburbInspectionCard({
         }}
       >
         <span
+          data-node-id="I602:16756;612:16826"
           style={{
-            color: "#66738C",
-            fontSize: suburbLevel ? 9 : 10,
-            fontWeight: suburbLevel ? 700 : 600,
-            lineHeight: suburbLevel ? "11px" : "16px",
+            color: "var(--color-neutral-500)",
+            fontSize: 10,
+            fontWeight: "var(--font-weight-medium, 500)",
+            lineHeight: "16px",
           }}
         >
           {suburbLevel
@@ -145,14 +158,12 @@ export function MapSuburbInspectionCard({
             : metricLabel}
         </span>
         <strong
+          data-node-id="I602:16756;612:16827"
           style={{
-            color: "#0F1729",
-            fontFamily: suburbLevel
-              ? '"IBM Plex Mono", var(--font-mono), monospace'
-              : "inherit",
-            fontSize: 20,
-            fontWeight: suburbLevel ? 600 : 700,
-            lineHeight: "26px",
+            color: "var(--color-neutral-900)",
+            fontSize: 18,
+            fontWeight: "var(--font-weight-bold, 700)",
+            lineHeight: 1.3,
           }}
         >
           {formatCurrency(item.medianPrice)}
@@ -160,35 +171,48 @@ export function MapSuburbInspectionCard({
       </span>
 
       <span
+        data-node-id="I602:16756;612:16828"
+        data-name="Stats Row"
         style={{
           display: "flex",
           height: 14,
           flexShrink: 0,
           alignItems: "center",
-          gap: suburbLevel ? 8 : 6,
+          gap: 10,
           overflow: "hidden",
           lineHeight: "14px",
           whiteSpace: "nowrap",
+          fontSize: 11,
         }}
       >
-        <span style={{ color: changeColor, fontSize: 11, fontWeight: 700 }}>
+        <span
+          data-node-id="I602:16756;612:16829"
+          style={{ color: changeColor, fontSize: 11, fontWeight: "var(--font-weight-bold, 700)" }}
+        >
           {formatChange(item.yoyChange)}
         </span>
-        <span aria-hidden="true" style={{ color: "#B2BDCC", fontSize: 10 }}>
+        <span
+          data-node-id="I602:16756;612:16830"
+          aria-hidden="true"
+          style={{ color: "var(--color-neutral-50)", fontSize: 10 }}
+        >
           •
         </span>
         <span
+          data-node-id="I602:16756;612:16831"
           style={{
             overflow: "hidden",
-            color: "#4D5973",
+            color: "var(--color-neutral-900)",
             fontSize: 11,
-            fontWeight: 500,
             textOverflow: "ellipsis",
           }}
         >
-          {suburbLevel
-            ? `Rank #${item.rank > 0 ? item.rank : "1"} · ${irsadLabel}`
-            : `Rank #${item.rank > 0 ? item.rank : "—"} · IRSAD ${item.seifaDecile ?? "—"}`}
+          <span style={{ fontWeight: "var(--font-weight-medium, 500)" }}>
+            Rank #{item.rank > 0 ? item.rank : "1"} ·{" "}
+          </span>
+          <span style={{ fontWeight: "var(--font-weight-bold, 700)" }}>
+            {suburbLevel ? irsadLabel : `IRSAD ${item.seifaDecile ?? "—"}`}
+          </span>
         </span>
       </span>
     </button>

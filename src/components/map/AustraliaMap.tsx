@@ -40,10 +40,12 @@ import {
   MapSuburbTierPanel,
 } from "./MapSuburbTierPanel";
 import { AustralianStateStat, computeAustralianStateStats } from "@/lib/geo/stateStats";
-import {
-  MOCK_HOUSES_LEADERBOARD,
-  MOCK_UNITS_LEADERBOARD,
-} from "@/data/mock-leaderboard";
+import { calculateCompositeScores } from "@/lib/geo/compositeScore";
+// NOTE: Mock data imports disabled — data sepenuhnya dari database
+// import {
+//   MOCK_HOUSES_LEADERBOARD,
+//   MOCK_UNITS_LEADERBOARD,
+// } from "@/data/mock-leaderboard";
 
 interface AustraliaMapProps {
   propertyType: PropertyType;
@@ -52,12 +54,15 @@ interface AustraliaMapProps {
   suburbs: SuburbLeaderboardItem[];
   selectedSuburb: SuburbLeaderboardItem | null;
   hoveredLeaderboardState: AustraliaState | null;
-  onSuburbSelect: (suburb: SuburbLeaderboardItem) => void;
+  onSuburbSelect: (suburb: SuburbLeaderboardItem | null) => void;
   resetToken: number;
   scaleType: "log" | "linear";
   activeNationalState?: MapStateCode | null;
   onActiveNationalStateChange?: (state: MapStateCode | null) => void;
   stateStats?: AustralianStateStat[];
+  selectedYear?: string;
+  isDrawerOpen?: boolean;
+  onDrawerOpenChange?: (open: boolean) => void;
 }
 
 interface ViewTransform {
@@ -94,6 +99,17 @@ const CAPITAL_NAME_BY_STATE: Record<MapStateCode, string> = {
   TAS: "Hobart",
   ACT: "Canberra",
   NT: "Darwin",
+};
+
+const DEFAULT_STATE_CENTROIDS: Record<string, [number, number]> = {
+  NSW: [680, 480],
+  VIC: [580, 600],
+  QLD: [720, 360],
+  WA: [200, 480],
+  SA: [490, 530],
+  TAS: [610, 680],
+  ACT: [650, 520],
+  NT: [380, 180],
 };
 
 const INITIAL_VIEW: ViewTransform = { scale: 1, x: 0, y: 0 };
@@ -145,6 +161,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   activeNationalState: activeNationalStateProp,
   onActiveNationalStateChange,
   stateStats: stateStatsProp,
+  selectedYear,
+  isDrawerOpen: isDrawerOpenProp,
+  onDrawerOpenChange,
 }) => {
   const [mapData, setMapData] = useState<AustraliaMapData | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -152,7 +171,18 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isZoomAnimating, setIsZoomAnimating] = useState(false);
   const [hoveredFeature, setHoveredFeature] = useState<TooltipPosition | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
+  const isDrawerOpen =
+    isDrawerOpenProp !== undefined ? isDrawerOpenProp : internalDrawerOpen;
+  const setIsDrawerOpen = useCallback(
+    (open: boolean) => {
+      if (isDrawerOpenProp === undefined) {
+        setInternalDrawerOpen(open);
+      }
+      onDrawerOpenChange?.(open);
+    },
+    [isDrawerOpenProp, onDrawerOpenChange],
+  );
   const [quickInspect, setQuickInspect] = useState<QuickInspectData | null>(null);
   const [quickInspectError, setQuickInspectError] = useState<string | null>(null);
   const [isQuickInspectLoading, setIsQuickInspectLoading] = useState(false);
@@ -303,37 +333,38 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   // Suburbs di state yang sedang dipilih (Suburb View)
   const stateSuburbs = useMemo(() => {
     if (!isStateSelected) return [];
-    const list = suburbs.filter((item) => item.state === selectedState);
-    if (list.length > 0) return list;
-    const fallbackList = (
-      propertyType === "units"
-        ? MOCK_UNITS_LEADERBOARD
-        : MOCK_HOUSES_LEADERBOARD
-    ).filter((item) => item.state === selectedState);
-    return fallbackList;
-  }, [isStateSelected, propertyType, selectedState, suburbs]);
+    return suburbs.filter((item) => item.state === selectedState);
+  }, [isStateSelected, selectedState, suburbs]);
 
-  const rankedStateSuburbs = useMemo(
-    () =>
-      stateSuburbs
-        .slice()
-        .sort((a, b) => {
-          if (a.rank > 0 && b.rank > 0) {
-            return a.rank - b.rank;
-          }
-          const aPrice =
-            a.dataStatus === "not_published" ? null : a.medianPrice;
-          const bPrice =
-            b.dataStatus === "not_published" ? null : b.medianPrice;
-          if (aPrice == null) return bPrice == null ? a.rank - b.rank : 1;
-          if (bPrice == null) return -1;
-          return bPrice - aPrice || a.rank - b.rank;
-        })
-        .map((item, index) => ({
-          ...item,
-          rank: item.rank > 0 ? item.rank : index + 1,
-        })),
-    [stateSuburbs],
+  const rankedStateSuburbs = useMemo(() => {
+    if (!stateSuburbs.length) return [];
+    // If stateSuburbs already have valid distinct ranks starting from 1:
+    const sortedByRank = stateSuburbs.slice().sort((a, b) => a.rank - b.rank);
+    if (
+      sortedByRank[0]?.rank === 1 &&
+      sortedByRank.every((item, idx) => item.rank === idx + 1)
+    ) {
+      return sortedByRank;
+    }
+    const scoreMap = calculateCompositeScores(stateSuburbs);
+    const sorted = [...stateSuburbs].sort((a, b) => {
+      const scoreA = scoreMap.get(a) ?? -1;
+      const scoreB = scoreMap.get(b) ?? -1;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      const aPrice = a.medianPrice ?? 0;
+      const bPrice = b.medianPrice ?? 0;
+      if (bPrice !== aPrice) return bPrice - aPrice;
+      return a.suburb.localeCompare(b.suburb);
+    });
+    return sorted.map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
+  }, [stateSuburbs]);
+
+  const rankedStateMap = useMemo(
+    () => new Map(rankedStateSuburbs.map((item) => [item.id, item])),
+    [rankedStateSuburbs],
   );
 
   // Suburb yang aktif diklik di Suburb View
@@ -342,12 +373,12 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     if (!isStateSelected) return null;
     if (selectedSuburb && selectedSuburb.state === selectedState) {
       return (
-        rankedStateSuburbs.find((item) => item.id === selectedSuburb.id) ??
+        rankedStateMap.get(selectedSuburb.id) ??
         selectedSuburb
       );
     }
     return null;
-  }, [isStateSelected, rankedStateSuburbs, selectedState, selectedSuburb]);
+  }, [isStateSelected, rankedStateMap, selectedState, selectedSuburb]);
 
   const featuredFeature = useMemo(() => {
     if (!featuredSuburb) return null;
@@ -393,7 +424,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           feature.id,
           item?.dataStatus === "not_published"
             ? NO_DATA_COLOR
-            : getChoroplethColor(item?.medianPrice, priceValues, scaleType),
+            : getChoroplethColor(item?.medianPrice, priceValues, scaleType, propertyType),
         );
       }
     }
@@ -405,6 +436,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     isStateSelected,
     mapData,
     priceValues,
+    propertyType,
     scaleType,
   ]);
 
@@ -420,41 +452,15 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   const nationalStateSuburbs = useMemo(() => {
     if (!activeNationalState || selectedState !== "All Australia") return [];
 
-    // Mock dataset terkurasi per-state sesuai spesifikasi Figma (Coogee NSW, Ascot QLD, Toorak VIC, dll)
-    const mockList = (
-      propertyType === "units"
-        ? MOCK_UNITS_LEADERBOARD
-        : MOCK_HOUSES_LEADERBOARD
-    ).filter((item) => item.state === activeNationalState);
-
     // Ambil data suburb dari API yang valid (berstatus published dan memiliki harga > 0)
-    const validApiSuburbs = suburbs.filter(
+    return suburbs.filter(
       (item) =>
         item.state === activeNationalState &&
         item.dataStatus !== "not_published" &&
         item.medianPrice != null &&
         item.medianPrice > 0,
     );
-
-    // Jika dari API ada data valid minimal 6 suburb, gunakan langsung
-    if (validApiSuburbs.length >= 6) {
-      return validApiSuburbs;
-    }
-
-    // Jika data dari API valid ada tapi kurang dari 6, gabungkan dengan mockList terkurasi
-    if (validApiSuburbs.length > 0) {
-      const existingNames = new Set(
-        validApiSuburbs.map((s) => s.suburb.toLowerCase()),
-      );
-      const supplementary = mockList.filter(
-        (m) => !existingNames.has(m.suburb.toLowerCase()),
-      );
-      return [...validApiSuburbs, ...supplementary];
-    }
-
-    // Fallback utama: gunakan mockList terkurasi yang lengkap dengan data valid
-    return mockList;
-  }, [activeNationalState, propertyType, selectedState, suburbs]);
+  }, [activeNationalState, selectedState, suburbs]);
 
   const rankedNationalStateSuburbs = useMemo(() => {
     return nationalStateSuburbs
@@ -503,7 +509,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   }, [activeNationalState, mapData]);
 
   const nationalInspectionCardPosition = useMemo(() => {
-    const width = 237;
+    const width = 297;
     const left = Math.min(350, Math.max(16, canvasSize.width - width - 16));
     const top = 210;
     return { left, top };
@@ -540,6 +546,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       suburbViewBoxPoint ??
       mapData?.capitals.find((c) => c.stateCode === activeNationalState)?.coordinates ??
       mapData?.states.find((s) => s.id === activeNationalState)?.centroid ??
+      DEFAULT_STATE_CENTROIDS[activeNationalState] ??
       null;
     if (!centroid) return null;
 
@@ -556,10 +563,33 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     };
   }, [activeNationalState, canvasSize, mapData, nationalRank1Feature, nationalRank1Suburb, view]);
 
-  const nationalLeaderLineStart = {
-    x: nationalInspectionCardPosition.left + 150,
-    y: nationalInspectionCardPosition.top + 70,
-  };
+  const nationalLeaderLineStart = useMemo(() => {
+    const cardWidth = 297;
+    const cardHeight = 116;
+    const cardCenterY = nationalInspectionCardPosition.top + cardHeight / 2;
+
+    if (!nationalBeaconMapPoint) {
+      return {
+        x: nationalInspectionCardPosition.left + cardWidth,
+        y: cardCenterY,
+      };
+    }
+
+    const startX =
+      nationalBeaconMapPoint.x >= nationalInspectionCardPosition.left + cardWidth
+        ? nationalInspectionCardPosition.left + cardWidth
+        : nationalBeaconMapPoint.x <= nationalInspectionCardPosition.left
+          ? nationalInspectionCardPosition.left
+          : nationalInspectionCardPosition.left + cardWidth / 2;
+
+    const startY =
+      nationalBeaconMapPoint.x < nationalInspectionCardPosition.left + cardWidth &&
+      nationalBeaconMapPoint.x > nationalInspectionCardPosition.left
+        ? nationalInspectionCardPosition.top + cardHeight
+        : cardCenterY;
+
+    return { x: startX, y: startY };
+  }, [nationalBeaconMapPoint, nationalInspectionCardPosition]);
 
   const suburbFeatures = useMemo(() => {
     if (!mapData) return [];
@@ -600,10 +630,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   const itemForFeature = useCallback(
     (feature: MapSuburbFeature) =>
+      (isStateSelected ? rankedStateMap.get(feature.id) : null) ??
       dataByCode.get(feature.id) ??
       dataByName.get(getSuburbKey(feature.name, feature.stateCode)) ??
       makeUnpublishedItem(feature),
-    [dataByCode, dataByName],
+    [dataByCode, dataByName, isStateSelected, rankedStateMap],
   );
 
   const animateView = useCallback((nextView: ViewTransform) => {
@@ -843,6 +874,16 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     if (feature) {
       onSuburbSelect(itemForFeature(feature));
       setHoveredFeature(null);
+    } else {
+      if (
+        !target.closest("button") &&
+        !target.closest("aside") &&
+        !target.closest("[role='button']") &&
+        !target.closest("[role='region']")
+      ) {
+        onSuburbSelect(null);
+        setIsDrawerOpen(false);
+      }
     }
   };
 
@@ -858,7 +899,10 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   const legendMaximum = priceValues.length > 0 ? Math.max(...priceValues) : null;
 
   return (
-    <section style={{ ...homeStyles.card, ...homeStyles.mapCard }}>
+    <section
+      style={{ ...homeStyles.card, ...homeStyles.mapCard }}
+      data-property-type={propertyType}
+    >
       <header
         style={{
           ...homeStyles.mapHeader,
@@ -871,35 +915,69 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           borderBottom: 0,
         }}
       >
-        <div>
-          <h2
-            style={{
-              ...homeStyles.cardTitle,
-              fontFamily: '"Plus Jakarta Sans", var(--font-display)',
-              fontSize: 18,
-              fontWeight: 700,
-              lineHeight: "23px",
-              color: "var(--color-text)",
-            }}
-          >
-            {selectedState === "All Australia"
-              ? `Australia · Median ${propertyType === "houses" ? "house" : "unit"} price`
-              : `Greater ${activeCapital} · Suburb Choropleth`}
-          </h2>
-          <p
-            style={{
-              ...homeStyles.cardSubtitle,
-              margin: "4px 0 0",
-              color: "var(--color-text-muted)",
-              fontFamily: '"Plus Jakarta Sans", var(--font-body)',
-              fontSize: 12,
-              lineHeight: "16px",
-            }}
-          >
-            {selectedState === "All Australia"
-              ? "Suburb median sale price by location"
-              : `${suburbFeatures.length.toLocaleString("en-AU")} gazetted suburbs · Color mapped by Median Sale Price`}
-          </p>
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <div>
+            <h2
+              style={{
+                ...homeStyles.cardTitle,
+                fontFamily: '"Plus Jakarta Sans", var(--font-display)',
+                fontSize: 18,
+                fontWeight: 700,
+                lineHeight: "23px",
+                color: "var(--color-text)",
+              }}
+            >
+              {selectedState === "All Australia"
+                ? `Australia · Median ${propertyType === "houses" ? "house" : "unit"} price`
+                : `Greater ${activeCapital} · Suburb Choropleth`}
+            </h2>
+            <p
+              style={{
+                ...homeStyles.cardSubtitle,
+                margin: "4px 0 0",
+                color: "var(--color-text-muted)",
+                fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                fontSize: 12,
+                lineHeight: "16px",
+              }}
+            >
+              {selectedState === "All Australia"
+                ? "Suburb median sale price by location"
+                : `${suburbFeatures.length.toLocaleString("en-AU")} gazetted suburbs · Color mapped by Median Sale Price`}
+            </p>
+          </div>
+          {selectedYear && (
+            <div
+              style={{
+                background:
+                  propertyType === "units"
+                    ? "var(--color-secondary-50)"
+                    : "var(--color-primary-50)",
+                padding: "0 12px",
+                borderRadius: 10,
+                height: 20,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  color:
+                    propertyType === "units"
+                      ? "var(--color-secondary-900)"
+                      : "var(--color-primary-900)",
+                }}
+              >
+                {selectedYear}
+              </span>
+            </div>
+          )}
         </div>
         <MapFloatingControls
           onZoomIn={() => handleZoom(1.35)}
@@ -914,6 +992,16 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
         }}
         ref={canvasRef}
+        onClick={(event) => {
+          if (event.target === canvasRef.current) {
+            if (selectedState === "All Australia") {
+              setActiveNationalState(null);
+            } else {
+              onSuburbSelect(null);
+              setIsDrawerOpen(false);
+            }
+          }
+        }}
       >
         {mapError ? (
           <div style={homeStyles.mapMessage} role="alert">{mapError}</div>
@@ -967,6 +1055,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                     );
                   }}
                   stateStats={stateStats}
+                  propertyType={propertyType}
                 />
               ) : (
                 <>
@@ -1009,10 +1098,12 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             Hanya muncul jika di National View dan ada state yang di-klik
             ======================================================== */}
 
-        {/* 1. Leader line di National View dari inspection card ke beacon dot */}
+        {/* 1. Leader line di National View dari inspection card ke beacon dot (Figma 188:4608) */}
         {!isStateSelected && activeNationalState && nationalBeaconMapPoint && (
           <svg
             aria-hidden="true"
+            data-node-id="188:4608"
+            data-name="Coogee Leader Line"
             style={{
               position: "absolute",
               top: 0,
@@ -1025,21 +1116,25 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           >
             <line
               id="National Leader Line"
+              data-node-id="188:4608"
+              data-name="Coogee Leader Line"
               x1={nationalLeaderLineStart.x}
               y1={nationalLeaderLineStart.y}
               x2={nationalBeaconMapPoint.x}
               y2={nationalBeaconMapPoint.y}
-              stroke="#F46523"
+              stroke="var(--color-bg, #FFFFFF)"
               strokeWidth={1.5}
               strokeDasharray="4 4"
             />
           </svg>
         )}
 
-        {/* 2. Anchor beacon dot di National View */}
+        {/* 2. Anchor beacon dot di National View (Figma 188:4609) */}
         {!isStateSelected && activeNationalState && nationalBeaconMapPoint && (
           <span
             aria-hidden="true"
+            data-node-id="188:4609"
+            data-name="Coogee Anchor Beacon"
             style={{
               position: "absolute",
               zIndex: 3,
@@ -1048,9 +1143,12 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               width: 10,
               height: 10,
               boxSizing: "border-box",
-              border: "2px solid #FFFFFF",
-              borderRadius: "50%",
-              background: "#F46523",
+              border: "2px solid var(--color-bg)",
+              borderRadius: "var(--radius-full, 9999px)",
+              background:
+                propertyType === "units"
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)",
               pointerEvents: "none",
               boxShadow: "0 2px 4px rgba(0, 0, 0, 0.2)",
             }}
@@ -1064,20 +1162,26 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             <MapSuburbTierPanel
               propertyType={propertyType}
               stateCode={activeNationalState}
+              stateName={activeStateStat?.name}
               capitalName={nationalActiveCapital}
               suburbs={rankedNationalStateSuburbs.slice(0, 6)}
+              stateMedianPrice={activeStateStat?.medianPrice}
+              stateYoyChange={activeStateStat?.yoyChange}
             />
           )}
 
-        {/* 4. State Summary Card in National View (Figma 188:3997) */}
+        {/* 4. State / Suburb Summary Card in National View (Figma 188:1673 & 602:16756) */}
         {!isStateSelected && activeNationalState && activeStateStat && (
           <MapStateInspectionCard
+            propertyType={propertyType}
             stateName={activeStateStat.name}
             stateCode={activeStateStat.code}
             medianPrice={activeStateStat.medianPrice}
             yoyChange={activeStateStat.yoyChange}
             rank={activeStateStat.rank}
             irsadDecile={activeStateStat.irsadDecile}
+            suburbCount={activeStateStat.suburbCount}
+            selectedYear={selectedYear ?? "2026"}
             left={nationalInspectionCardPosition.left}
             top={nationalInspectionCardPosition.top}
             onExploreSuburbs={() => {
@@ -1151,6 +1255,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
         minimum={legendMinimum}
         maximum={legendMaximum}
         viewportCount={viewportSuburbCount}
+        propertyType={propertyType}
       />
     </section>
   );

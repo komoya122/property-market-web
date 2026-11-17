@@ -8,6 +8,7 @@ interface TablePagerBarProps {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  className?: string;
 }
 
 export function TablePagerBar({
@@ -17,33 +18,38 @@ export function TablePagerBar({
   page,
   totalPages,
   onPageChange,
+  className,
 }: TablePagerBarProps) {
   const prevDisabled = page <= 1;
   const nextDisabled = page >= totalPages;
 
   return (
     <footer
+      className={className}
       style={homeStyles.tableFooter}
       data-node-id="235:8690"
       data-name="Table/Pager Bar"
     >
-      <span
+      <p
         style={{
+          margin: 0,
           color: "var(--color-text-muted)",
-          fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+          fontFamily: 'var(--font-family-base, "Plus Jakarta Sans"), var(--font-body), sans-serif',
           fontSize: 12,
           fontWeight: 400,
           lineHeight: "18px",
+          whiteSpace: "nowrap",
         }}
         data-node-id="218:22612"
       >
-        Showing {start}-{end} of {total.toLocaleString("en-AU")}
-      </span>
+        Showing {start.toLocaleString("en-AU")}-{end.toLocaleString("en-AU")} of {total.toLocaleString("en-AU")}
+      </p>
       <div
         style={{
           display: "flex",
           alignItems: "center",
           gap: 16,
+          flexShrink: 0,
         }}
         data-node-id="218:22613"
         data-name="Frame"
@@ -55,31 +61,34 @@ export function TablePagerBar({
             padding: 0,
             border: 0,
             background: "transparent",
-            color: prevDisabled ? "var(--color-neutral-400)" : "var(--color-text-muted)",
+            color: prevDisabled ? "var(--color-neutral-400)" : "var(--color-secondary-600)",
             cursor: prevDisabled ? "not-allowed" : "pointer",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-family-base, "Plus Jakarta Sans"), var(--font-body), sans-serif',
             fontSize: 12,
-            fontWeight: 400,
+            fontWeight: prevDisabled ? 400 : 500,
             lineHeight: "18px",
+            whiteSpace: "nowrap",
           }}
           disabled={prevDisabled}
           onClick={() => onPageChange(Math.max(page - 1, 1))}
         >
           Prev
         </button>
-        <span
+        <p
           data-node-id="218:22615"
           style={{
+            margin: 0,
             color: "var(--color-text)",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-family-base, "Plus Jakarta Sans"), var(--font-body), sans-serif',
             fontSize: 12,
             fontWeight: 500,
             lineHeight: "18px",
             fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
           }}
         >
           {page} / {totalPages}
-        </span>
+        </p>
         <button
           type="button"
           data-node-id="218:22616"
@@ -89,10 +98,11 @@ export function TablePagerBar({
             background: "transparent",
             color: nextDisabled ? "var(--color-neutral-400)" : "var(--color-secondary-600)",
             cursor: nextDisabled ? "not-allowed" : "pointer",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-family-base, "Plus Jakarta Sans"), var(--font-body), sans-serif',
             fontSize: 12,
-            fontWeight: 500,
+            fontWeight: nextDisabled ? 400 : 500,
             lineHeight: "18px",
+            whiteSpace: "nowrap",
           }}
           disabled={nextDisabled}
           onClick={() => onPageChange(Math.min(page + 1, totalPages))}

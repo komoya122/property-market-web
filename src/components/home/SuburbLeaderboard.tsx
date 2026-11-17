@@ -4,6 +4,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
 import { getChoroplethColor } from "@/lib/geo/choropleth";
 import { AustralianStateStat, computeAustralianStateStats } from "@/lib/geo/stateStats";
+import { calculateCompositeScores } from "@/lib/geo/compositeScore";
+import {
+  STATE_RANK_HEAT_COLORS,
+  STATE_RANK_HEAT_COLORS_UNITS,
+} from "@/components/map/AustraliaStateMap";
 import { EmptyState } from "./EmptyState";
 import {
   DEFAULT_QUALITY_FILTERS,
@@ -27,6 +32,7 @@ interface SuburbLeaderboardProps {
   qualityFilters?: QualityFilters;
   onQualityFiltersChange?: (filters: QualityFilters) => void;
   stateStats?: AustralianStateStat[];
+  selectedYear?: string;
 }
 
 type SortField = "rank" | "suburb" | "state" | "medianPrice" | "yoyChange" | "seifaDecile";
@@ -234,6 +240,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   qualityFilters,
   onQualityFiltersChange,
   stateStats: stateStatsProp,
+  selectedYear,
 }) => {
   const [sortField, setSortField] = useState<SortField>("rank");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -250,13 +257,32 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   const stateLeaderboardItems = useMemo(() => {
     if (!isNationalView) return [];
     const stats = stateStatsProp ?? computeAustralianStateStats(suburbs);
-    return stats.map((item) => ({
+    const mapped = stats.map((item) => ({
       ...item,
       id: item.code,
       stateCode: item.code,
       stateName: item.name,
     }));
-  }, [isNationalView, stateStatsProp, suburbs]);
+
+    return mapped.sort((a, b) => {
+      if (sortField === "rank") {
+        return sortDirection === "asc" ? a.rank - b.rank : b.rank - a.rank;
+      }
+      if (sortField === "state") {
+        return sortDirection === "asc"
+          ? a.stateName.localeCompare(b.stateName)
+          : b.stateName.localeCompare(a.stateName);
+      }
+      if (sortField === "suburb") {
+        return 0;
+      }
+      const left = sortField === "seifaDecile" ? a.irsadDecile : a[sortField];
+      const right = sortField === "seifaDecile" ? b.irsadDecile : b[sortField];
+      if (left == null) return right == null ? 0 : 1;
+      if (right == null) return -1;
+      return sortDirection === "asc" ? Number(left) - Number(right) : Number(right) - Number(left);
+    });
+  }, [isNationalView, sortDirection, sortField, stateStatsProp, suburbs]);
 
   // Filter suburbs according to state and criteria
   const filteredSuburbs = useMemo(() => {
@@ -298,13 +324,24 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
     });
   }, [filters, selectedState, suburbs]);
 
-  // Suburb ranking: highest Median Price becomes Rank #1
+  // Suburb ranking: Composite Score (40% YoY Growth, 30% SEIFA IRSAD, 30% Median Price)
   const rankById = useMemo(() => {
+    // If suburbs already have valid distinct ranks assigned, preserve them
+    const existingRanks = new Map<string, number>();
+    for (const item of filteredSuburbs) {
+      if (item.rank > 0) existingRanks.set(item.id, item.rank);
+    }
+    if (existingRanks.size === filteredSuburbs.length && filteredSuburbs.length > 0) {
+      return existingRanks;
+    }
+
+    const scoreMap = calculateCompositeScores(filteredSuburbs);
     const sorted = [...filteredSuburbs].sort((a, b) => {
-      const aPrice =
-        a.dataStatus === "not_published" || a.medianPrice == null ? -1 : a.medianPrice;
-      const bPrice =
-        b.dataStatus === "not_published" || b.medianPrice == null ? -1 : b.medianPrice;
+      const scoreA = scoreMap.get(a) ?? -1;
+      const scoreB = scoreMap.get(b) ?? -1;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      const aPrice = a.medianPrice ?? 0;
+      const bPrice = b.medianPrice ?? 0;
       if (bPrice !== aPrice) return bPrice - aPrice;
       return a.suburb.localeCompare(b.suburb);
     });
@@ -368,15 +405,16 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   };
 
   const availableSuburbNames = useMemo(() => {
+    const list = allSuburbs && allSuburbs.length > 0 ? allSuburbs : suburbs;
     const setNames = new Set(
-      suburbs
+      list
         .filter(
           (s) => selectedState === "All Australia" || s.state === selectedState,
         )
         .map((s) => s.suburb),
     );
     return Array.from(setNames).sort();
-  }, [selectedState, suburbs]);
+  }, [allSuburbs, selectedState, suburbs]);
 
   return (
     <section
@@ -384,16 +422,53 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
       aria-label={isNationalView ? "State leaderboard" : "Suburb leaderboard"}
       data-node-id="366:21649"
       data-name="Leaderboard Panel"
+      data-property-type={propertyType}
     >
       <header style={homeStyles.tableHeader} data-node-id="366:21650">
         <div data-node-id="366:21651" data-name="Frame">
-          <h2 style={homeStyles.boardTitle} data-node-id="366:21652">
-            {isNationalView
-              ? "State leaderboard · Australia"
-              : `Suburb leaderboard · ${selectedState}`}
-          </h2>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }} data-node-id="621:22874">
+            <h2 style={homeStyles.boardTitle} data-node-id="366:21652">
+              {isNationalView
+                ? "State leaderboard · Australia"
+                : `Suburb leaderboard · ${selectedState}`}
+            </h2>
+            {selectedYear && (
+              <div
+                style={{
+                  background:
+                    propertyType === "units"
+                      ? "var(--color-secondary-50)"
+                      : "var(--color-primary-50)",
+                  padding: "0 12px",
+                  borderRadius: 10,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+                data-node-id="621:22871"
+              >
+                <span
+                  style={{
+                    fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                    fontWeight: 600,
+                    fontSize: 12,
+                    lineHeight: "16px",
+                    letterSpacing: "0.6px",
+                    color:
+                      propertyType === "units"
+                        ? "var(--color-secondary-900)"
+                        : "var(--color-primary-900)",
+                  }}
+                  data-node-id="621:22872"
+                >
+                  {selectedYear}
+                </span>
+              </div>
+            )}
+          </div>
           <p style={homeStyles.boardSubtitle} data-node-id="366:21653">
-            {propertyType === "houses" ? "Houses" : "Units"}, sorted by Median Price. Click a row to fly to the {isNationalView ? "state" : "suburb"} on the map.
+            {propertyType === "houses" ? "Houses" : "Units"}, ranked by Feasibility Composite Score. Click a row to fly to the {isNationalView ? "state" : "suburb"} on the map.
           </p>
         </div>
         <FilterQualityRisk
@@ -416,170 +491,185 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
 
       {/* VIEW 1: STATE LEADERBOARD (When All Australia is selected) */}
       {isNationalView ? (
-        <div style={homeStyles.tableWrap}>
-          <table
-            style={homeStyles.table}
-            data-node-id="219:25440"
-            data-name="Table"
-          >
-            <thead data-node-id="214:20682" data-name="Header tabel">
-              <tr>
-                <th scope="col" style={{ ...columnStyle, width: 60 }}>
-                  <button type="button" onClick={() => changeSort("rank")} style={headerButtonStyle}>
-                    Rank<span style={sortIconStyle} aria-hidden="true" />
-                  </button>
-                </th>
-                <th scope="col" style={{ ...columnStyle, width: 170 }}>
-                  <button type="button" onClick={() => changeSort("state")} style={headerButtonStyle}>
-                    State<span style={sortIconStyle} aria-hidden="true" />
-                  </button>
-                </th>
-                <th scope="col" style={{ ...columnStyle, width: 120 }}>
-                  <button type="button" onClick={() => changeSort("medianPrice")} style={headerButtonStyle}>
-                    Median<span style={sortIconStyle} aria-hidden="true" />
-                  </button>
-                </th>
-                <th scope="col" style={{ ...columnStyle, width: 70 }}>
-                  <button type="button" onClick={() => changeSort("yoyChange")} style={headerButtonStyle}>
-                    YoY<span style={sortIconStyle} aria-hidden="true" />
-                  </button>
-                </th>
-                <th scope="col" style={{ ...columnStyle, width: 90 }}>
-                  <IrsadTooltipHeader onSort={() => changeSort("seifaDecile")} />
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {stateLeaderboardItems.map((item) => {
-                const hovered = hoveredId === item.id;
-                const rowBackground = hovered
-                  ? "rgba(254, 240, 233, 0.6)"
-                  : "transparent";
+        stateLeaderboardItems.length === 0 ? (
+          /* EMPTY STATE VIEW */
+          <EmptyState
+            title={errorMessage ? "Unable to load data" : "No data available"}
+            message={errorMessage ?? "Data is currently unavailable"}
+            error={Boolean(errorMessage)}
+          />
+        ) : (
+          <div style={homeStyles.tableWrap}>
+            <table
+              style={homeStyles.table}
+              data-node-id="219:25440"
+              data-name="Table"
+            >
+              <thead data-node-id="621:25340" data-name="Header tabel">
+                <tr>
+                  <th scope="col" style={{ ...columnStyle, width: 59 }}>
+                    <button type="button" onClick={() => changeSort("rank")} style={headerButtonStyle}>
+                      Rank<span style={sortIconStyle} aria-hidden="true" />
+                    </button>
+                  </th>
+                  <th scope="col" style={{ ...columnStyle, width: 107 }}>
+                    <button type="button" onClick={() => changeSort("state")} style={headerButtonStyle}>
+                      State<span style={sortIconStyle} aria-hidden="true" />
+                    </button>
+                  </th>
+                  <th scope="col" style={{ ...columnStyle, width: 114 }}>
+                    <button type="button" onClick={() => changeSort("medianPrice")} style={headerButtonStyle}>
+                      Median<span style={sortIconStyle} aria-hidden="true" />
+                    </button>
+                  </th>
+                  <th scope="col" style={{ ...columnStyle, width: 114 }}>
+                    <button type="button" onClick={() => changeSort("yoyChange")} style={headerButtonStyle}>
+                      YoY<span style={sortIconStyle} aria-hidden="true" />
+                    </button>
+                  </th>
+                  <th scope="col" style={{ ...columnStyle, width: 114 }}>
+                    <IrsadTooltipHeader onSort={() => changeSort("seifaDecile")} />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {stateLeaderboardItems.map((item) => {
+                  const isTopRank = item.rank === 1;
+                  const hovered = hoveredId === item.id;
+                  const rowBackground = hovered
+                    ? "var(--color-table-row-hover)"
+                    : isTopRank
+                      ? propertyType === "units"
+                        ? "var(--color-secondary-50)"
+                        : "var(--color-table-row-selected)"
+                      : "transparent";
 
-                const activeCellStyle: React.CSSProperties = {
-                  background: rowBackground,
-                  border: "none",
-                  borderBottom: "none",
-                  transition: "background-color var(--transition-fast), color var(--transition-fast)",
-                };
+                  const isHighlighted = isTopRank || hovered;
 
-                return (
-                  <tr
-                    key={item.id}
-                    onClick={() => {
-                      if (onStateSelect) {
-                        onStateSelect(item.stateCode);
-                      }
-                    }}
-                    onMouseEnter={() => {
-                      setHoveredId(item.id);
-                      onHoverStateChange(item.stateCode);
-                    }}
-                    onMouseLeave={() => {
-                      setHoveredId(null);
-                      onHoverStateChange(null);
-                    }}
-                    data-leaderboard-row=""
-                    style={{ cursor: "pointer" }}
-                  >
-                    <td
-                      style={{
-                        ...homeStyles.td,
-                        ...activeCellStyle,
-                        width: 60,
-                        borderTopLeftRadius: hovered ? 8 : undefined,
-                        borderBottomLeftRadius: hovered ? 8 : undefined,
-                        color: "var(--color-text)",
-                        fontWeight: 600,
+                  const activeCellStyle: React.CSSProperties = {
+                    background: rowBackground,
+                    border: "none",
+                    borderBottom: "none",
+                    transition: "background-color var(--transition-fast), color var(--transition-fast)",
+                  };
+
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => {
+                        if (onStateSelect) {
+                          onStateSelect(item.stateCode);
+                        }
                       }}
-                    >
-                      {item.rank}
-                    </td>
-                    <td style={{ ...homeStyles.td, ...activeCellStyle, width: 170 }}>
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            display: "inline-block",
-                            width: 10,
-                            height: 10,
-                            marginRight: 8,
-                            borderRadius: 2,
-                            flexShrink: 0,
-                            background: "var(--color-primary-900)",
-                          }}
-                        />
-                        <strong
-                          style={{
-                            color: "var(--color-text)",
-                            fontWeight: 600,
-                            marginRight: 6,
-                          }}
-                        >
-                          {item.stateName}
-                        </strong>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "1px 5px",
-                            borderRadius: 4,
-                            background: "var(--color-primary-50)",
-                            color: "var(--color-primary-900)",
-                            fontSize: 10,
-                            fontWeight: 700,
-                          }}
-                        >
-                          {item.stateCode}
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        ...homeStyles.td,
-                        ...activeCellStyle,
-                        width: 120,
-                        color: "var(--color-text)",
-                        fontWeight: 600,
-                        fontVariantNumeric: "tabular-nums",
+                      onMouseEnter={() => {
+                        setHoveredId(item.id);
+                        onHoverStateChange(item.stateCode);
                       }}
-                    >
-                      {formatPrice(item.medianPrice)}
-                    </td>
-                    <td
-                      style={{
-                        ...homeStyles.td,
-                        ...activeCellStyle,
-                        width: 70,
-                        fontWeight: 600,
-                        color:
-                          item.yoyChange == null
-                            ? "var(--color-text-muted)"
-                            : item.yoyChange < 0
-                              ? "var(--color-danger)"
-                              : "var(--color-success)",
+                      onMouseLeave={() => {
+                        setHoveredId(null);
+                        onHoverStateChange(null);
                       }}
+                      data-leaderboard-row=""
+                      style={{ cursor: "pointer" }}
                     >
-                      {formatPercent(item.yoyChange)}
-                    </td>
-                    <td
-                      style={{
-                        ...homeStyles.td,
-                        ...activeCellStyle,
-                        width: 90,
-                        borderTopRightRadius: hovered ? 8 : undefined,
-                        borderBottomRightRadius: hovered ? 8 : undefined,
-                        color: "var(--color-text-muted)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {item.irsadDecile ?? "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <td
+                        style={{
+                          ...homeStyles.td,
+                          ...activeCellStyle,
+                          width: 59,
+                          borderTopLeftRadius: isHighlighted ? 8 : undefined,
+                          borderBottomLeftRadius: isHighlighted ? 8 : undefined,
+                          color: "var(--color-text-muted)",
+                          fontSize: 14,
+                          fontWeight: 500,
+                        }}
+                      >
+                        {item.rank}
+                      </td>
+                      <td style={{ ...homeStyles.td, ...activeCellStyle, width: 107 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 1 }}>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              display: "inline-block",
+                              width: 9,
+                              height: 9,
+                              borderRadius: 2,
+                              flexShrink: 0,
+                              background:
+                                (propertyType === "units"
+                                  ? STATE_RANK_HEAT_COLORS_UNITS[item.rank]
+                                  : STATE_RANK_HEAT_COLORS[item.rank]) ||
+                                (propertyType === "units"
+                                  ? "var(--color-secondary-900)"
+                                  : "var(--color-primary-900)"),
+                            }}
+                          />
+                          <span
+                            style={{
+                              color: "var(--color-text)",
+                              fontSize: 14,
+                              fontWeight: 500,
+                              lineHeight: "20px",
+                            }}
+                            title={item.stateName}
+                          >
+                            {item.stateCode}
+                            <span style={{ display: "none" }}>{item.stateName}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td
+                        style={{
+                          ...homeStyles.td,
+                          ...activeCellStyle,
+                          width: 114,
+                          color: "var(--color-text)",
+                          fontSize: 14,
+                          fontWeight: 500,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {formatPrice(item.medianPrice)}
+                      </td>
+                      <td
+                        style={{
+                          ...homeStyles.td,
+                          ...activeCellStyle,
+                          width: 114,
+                          fontSize: 14,
+                          fontWeight: 500,
+                          color:
+                            item.yoyChange == null
+                              ? "var(--color-text-muted)"
+                              : item.yoyChange < 0
+                                ? "var(--color-danger-900)"
+                                : "var(--color-secondary-900)",
+                        }}
+                      >
+                        {formatPercent(item.yoyChange)}
+                      </td>
+                      <td
+                        style={{
+                          ...homeStyles.td,
+                          ...activeCellStyle,
+                          width: 114,
+                          borderTopRightRadius: isHighlighted ? 8 : undefined,
+                          borderBottomRightRadius: isHighlighted ? 8 : undefined,
+                          color: "var(--color-text-muted)",
+                          fontSize: 14,
+                          fontWeight: 500,
+                        }}
+                      >
+                        {item.irsadDecile ?? "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
       ) : sortedSuburbs.length === 0 ? (
         /* EMPTY STATE VIEW */
         <EmptyState
@@ -606,7 +696,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     Rank<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 130 }}>
+                <th scope="col" style={{ ...columnStyle, width: 107 }}>
                   <button
                     type="button"
                     onClick={() => changeSort("suburb")}
@@ -615,7 +705,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     Suburb<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 60 }}>
+                <th scope="col" style={{ ...columnStyle, width: 90 }}>
                   <button
                     type="button"
                     onClick={() => changeSort("state")}
@@ -624,7 +714,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     State<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 110 }}>
+                <th scope="col" style={{ ...columnStyle, width: 84 }}>
                   <button
                     type="button"
                     onClick={() => changeSort("medianPrice")}
@@ -633,7 +723,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     Median<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 65 }}>
+                <th scope="col" style={{ ...columnStyle, width: 84 }}>
                   <button
                     type="button"
                     onClick={() => changeSort("yoyChange")}
@@ -642,7 +732,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     YoY<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 85 }}>
+                <th scope="col" style={{ ...columnStyle, width: 84 }}>
                   <IrsadTooltipHeader onSort={() => changeSort("seifaDecile")} />
                 </th>
               </tr>
@@ -651,12 +741,15 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               {pageItems.map((item) => {
                 const selected = isSameSuburb(selectedSuburb, item);
                 const hovered = hoveredId === item.id;
-                const activeRow = selected || hovered;
+                const isFirstRow = !selectedSuburb && (rankById.get(item.id) ?? item.rank) === 1;
+                const activeRow = selected || hovered || isFirstRow;
 
-                const rowBackground = selected
-                  ? "#FEF0E9"
+                const rowBackground = selected || isFirstRow
+                  ? propertyType === "units"
+                    ? "var(--color-secondary-50)"
+                    : "var(--color-table-row-selected)"
                   : hovered
-                    ? "rgba(254, 240, 233, 0.6)"
+                    ? "var(--color-table-row-hover)"
                     : "transparent";
 
                 const activeCellStyle: React.CSSProperties = {
@@ -667,10 +760,13 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     "background-color var(--transition-fast), color var(--transition-fast)",
                 };
 
+                const itemRank = rankById.get(item.id) ?? item.rank;
+                const itemToSelect = item.rank === itemRank ? item : { ...item, rank: itemRank };
+
                 return (
                   <tr
                     key={item.id}
-                    onClick={() => onSuburbSelect(item)}
+                    onClick={() => onSuburbSelect(itemToSelect)}
                     onMouseEnter={() => {
                       setHoveredId(item.id);
                       onHoverStateChange(item.state);
@@ -696,10 +792,9 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                         width: 59,
                         borderTopLeftRadius: activeRow ? 8 : undefined,
                         borderBottomLeftRadius: activeRow ? 8 : undefined,
-                        color: activeRow
-                          ? "var(--color-text)"
-                          : "var(--color-text-muted)",
-                        fontWeight: activeRow ? 600 : 500,
+                        color: "var(--color-text-muted)",
+                        fontSize: 14,
+                        fontWeight: 500,
                       }}
                     >
                       {rankById.get(item.id) ?? item.rank}
@@ -708,7 +803,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 130,
+                        width: 107,
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center" }}>
@@ -727,17 +822,19 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                                 : item.medianPrice,
                               prices,
                               scaleType,
+                              propertyType,
                             ),
                           }}
                         />
                         <span
                           style={{
                             display: "inline-block",
-                            maxWidth: 110,
+                            maxWidth: 90,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             verticalAlign: "middle",
                             color: "var(--color-text)",
+                            fontSize: 14,
                             fontWeight: 500,
                           }}
                         >
@@ -749,8 +846,10 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 60,
+                        width: 90,
                         color: "var(--color-text-muted)",
+                        fontSize: 14,
+                        fontWeight: 500,
                       }}
                     >
                       {item.state}
@@ -759,8 +858,9 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 110,
+                        width: 84,
                         color: "var(--color-text)",
+                        fontSize: 14,
                         fontWeight: 500,
                         fontVariantNumeric: "tabular-nums",
                       }}
@@ -781,14 +881,15 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 65,
+                        width: 84,
+                        fontSize: 14,
                         fontWeight: 500,
                         color:
                           item.yoyChange == null
                             ? "var(--color-text-muted)"
                             : item.yoyChange < 0
-                              ? "var(--color-danger)"
-                              : "var(--color-success)",
+                              ? "var(--color-danger-900)"
+                              : "var(--color-secondary-900)",
                       }}
                     >
                       {formatPercent(item.yoyChange)}
@@ -797,10 +898,12 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 85,
+                        width: 84,
                         borderTopRightRadius: activeRow ? 8 : undefined,
                         borderBottomRightRadius: activeRow ? 8 : undefined,
                         color: "var(--color-text-muted)",
+                        fontSize: 14,
+                        fontWeight: 500,
                       }}
                     >
                       {item.seifaDecile != null ? item.seifaDecile : "—"}
