@@ -9,14 +9,16 @@ import {
   factCrimeStats,
   geoSuburbPolygon,
 } from "@/lib/db/schema";
-import {
-  MOCK_HOUSES_LEADERBOARD,
-  MOCK_UNITS_LEADERBOARD,
-} from "@/data/mock-leaderboard";
+// NOTE: Mock data imports disabled — data sepenuhnya dari database
+// import {
+//   MOCK_HOUSES_LEADERBOARD,
+//   MOCK_UNITS_LEADERBOARD,
+// } from "@/data/mock-leaderboard";
 
 export interface LeaderboardParams {
   state?: string;
   propertyType?: "houses" | "units" | "Houses" | "Units";
+  year?: number;
   sortBy?: "median_price" | "yoy_change" | "sales_volume" | "seifa_decile" | "gross_yield";
   sortOrder?: "asc" | "desc";
   page?: number;
@@ -155,6 +157,28 @@ function getChoroplethColor(medianPrice: number | null): string {
 
 /**
  * -----------------------------------------------------------------------------
+ * 0. Endpoint Available Years: Daftar tahun periode penjualan properti di DB
+ * -----------------------------------------------------------------------------
+ */
+export async function getAvailableYears(): Promise<number[]> {
+  try {
+    const rows = await db
+      .select({ year: factPropertySales.periodYear })
+      .from(factPropertySales)
+      .groupBy(factPropertySales.periodYear)
+      .orderBy(desc(factPropertySales.periodYear));
+    const years = rows.map((r) => r.year).filter((y): y is number => typeof y === "number");
+    if (years.length > 0) {
+      return years;
+    }
+  } catch (err) {
+    console.warn("⚠️ DB query for available years failed, falling back to default years:", err);
+  }
+  return [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+}
+
+/**
+ * -----------------------------------------------------------------------------
  * 1. Endpoint Leaderboard: Query data suburb terurut + filter state/tipe + paginasi
  * -----------------------------------------------------------------------------
  */
@@ -164,6 +188,7 @@ export async function getLeaderboard(
   const {
     state,
     propertyType = "houses",
+    year,
     sortBy = "median_price",
     sortOrder = "desc",
     page = 1,
@@ -172,58 +197,76 @@ export async function getLeaderboard(
 
   const normalizedPropertyType =
     propertyType.toLowerCase() === "units" ? "Units" : "Houses";
+  const isSpecificYear = typeof year === "number" && !isNaN(year) && year > 1900;
+  const targetPeriodYear = isSpecificYear ? year : null;
+
+  const latestPeriods = db
+    .select({
+      salCode2021: factPropertySales.salCode2021,
+      periodYear: sql<number>`MAX(${factPropertySales.periodYear})`.as(
+        "latest_period_year",
+      ),
+    })
+    .from(factPropertySales)
+    .where(
+      targetPeriodYear != null
+        ? and(
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+            eq(factPropertySales.periodYear, targetPeriodYear),
+          )
+        : eq(factPropertySales.propertyType, normalizedPropertyType),
+    )
+    .groupBy(factPropertySales.salCode2021)
+    .as("latest_periods");
 
   try {
-    // Bangun kondisi filter
-    const conditions = [
-      eq(factPropertySales.propertyType, normalizedPropertyType),
-    ];
+    // Bangun kondisi filter untuk dim_suburb
+    const conditions = [];
 
     if (state && state.toLowerCase() !== "all" && state.toLowerCase() !== "all australia") {
       conditions.push(eq(dimSuburb.stateCode, state.toUpperCase()));
     }
 
-    const whereClause = and(...conditions);
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Hitung total items
+    // Hitung total items dari seluruh suburb yang terdaftar di dimensi suburb
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
-      .from(factPropertySales)
-      .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
+      .from(dimSuburb)
       .where(whereClause);
 
     const totalDbCount = Number(countResult[0]?.count ?? 0);
 
-    // Jika di database ada data, ambil dari DB
+    // Jika di database ada data suburb, ambil dari DB
     if (totalDbCount > 0) {
-      // Tentukan sort expression
+      // Tentukan sort expression dengan NULLS LAST agar suburb dengan data aktual muncul di atas
       let sortExpr;
       switch (sortBy) {
         case "yoy_change":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.priceChange12mPct)
-            : desc(factPropertySales.priceChange12mPct);
+            ? sql`${factPropertySales.priceChange12mPct} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.priceChange12mPct} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "sales_volume":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.salesVolume)
-            : desc(factPropertySales.salesVolume);
+            ? sql`${factPropertySales.salesVolume} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.salesVolume} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "gross_yield":
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.grossYield)
-            : desc(factPropertySales.grossYield);
+            ? sql`${factPropertySales.grossYield} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.grossYield} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "seifa_decile":
           sortExpr = sortOrder === "asc"
-            ? asc(factSeifaIndexes.irsadDecile)
-            : desc(factSeifaIndexes.irsadDecile);
+            ? sql`${factSeifaIndexes.irsadDecile} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factSeifaIndexes.irsadDecile} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "median_price":
         default:
           sortExpr = sortOrder === "asc"
-            ? asc(factPropertySales.medianPrice)
-            : desc(factPropertySales.medianPrice);
+            ? sql`${factPropertySales.medianPrice} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+            : sql`${factPropertySales.medianPrice} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
       }
 
@@ -238,17 +281,28 @@ export async function getLeaderboard(
           postcode: dimSuburb.postcode,
           centroidLat: dimSuburb.centroidLat,
           centroidLon: dimSuburb.centroidLon,
-          propertyType: factPropertySales.propertyType,
+          propertyType: sql<string>`COALESCE(${factPropertySales.propertyType}, ${normalizedPropertyType})`,
           medianPrice: factPropertySales.medianPrice,
           medianRent: factPropertySales.medianRent,
           grossYield: factPropertySales.grossYield,
           salesVolume: factPropertySales.salesVolume,
           priceChange12mPct: factPropertySales.priceChange12mPct,
-          dataStatus: factPropertySales.dataStatus,
+          dataStatus: sql<string>`COALESCE(${factPropertySales.dataStatus}, 'not_published')`,
           seifaDecile: factSeifaIndexes.irsadDecile,
         })
-        .from(factPropertySales)
-        .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
+        .from(dimSuburb)
+        .leftJoin(
+          latestPeriods,
+          eq(dimSuburb.salCode2021, latestPeriods.salCode2021),
+        )
+        .leftJoin(
+          factPropertySales,
+          and(
+            eq(dimSuburb.salCode2021, factPropertySales.salCode2021),
+            eq(factPropertySales.periodYear, latestPeriods.periodYear),
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+          ),
+        )
         .leftJoin(factSeifaIndexes, eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021))
         .where(whereClause)
         .orderBy(sortExpr)
@@ -256,7 +310,9 @@ export async function getLeaderboard(
         .offset(offset);
 
       const items: LeaderboardItemDto[] = rows.map((row, idx) => {
-        const price = row.medianPrice ? Number(row.medianPrice) : null;
+        const isPublished = row.dataStatus !== "not_published";
+        const price =
+          isPublished && row.medianPrice != null ? Number(row.medianPrice) : null;
         return {
           rank: offset + idx + 1,
           salCode2021: row.salCode2021,
@@ -264,10 +320,15 @@ export async function getLeaderboard(
           state: row.stateCode,
           propertyType: row.propertyType,
           medianPrice: price,
-          medianRent: row.medianRent ? Number(row.medianRent) : null,
-          grossYield: row.grossYield ? Number(row.grossYield) : null,
-          yoyChange: row.priceChange12mPct ? Number(row.priceChange12mPct) : null,
-          salesVolume: row.salesVolume ?? null,
+          medianRent:
+            isPublished && row.medianRent != null ? Number(row.medianRent) : null,
+          grossYield:
+            isPublished && row.grossYield != null ? Number(row.grossYield) : null,
+          yoyChange:
+            isPublished && row.priceChange12mPct != null
+              ? Number(row.priceChange12mPct)
+              : null,
+          salesVolume: isPublished && row.salesVolume != null ? Number(row.salesVolume) : null,
           seifaDecile: row.seifaDecile ?? null,
           dataStatus: row.dataStatus,
           colorHex: getChoroplethColor(price),
@@ -293,72 +354,19 @@ export async function getLeaderboard(
       };
     }
   } catch (error) {
-    console.warn("⚠️ Query DB Leaderboard gagal, beralih ke dataset cadangan:", error);
+    console.error("❌ DB Leaderboard query failed:", error);
   }
 
-  // Fallback: Gunakan mock dataset terkurasi sesuai spesifikasi Figma
-  const sourceMock =
-    normalizedPropertyType === "Units"
-      ? MOCK_UNITS_LEADERBOARD
-      : MOCK_HOUSES_LEADERBOARD;
-
-  let filtered = [...sourceMock];
-  if (state && state.toLowerCase() !== "all" && state.toLowerCase() !== "all australia") {
-    filtered = filtered.filter((item) => item.state.toUpperCase() === state.toUpperCase());
-  }
-
-  // Sorting
-  filtered.sort((a, b) => {
-    let aVal = a.medianPrice;
-    let bVal = b.medianPrice;
-
-    if (sortBy === "yoy_change") {
-      aVal = a.yoyChange;
-      bVal = b.yoyChange;
-    } else if (sortBy === "sales_volume") {
-      aVal = a.volume;
-      bVal = b.volume;
-    } else if (sortBy === "seifa_decile") {
-      aVal = a.seifaDecile;
-      bVal = b.seifaDecile;
-    }
-
-    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
-  });
-
-  const totalMockItems = filtered.length;
-  const totalPages = Math.ceil(totalMockItems / limit) || 1;
-  const paginated = filtered.slice((page - 1) * limit, page * limit);
-
-  const items: LeaderboardItemDto[] = paginated.map((item, idx) => ({
-    rank: (page - 1) * limit + idx + 1,
-    salCode2021: item.id,
-    suburb: item.suburb,
-    state: item.state,
-    propertyType: normalizedPropertyType,
-    medianPrice: item.medianPrice,
-    medianRent: Math.round(item.medianPrice * 0.0003),
-    grossYield: 3.5,
-    yoyChange: item.yoyChange,
-    salesVolume: item.volume,
-    seifaDecile: item.seifaDecile,
-    dataStatus: "published",
-    colorHex: item.colorHex,
-    coordinates: {
-      lat: item.coordinates.y,
-      lon: item.coordinates.x,
-    },
-  }));
-
+  // Mock data dinonaktifkan — kembalikan empty result jika DB bermasalah
   return {
-    data: items,
+    data: [],
     pagination: {
       currentPage: page,
       limit,
-      totalItems: totalMockItems,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
+      totalItems: 0,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false,
     },
   };
 }
@@ -456,11 +464,11 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
       },
       marketProfile: {
         propertyType: sales?.propertyType ?? "Houses",
-        medianPrice: isNotPublished || !sales?.medianPrice ? null : Number(sales.medianPrice),
-        medianRent: isNotPublished || !sales?.medianRent ? null : Number(sales.medianRent),
-        grossYield: isNotPublished || !sales?.grossYield ? null : Number(sales.grossYield),
+        medianPrice: isNotPublished || sales?.medianPrice == null ? null : Number(sales.medianPrice),
+        medianRent: isNotPublished || sales?.medianRent == null ? null : Number(sales.medianRent),
+        grossYield: isNotPublished || sales?.grossYield == null ? null : Number(sales.grossYield),
         salesVolume: isNotPublished ? null : sales?.salesVolume ?? null,
-        priceChange12mPct: isNotPublished || !sales?.priceChange12mPct ? null : Number(sales.priceChange12mPct),
+        priceChange12mPct: isNotPublished || sales?.priceChange12mPct == null ? null : Number(sales.priceChange12mPct),
         vacancyRate: isNotPublished || !sales?.vacancyRate ? null : Number(sales.vacancyRate),
         dataSource: sales?.dataSource ?? null,
         dataStatus: sales?.dataStatus ?? "not_published",
@@ -521,8 +529,8 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
       disclaimer: STATUTORY_DISCLAIMER,
     };
   } catch (err) {
-    console.error("Gagal melakukan quick-inspect:", err);
-    throw err;
+    console.error("❌ DB Quick-Inspect query failed:", err);
+    return null;
   }
 }
 
@@ -575,24 +583,9 @@ export async function searchSuburbsAutocomplete(
       }));
     }
   } catch {
-    // Abaikan jika DB offline, gunakan mock
+    console.error("❌ DB Autocomplete query failed");
   }
 
-  // Fallback pencarian dari mock memory (latensi < 5ms)
-  const queryLower = trimmed.toLowerCase();
-  const matched = MOCK_HOUSES_LEADERBOARD.filter(
-    (item) =>
-      item.suburb.toLowerCase().includes(queryLower) ||
-      item.state.toLowerCase() === queryLower,
-  ).slice(0, limit);
-
-  return matched.map((item) => ({
-    salCode2021: item.id,
-    suburbName: item.suburb,
-    stateCode: item.state,
-    stateName: item.state === "NSW" ? "New South Wales" : "Victoria",
-    postcode: "2000",
-    centroidLat: item.coordinates.y,
-    centroidLon: item.coordinates.x,
-  }));
+  // Mock data dinonaktifkan — kembalikan empty array jika DB bermasalah
+  return [];
 }

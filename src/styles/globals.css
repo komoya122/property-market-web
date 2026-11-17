@@ -2,9 +2,30 @@
    Google Fonts: Archivo (Display), IBM Plex Sans (Body), IBM Plex Mono (Code)
    Preconnect untuk mengurangi CLS — font-display: swap
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @import "./tokens.css";
+
+:root {
+  --color-canvas: #F4F5FA;
+}
+
+:root[data-theme="dark"],
+html[data-theme="dark"],
+html.dark {
+  --color-canvas: var(--color-bg);
+}
+
+:root[data-theme="light"],
+html[data-theme="light"] {
+  --color-canvas: #F4F5FA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-canvas: var(--color-bg);
+  }
+}
 
 *,
 *::before,
@@ -16,7 +37,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--color-bg);
+  background-color: var(--color-canvas);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--font-size-14);
@@ -76,4 +97,52 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ===== LEADERBOARD TABLE: Row Hover and Selection Styles ===== */
+tr[data-leaderboard-row] {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+tr[data-leaderboard-row]:hover td {
+  background-color: var(--color-table-row-hover);
+}
+
+tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: var(--color-table-row-selected);
+}
+
+tr[data-leaderboard-row]:hover td:first-child,
+tr[data-leaderboard-row][aria-selected="true"] td:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+tr[data-leaderboard-row]:hover td:last-child,
+tr[data-leaderboard-row][aria-selected="true"] td:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Dark mode specific leaderboard table overrides */
+:root[data-theme="dark"] tr[data-leaderboard-row]:hover td,
+html[data-theme="dark"] tr[data-leaderboard-row]:hover td,
+html.dark tr[data-leaderboard-row]:hover td {
+  background-color: var(--color-table-row-hover, rgba(244, 101, 35, 0.14)) !important;
+}
+
+:root[data-theme="dark"] tr[data-leaderboard-row][aria-selected="true"] td,
+html[data-theme="dark"] tr[data-leaderboard-row][aria-selected="true"] td,
+html.dark tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) tr[data-leaderboard-row]:hover td {
+    background-color: var(--color-table-row-hover, rgba(244, 101, 35, 0.14)) !important;
+  }
+  :root:not([data-theme="light"]) tr[data-leaderboard-row][aria-selected="true"] td {
+    background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
+  }
 }

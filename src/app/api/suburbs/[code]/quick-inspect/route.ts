@@ -12,7 +12,7 @@ export async function GET(
 
     if (!code || code.trim().length === 0) {
       return NextResponse.json(
-        { error: "Parameter kode suburb (sal_code_2021) wajib disertakan." },
+        { error: "Suburb code (sal_code_2021) parameter is required." },
         { status: 400 },
       );
     }
@@ -21,7 +21,7 @@ export async function GET(
 
     if (!data) {
       return NextResponse.json(
-        { error: `Data suburb dengan kode ${code} tidak ditemukan.` },
+        { error: `Suburb data with code ${code} was not found.` },
         { status: 404 },
       );
     }
@@ -36,9 +36,9 @@ export async function GET(
       },
     );
   } catch (error) {
-    console.error("Error pada endpoint quick-inspect:", error);
+    console.error("Error on quick-inspect endpoint:", error);
     return NextResponse.json(
-      { error: "Gagal mengambil data profil terpadu suburb." },
+      { error: "Failed to retrieve suburb market profile." },
       { status: 500 },
     );
   }

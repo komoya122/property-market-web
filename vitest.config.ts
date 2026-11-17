@@ -9,9 +9,9 @@ export default defineConfig({
     passWithNoTests: true,
   },
   resolve: {
+    preserveSymlinks: true,
     alias: {
       "@": resolve(__dirname, "./src"),
     },
   },
 });
-
