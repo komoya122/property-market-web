@@ -1,5 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { MapSuburbFeature } from "@/lib/geo/topojsonLoader";
+import type { PropertyType } from "@/types/market";
 import { MapSuburbLayer as SharedSuburbLayer } from "./MapSuburbLayer";
 import { MapStateCode } from "./StateSuburbMapProps";
 
@@ -8,6 +9,7 @@ interface StateSuburbLayerProps {
   features: MapSuburbFeature[];
   colors: Map<string, string>;
   selectedId: string | null;
+  propertyType?: PropertyType;
 }
 
 export const StateSuburbLayer = memo(function StateSuburbLayer({
@@ -15,6 +17,7 @@ export const StateSuburbLayer = memo(function StateSuburbLayer({
   features,
   colors,
   selectedId,
+  propertyType = "houses",
 }: StateSuburbLayerProps) {
   const stateFeatures = useMemo(
     () => features.filter((feature) => feature.stateCode === stateCode),
@@ -27,6 +30,7 @@ export const StateSuburbLayer = memo(function StateSuburbLayer({
         features={stateFeatures}
         colors={colors}
         selectedId={selectedId}
+        propertyType={propertyType}
       />
     </g>
   );

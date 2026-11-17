@@ -301,7 +301,8 @@ export function PanelDrawerDetailSuburb({
         height: "100%",
         maxHeight: "100%",
         background: "var(--color-bg)",
-        borderLeft: "1px solid var(--color-border)",
+        border: "none",
+        borderLeft: "none",
         borderRadius: "0 10px 10px 0",
         padding: "10px 10px 14px",
         display: "flex",
@@ -323,7 +324,7 @@ export function PanelDrawerDetailSuburb({
           flexDirection: "column",
           gap: 2,
           paddingBottom: 12,
-          borderBottom: "1px solid var(--color-border)",
+          borderBottom: "none",
           width: "100%",
           flexShrink: 0,
         }}

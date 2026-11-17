@@ -1,5 +1,5 @@
 import React from "react";
-import type { SuburbLeaderboardItem } from "@/types/market";
+import type { PropertyType, SuburbLeaderboardItem } from "@/types/market";
 
 interface HoverTooltipCardProps {
   suburb: string;
@@ -8,6 +8,7 @@ interface HoverTooltipCardProps {
   x: number;
   y: number;
   maxX: number;
+  propertyType?: PropertyType;
 }
 
 function formatCurrency(value: number | null): string {
@@ -31,7 +32,10 @@ export function HoverTooltipCard({
   x,
   y,
   maxX,
+  propertyType = "houses",
 }: HoverTooltipCardProps) {
+  const isUnits = propertyType === "units";
+  const badgeColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const isNegative = item.yoyChange != null && item.yoyChange < 0;
   const changeColor =
     item.yoyChange == null
@@ -102,7 +106,7 @@ export function HoverTooltipCard({
             justifyContent: "center",
             padding: "2px 6px",
             borderRadius: 4,
-            border: "1px solid var(--color-primary-900)",
+            border: `1px solid ${badgeColor}`,
             background: "var(--color-bg)",
             flexShrink: 0,
           }}
@@ -112,7 +116,7 @@ export function HoverTooltipCard({
             style={{
               fontSize: 10,
               fontWeight: "var(--font-weight-bold, 700)",
-              color: "var(--color-primary-900)",
+              color: badgeColor,
               lineHeight: "normal",
               whiteSpace: "nowrap",
             }}

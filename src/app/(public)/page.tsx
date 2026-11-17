@@ -294,6 +294,7 @@ export default function HomePage() {
     setSelectedSuburb(null);
     setIsDrawerOpen(false);
     if (state === "All Australia") {
+      // Reset ke national view
       setActiveMapState(null);
       setSelectedState("All Australia");
       setQualityFilters((prev) => ({
@@ -304,14 +305,10 @@ export default function HomePage() {
       }));
     } else {
       const st = state as Exclude<AustraliaState, "All Australia">;
+      // Hanya tampilkan card tooltip state di national view,
+      // JANGAN navigasi ke suburb view (setSelectedState tetap "All Australia")
       setActiveMapState(st);
-      setSelectedState(st);
-      setQualityFilters((prev) => ({
-        ...prev,
-        state: st,
-        suburbs: st === prev.state ? prev.suburbs : [],
-        suburb: st === prev.state ? prev.suburb : "",
-      }));
+      // selectedState tetap "All Australia" agar map stay di national view
     }
   };
 

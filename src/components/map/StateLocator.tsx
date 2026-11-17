@@ -1,14 +1,24 @@
 import React from "react";
-import type { AustraliaState } from "@/types/market";
+import type { AustraliaState, PropertyType } from "@/types/market";
 import type { MapStateFeature } from "@/lib/geo/topojsonLoader";
 
 interface StateLocatorProps {
   states: MapStateFeature[];
   selectedState: Exclude<AustraliaState, "All Australia">;
   onResetToNational?: () => void;
+  propertyType?: PropertyType;
 }
 
-export function StateLocator({ states, selectedState, onResetToNational }: StateLocatorProps) {
+export function StateLocator({
+  states,
+  selectedState,
+  onResetToNational,
+  propertyType = "houses",
+}: StateLocatorProps) {
+  const isUnits = propertyType === "units";
+  const activeColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
+  const inactiveColor = isUnits ? "var(--color-secondary-100)" : "var(--color-primary-100)";
+
   return (
     <aside
       aria-label={`Locator: ${selectedState} region. Click to reset to All Australia.`}
@@ -64,11 +74,7 @@ export function StateLocator({ states, selectedState, onResetToNational }: State
           <path
             key={state.id}
             d={state.path}
-            fill={
-              state.id === selectedState
-                ? "var(--color-primary-900)"
-                : "var(--color-primary-100)"
-            }
+            fill={state.id === selectedState ? activeColor : inactiveColor}
             stroke="var(--color-bg)"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"

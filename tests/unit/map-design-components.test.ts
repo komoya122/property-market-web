@@ -16,6 +16,9 @@ import {
   PanelDrawerDetailSuburb,
   getDecileDescriptor,
 } from "@/components/map/PanelDrawerDetailSuburb";
+import { MapSuburbPolygon } from "@/components/map/MapSuburbPolygon";
+import { StateLocator } from "@/components/map/StateLocator";
+import { HoverTooltipCard } from "@/components/map/HoverTooltipCard";
 import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
 
 function makeSuburb(
@@ -685,6 +688,10 @@ describe("Figma map detail components", () => {
       }),
     );
 
+    // Drawer container has no border/stroke line
+    expect(markup).toContain('border:none');
+    expect(markup).not.toContain('border-left:1px solid');
+
     // Header pills
     expect(markup).toContain("Coogee");
     expect(markup).toContain("New South Wales");
@@ -1024,5 +1031,118 @@ describe("Figma map detail components", () => {
     );
     expect(pagerPage25).toContain("1,201-1,207 of 1,207");
     expect(pagerPage25).toContain("25 / 25");
+  });
+
+  it("applies secondary color palette to suburb-level map components when propertyType is units", () => {
+    const mockFeature = {
+      id: "20101",
+      name: "Bondi",
+      state: "New South Wales",
+      stateCode: "NSW",
+      path: "M 0 0 L 10 10 Z",
+      centroid: [100, 100] as [number, number],
+      bounds: [[90, 90], [110, 110]] as [[number, number], [number, number]],
+    };
+
+    // 1. MapSuburbPolygon stroke in units vs houses mode
+    const unitsPolygon = renderToStaticMarkup(
+      React.createElement(MapSuburbPolygon, {
+        feature: mockFeature,
+        fill: "var(--color-secondary-500)",
+        selected: false,
+        propertyType: "units",
+      }),
+    );
+    expect(unitsPolygon).toContain('stroke="var(--color-secondary-900)"');
+
+    const housesPolygon = renderToStaticMarkup(
+      React.createElement(MapSuburbPolygon, {
+        feature: mockFeature,
+        fill: "var(--color-primary-500)",
+        selected: false,
+        propertyType: "houses",
+      }),
+    );
+    expect(housesPolygon).toContain('stroke="var(--color-primary-900)"');
+
+    // 2. StateLocator colors in units vs houses mode
+    const mockStates = [
+      {
+        id: "NSW" as const,
+        name: "New South Wales",
+        path: "M0 0 Z",
+        bounds: [[0, 0], [10, 10]] as [[number, number], [number, number]],
+        centroid: [5, 5] as [number, number],
+      },
+      {
+        id: "VIC" as const,
+        name: "Victoria",
+        path: "M10 10 Z",
+        bounds: [[10, 10], [20, 20]] as [[number, number], [number, number]],
+        centroid: [15, 15] as [number, number],
+      },
+    ];
+
+    const unitsLocator = renderToStaticMarkup(
+      React.createElement(StateLocator, {
+        states: mockStates,
+        selectedState: "NSW",
+        propertyType: "units",
+      }),
+    );
+    expect(unitsLocator).toContain('fill="var(--color-secondary-900)"');
+    expect(unitsLocator).toContain('fill="var(--color-secondary-100)"');
+
+    const housesLocator = renderToStaticMarkup(
+      React.createElement(StateLocator, {
+        states: mockStates,
+        selectedState: "NSW",
+        propertyType: "houses",
+      }),
+    );
+    expect(housesLocator).toContain('fill="var(--color-primary-900)"');
+    expect(housesLocator).toContain('fill="var(--color-primary-100)"');
+
+    // 3. HoverTooltipCard badge colors in units vs houses mode
+    const mockItem = makeSuburb("Bondi", 1500000);
+    const unitsTooltip = renderToStaticMarkup(
+      React.createElement(HoverTooltipCard, {
+        suburb: "Bondi",
+        state: "NSW",
+        item: mockItem,
+        x: 200,
+        y: 200,
+        maxX: 880,
+        propertyType: "units",
+      }),
+    );
+    expect(unitsTooltip).toContain("var(--color-secondary-900)");
+
+    const housesTooltip = renderToStaticMarkup(
+      React.createElement(HoverTooltipCard, {
+        suburb: "Bondi",
+        state: "NSW",
+        item: mockItem,
+        x: 200,
+        y: 200,
+        maxX: 880,
+        propertyType: "houses",
+      }),
+    );
+    expect(housesTooltip).toContain("var(--color-primary-900)");
+
+    // 4. MapSuburbInspectionCard badge colors in units mode
+    const unitsInspectionCard = renderToStaticMarkup(
+      React.createElement(MapSuburbInspectionCard, {
+        item: mockItem,
+        postcode: "2026",
+        propertyType: "units",
+        left: 100,
+        top: 100,
+        suburbLevel: true,
+        onOpenDetails: () => {},
+      }),
+    );
+    expect(unitsInspectionCard).toContain("var(--color-secondary-900)");
   });
 });

@@ -1,22 +1,30 @@
 import React, { memo } from "react";
 import type { MapSuburbFeature } from "@/lib/geo/topojsonLoader";
+import type { PropertyType } from "@/types/market";
 
 interface MapSuburbPolygonProps {
   feature: MapSuburbFeature;
   fill: string;
   selected: boolean;
+  propertyType?: PropertyType;
 }
 
 export const MapSuburbPolygon = memo(function MapSuburbPolygon({
   feature,
   fill,
   selected,
+  propertyType = "houses",
 }: MapSuburbPolygonProps) {
+  const strokeColor =
+    propertyType === "units"
+      ? "var(--color-secondary-900)"
+      : "var(--color-primary-900)";
+
   return (
     <path
       d={feature.path}
       fill={fill}
-      stroke="var(--color-primary-900)"
+      stroke={strokeColor}
       strokeWidth={selected ? 2 : 0.6}
       strokeLinejoin="round"
       vectorEffect="non-scaling-stroke"

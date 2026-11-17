@@ -394,16 +394,20 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   // Pewarnaan polygon suburb:
   // Jika di Suburb View dan ada suburb yang dipilih:
-  // - Suburb yang dipilih: var(--color-primary-800) (#F57439)
-  // - Suburb lainnya di state tersebut: var(--color-primary-400) (#FAB291)
+  // - Suburb yang dipilih: var(--color-secondary-800) (units) / var(--color-primary-800) (houses)
+  // - Suburb lainnya di state tersebut: var(--color-secondary-400) (units) / var(--color-primary-400) (houses)
   // Jika tidak ada suburb yang dipilih:
-  // - Choropleth sesuai harga median
+  // - Choropleth sesuai harga median (secondary ramp untuk units, primary ramp untuk houses)
   const colorBySuburb = useMemo(() => {
     const colors = new Map<string, string>();
     const isSuburbActive = isStateSelected && featuredSuburb !== null;
     const selectedKey = featuredSuburb
       ? getSuburbKey(featuredSuburb.suburb, featuredSuburb.state)
       : null;
+
+    const isUnits = propertyType === "units";
+    const selectedColor = isUnits ? "var(--color-secondary-800)" : "var(--color-primary-800)";
+    const otherColor = isUnits ? "var(--color-secondary-400)" : "var(--color-primary-400)";
 
     for (const feature of mapData?.suburbs ?? []) {
       if (isSuburbActive) {
@@ -412,9 +416,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           getSuburbKey(feature.name, feature.stateCode) === selectedKey;
         colors.set(
           feature.id,
-          isThisSelected
-            ? "var(--color-primary-800)"
-            : "var(--color-primary-400)",
+          isThisSelected ? selectedColor : otherColor,
         );
       } else {
         const item =
@@ -651,9 +653,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   const zoomTo = useCallback(
     (center: [number, number], scale = 3.2) => {
-      const nextScale = Math.min(256, Math.max(1, scale));
+      const nextScale = Math.min(1024, Math.max(1, scale));
       animateView({
-        scale,
+        scale: nextScale,
         x: VIEW_CENTER.x - center[0] * nextScale,
         y: VIEW_CENTER.y - center[1] * nextScale,
       });
@@ -667,7 +669,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       const width = Math.max(1, maxX - minX);
       const height = Math.max(1, maxY - minY);
       const scale = Math.min(
-        256,
+        1024,
         Math.min(
           (MAP_VIEWBOX.width - 80) / width,
           (MAP_VIEWBOX.height - 80) / height,
@@ -676,6 +678,31 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       zoomTo([(minX + maxX) / 2, (minY + maxY) / 2], scale);
     },
     [zoomTo],
+  );
+
+  const zoomToSuburb = useCallback(
+    (feature: MapSuburbFeature) => {
+      const [[minX, minY], [maxX, maxY]] = feature.bounds;
+      const width = Math.max(0.01, maxX - minX);
+      const height = Math.max(0.01, maxY - minY);
+      const maxDim = Math.max(width, height);
+
+      // Render suburb comfortably visible on screen (target ~180px with drawer, ~230px without)
+      const targetPixelSize = isDrawerOpen ? 180 : 230;
+      const calculatedScale = targetPixelSize / maxDim;
+
+      // Generously zoom into small urban suburbs (up to scale 650) while keeping large outback suburbs in view
+      const targetScale = Math.min(650, Math.max(3.5, calculatedScale));
+      const targetCenterX = isDrawerOpen ? 260 : VIEW_CENTER.x;
+      const targetCenterY = VIEW_CENTER.y;
+
+      animateView({
+        scale: targetScale,
+        x: targetCenterX - feature.centroid[0] * targetScale,
+        y: targetCenterY - feature.centroid[1] * targetScale,
+      });
+    },
+    [animateView, isDrawerOpen],
   );
 
   const resetView = useCallback(() => {
@@ -688,9 +715,66 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       resetView();
       return;
     }
+    if (selectedSuburb) return;
+
+    // State-specific zoom enhancement for small states & territories (ACT, TAS, VIC, NSW mainland)
+    const STATE_ZOOM_CONFIG: Partial<
+      Record<
+        MapStateCode,
+        {
+          scale: number;
+          center: [number, number];
+        }
+      >
+    > = {
+      ACT: {
+        center: [652.2, 495.8],
+        scale: 58,
+      },
+      TAS: {
+        center: [604.0, 626.3],
+        scale: 8.2,
+      },
+      VIC: {
+        center: [593.8, 518.4],
+        scale: 6.2,
+      },
+      NSW: {
+        center: [598.0, 447.5],
+        scale: 3.4,
+      },
+    };
+
+    const customZoom = STATE_ZOOM_CONFIG[selectedState as MapStateCode];
+    if (customZoom) {
+      zoomTo(customZoom.center, customZoom.scale);
+      return;
+    }
+
     const feature = mapData?.states.find((state) => state.id === selectedState);
     if (feature) zoomToBounds(feature.bounds);
-  }, [mapData, resetToken, resetView, selectedState, zoomToBounds]);
+  }, [mapData, resetToken, resetView, selectedState, selectedSuburb, zoomTo, zoomToBounds]);
+
+  const lastClickedFromMapRef = useRef<string | null>(null);
+  const lastAutoZoomedSuburbRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!featuredSuburb || !featuredFeature) {
+      lastAutoZoomedSuburbRef.current = null;
+      return;
+    }
+
+    if (lastClickedFromMapRef.current === featuredFeature.id) {
+      lastClickedFromMapRef.current = null;
+      lastAutoZoomedSuburbRef.current = featuredFeature.id;
+      return;
+    }
+
+    if (lastAutoZoomedSuburbRef.current !== featuredFeature.id) {
+      lastAutoZoomedSuburbRef.current = featuredFeature.id;
+      zoomToSuburb(featuredFeature);
+    }
+  }, [featuredFeature, featuredSuburb, zoomToSuburb]);
 
   useEffect(() => {
     if (!featuredSuburb || !/^\d{5}$/.test(featuredSuburb.id)) {
@@ -732,8 +816,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   }, [featuredSuburb]);
 
   const handleZoom = (factor: number) => {
+    lastAutoZoomedSuburbRef.current = null;
     const previous = view;
-    const scale = Math.min(256, Math.max(1, previous.scale * factor));
+    const scale = Math.min(1024, Math.max(1, previous.scale * factor));
     const ratio = scale / previous.scale;
     animateView({
       scale,
@@ -784,6 +869,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       if (screenDist > 6) {
         drag.moved = true;
         didDragRef.current = true;
+        lastAutoZoomedSuburbRef.current = null;
         setIsDragging(true);
         if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -872,6 +958,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       ? mapFeatureByCode.get(suburbPath.dataset.salId)
       : null;
     if (feature) {
+      lastClickedFromMapRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature));
       setHoveredFeature(null);
     } else {
@@ -1063,7 +1150,16 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                     features={mapData.states.filter(
                       (feature) => feature.id === selectedState,
                     )}
-                    colors={new Map([[selectedState, "var(--color-primary-50)"]])}
+                    colors={
+                      new Map([
+                        [
+                          selectedState,
+                          propertyType === "units"
+                            ? "var(--color-secondary-50)"
+                            : "var(--color-primary-50)",
+                        ],
+                      ])
+                    }
                     selectedState={selectedState}
                   />
                   <StateSuburbMap
@@ -1071,6 +1167,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                     features={suburbFeatures}
                     colors={colorBySuburb}
                     selectedId={featuredFeatureId}
+                    propertyType={propertyType}
                   />
                 </>
               )}
@@ -1216,6 +1313,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             states={mapData.states}
             selectedState={selectedState}
             onResetToNational={() => onStateSelect("All Australia")}
+            propertyType={propertyType}
           />
         )}
 
@@ -1230,6 +1328,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               x={hoveredFeature.x}
               y={hoveredFeature.y}
               maxX={canvasSize.width}
+              propertyType={propertyType}
             />
           )}
 

@@ -159,22 +159,6 @@ export function MapSuburbTierPanel({
         >
           {title}
         </span>
-        <span
-          style={{
-            flexShrink: 0,
-            padding: "3px 8px",
-            border: "1px solid var(--color-neutral-100, #D9E3F0)",
-            borderRadius: 999,
-            background: "var(--color-surface, #F0F5FA)",
-            color: "var(--color-primary-900, #3366A6)",
-            fontSize: 9,
-            fontWeight: 700,
-            lineHeight: "11px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {design.tag}
-        </span>
       </header>
 
       {[orderedSuburbs.slice(0, 3), orderedSuburbs.slice(3, 6)].map((row, rowIndex) => (

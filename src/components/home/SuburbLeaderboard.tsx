@@ -534,17 +534,17 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               </thead>
               <tbody>
                 {stateLeaderboardItems.map((item) => {
-                  const isTopRank = item.rank === 1;
+                  const isSelected = selectedState !== "All Australia" && selectedState === item.stateCode;
                   const hovered = hoveredId === item.id;
-                  const rowBackground = hovered
-                    ? "var(--color-table-row-hover)"
-                    : isTopRank
-                      ? propertyType === "units"
-                        ? "var(--color-secondary-50)"
-                        : "var(--color-table-row-selected)"
+                  const rowBackground = isSelected
+                    ? propertyType === "units"
+                      ? "var(--color-secondary-50)"
+                      : "var(--color-table-row-selected)"
+                    : hovered
+                      ? "var(--color-table-row-hover)"
                       : "transparent";
 
-                  const isHighlighted = isTopRank || hovered;
+                  const isHighlighted = isSelected || hovered;
 
                   const activeCellStyle: React.CSSProperties = {
                     background: rowBackground,
@@ -741,10 +741,9 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               {pageItems.map((item) => {
                 const selected = isSameSuburb(selectedSuburb, item);
                 const hovered = hoveredId === item.id;
-                const isFirstRow = !selectedSuburb && (rankById.get(item.id) ?? item.rank) === 1;
-                const activeRow = selected || hovered || isFirstRow;
+                const activeRow = selected || hovered;
 
-                const rowBackground = selected || isFirstRow
+                const rowBackground = selected
                   ? propertyType === "units"
                     ? "var(--color-secondary-50)"
                     : "var(--color-table-row-selected)"
