@@ -468,7 +468,7 @@ describe("Figma map detail components", () => {
     );
 
     expect(markup).toContain("Greater Sydney · Suburb Tiers");
-    expect(markup).toContain("Choropleth Tiers");
+    expect(markup).not.toContain("Choropleth Tiers");
     // Row 1 (Tiers 1-3: Blacktown $740k, Parramatta $1.12m, Chatswood $2.15m)
     expect(markup).toContain("Blacktown");
     expect(markup).toContain("$740k");
@@ -1144,5 +1144,22 @@ describe("Figma map detail components", () => {
       }),
     );
     expect(unitsInspectionCard).toContain("var(--color-secondary-900)");
+  });
+
+  it("does not render an invisible overlay circle over selected suburb to prevent blocking neighboring suburbs", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(AustraliaMap, {
+        propertyType: "houses",
+        selectedState: "NSW",
+        onStateSelect: () => {},
+        suburbs: sampleSuburbs,
+        selectedSuburb: sampleSuburbs[0] ?? null,
+        hoveredLeaderboardState: null,
+        onSuburbSelect: () => {},
+        resetToken: 0,
+        scaleType: "log",
+      }),
+    );
+    expect(markup).not.toContain("selected map marker");
   });
 });
