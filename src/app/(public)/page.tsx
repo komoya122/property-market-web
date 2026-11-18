@@ -318,6 +318,7 @@ export default function HomePage() {
       setIsDrawerOpen(false);
       return;
     }
+    setIsDrawerOpen(true);
     if (suburb.state && suburb.state !== selectedState) {
       setSelectedState(suburb.state);
       setActiveMapState(suburb.state);

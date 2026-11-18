@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
 import { getChoroplethColor } from "@/lib/geo/choropleth";
 import { AustralianStateStat, computeAustralianStateStats } from "@/lib/geo/stateStats";
@@ -75,23 +76,178 @@ const sortIconStyle: React.CSSProperties = {
   verticalAlign: "middle",
 };
 
-function IrsadTooltipHeader({
+const IRSAD_DECILE_LEGEND = [
+  {
+    label: "Decile 10",
+    description: "Top 10% (Most Advantaged)",
+    color: "var(--color-secondary-900)",
+    fontWeight: 700,
+  },
+  {
+    label: "Decile 7–9",
+    description: "High (Above Average)",
+    color: "var(--color-secondary-900)",
+    fontWeight: 600,
+  },
+  {
+    label: "Decile 4–6",
+    description: "Moderate (National Average)",
+    color: "var(--color-text-muted)",
+    fontWeight: 500,
+  },
+  {
+    label: "Decile 1–3",
+    description: "Low (Most Disadvantaged)",
+    color: "var(--color-danger-900)",
+    fontWeight: 600,
+  },
+] as const;
+
+export function IrsadTooltipHeader({
   onSort,
+  defaultOpen = false,
 }: {
   onSort: () => void;
+  defaultOpen?: boolean;
 }) {
-  const [tooltipOpen, setTooltipOpen] = useState(false);
+  const [tooltipOpen, setTooltipOpen] = useState(defaultOpen);
+  const [tooltipCoords, setTooltipCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    right: number;
+  } | null>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
+
+  const updateTooltipPosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === "undefined") return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+
+    const right = Math.max(8, window.innerWidth - rect.right);
+    if (window.innerHeight - rect.bottom < 180) {
+      setTooltipCoords({
+        bottom: window.innerHeight - rect.top + 6,
+        right,
+      });
+    } else {
+      setTooltipCoords({
+        top: rect.bottom + 6,
+        right,
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!tooltipOpen) return;
+    updateTooltipPosition();
+    window.addEventListener("scroll", updateTooltipPosition, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", updateTooltipPosition, {
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("scroll", updateTooltipPosition, {
+        capture: true,
+      });
+      window.removeEventListener("resize", updateTooltipPosition);
+    };
+  }, [tooltipOpen, updateTooltipPosition]);
+
+  const tooltipNode = tooltipOpen ? (
+    <div
+      role="tooltip"
+      style={{
+        position: tooltipCoords ? "fixed" : "absolute",
+        zIndex: "var(--z-tooltip, 700)",
+        top: tooltipCoords ? tooltipCoords.top : "calc(100% + 6px)",
+        bottom: tooltipCoords ? tooltipCoords.bottom : undefined,
+        right: tooltipCoords ? tooltipCoords.right : 0,
+        width: 300,
+        maxWidth: "calc(100vw - 24px)",
+        padding: "12px 14px",
+        borderRadius: 8,
+        border: "1px solid var(--color-border)",
+        background: "var(--color-bg)",
+        color: "var(--color-text)",
+        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.15)",
+        fontSize: 11,
+        lineHeight: "15px",
+        textAlign: "left",
+        pointerEvents: "none",
+        whiteSpace: "normal",
+      }}
+    >
+      <strong
+        style={{
+          display: "block",
+          fontSize: 12,
+          fontWeight: 700,
+          color: "var(--color-primary-900)",
+          marginBottom: 4,
+        }}
+      >
+        IRSAD (ABS SEIFA 2021)
+      </strong>
+      <p
+        style={{
+          margin: "0 0 8px 0",
+          color: "var(--color-text-muted)",
+          fontSize: 10,
+          lineHeight: "14px",
+        }}
+      >
+        <em>Index of Relative Socio-economic Advantage and Disadvantage</em>.
+        Measures socio-economic wellbeing based on income, education, and employment.
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {IRSAD_DECILE_LEGEND.map((row) => (
+          <div
+            key={row.label}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              gap: 12,
+            }}
+          >
+            <span
+              style={{
+                fontWeight: row.fontWeight,
+                color: row.color,
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+              }}
+            >
+              {row.label}
+            </span>
+            <span style={{ textAlign: "right" }}>{row.description}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div
+      ref={triggerRef}
       style={{
         position: "relative",
         display: "inline-flex",
         alignItems: "center",
         gap: 3,
       }}
-      onMouseEnter={() => setTooltipOpen(true)}
+      onMouseEnter={() => {
+        updateTooltipPosition();
+        setTooltipOpen(true);
+      }}
       onMouseLeave={() => setTooltipOpen(false)}
+      onFocus={() => {
+        updateTooltipPosition();
+        setTooltipOpen(true);
+      }}
+      onBlur={() => setTooltipOpen(false)}
     >
       <button
         type="button"
@@ -130,98 +286,10 @@ function IrsadTooltipHeader({
         </svg>
       </span>
 
-      {tooltipOpen && (
-        <div
-          role="tooltip"
-          style={{
-            position: "absolute",
-            zIndex: 200,
-            bottom: "calc(100% + 8px)",
-            right: 0,
-            width: 270,
-            padding: "12px 14px",
-            borderRadius: 8,
-            border: "1px solid var(--color-border)",
-            background: "var(--color-bg)",
-            color: "var(--color-text)",
-            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.15)",
-            fontSize: 11,
-            lineHeight: "15px",
-            textAlign: "left",
-            pointerEvents: "none",
-            whiteSpace: "normal",
-          }}
-        >
-          <strong
-            style={{
-              display: "block",
-              fontSize: 12,
-              fontWeight: 700,
-              color: "var(--color-primary-900)",
-              marginBottom: 4,
-            }}
-          >
-            IRSAD (ABS SEIFA 2021)
-          </strong>
-          <p
-            style={{
-              margin: "0 0 8px 0",
-              color: "var(--color-text-muted)",
-              fontSize: 10,
-              lineHeight: "14px",
-            }}
-          >
-            <em>Index of Relative Socio-economic Advantage and Disadvantage</em>.
-            Measures socio-economic wellbeing based on income, education, and employment.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span
-                style={{
-                  fontWeight: 700,
-                  color: "var(--color-secondary-900)",
-                }}
-              >
-                Decile 10
-              </span>
-              <span>Top 10% (Most Advantaged)</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span
-                style={{
-                  fontWeight: 600,
-                  color: "var(--color-secondary-900)",
-                }}
-              >
-                Decile 7–9
-              </span>
-              <span>High (Above Average)</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span
-                style={{
-                  fontWeight: 500,
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                Decile 4–6
-              </span>
-              <span>Moderate (National Average)</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span
-                style={{
-                  fontWeight: 600,
-                  color: "var(--color-danger-900)",
-                }}
-              >
-                Decile 1–3
-              </span>
-              <span>Low (Most Disadvantaged)</span>
-            </div>
-          </div>
-        </div>
-      )}
+      {tooltipNode &&
+        (typeof document !== "undefined" && document.body
+          ? createPortal(tooltipNode, document.body)
+          : tooltipNode)}
     </div>
   );
 }
@@ -527,7 +595,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       YoY<span style={sortIconStyle} aria-hidden="true" />
                     </button>
                   </th>
-                  <th scope="col" style={{ ...columnStyle, width: 114 }}>
+                  <th scope="col" style={{ ...columnStyle, width: 68 }}>
                     <IrsadTooltipHeader onSort={() => changeSort("seifaDecile")} />
                   </th>
                 </tr>
@@ -653,7 +721,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                         style={{
                           ...homeStyles.td,
                           ...activeCellStyle,
-                          width: 114,
+                          width: 68,
                           borderTopRightRadius: isHighlighted ? 8 : undefined,
                           borderBottomRightRadius: isHighlighted ? 8 : undefined,
                           color: "var(--color-text-muted)",
@@ -732,7 +800,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     YoY<span style={sortIconStyle} aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" style={{ ...columnStyle, width: 84 }}>
+                <th scope="col" style={{ ...columnStyle, width: 68 }}>
                   <IrsadTooltipHeader onSort={() => changeSort("seifaDecile")} />
                 </th>
               </tr>
@@ -897,7 +965,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       style={{
                         ...homeStyles.td,
                         ...activeCellStyle,
-                        width: 84,
+                        width: 68,
                         borderTopRightRadius: activeRow ? 8 : undefined,
                         borderBottomRightRadius: activeRow ? 8 : undefined,
                         color: "var(--color-text-muted)",

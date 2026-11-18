@@ -24,6 +24,7 @@ export const MapSuburbPolygon = memo(function MapSuburbPolygon({
     <path
       d={feature.path}
       fill={fill}
+      pointerEvents="fill"
       stroke={strokeColor}
       strokeWidth={selected ? 2 : 0.6}
       strokeLinejoin="round"

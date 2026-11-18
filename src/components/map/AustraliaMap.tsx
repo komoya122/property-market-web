@@ -102,14 +102,14 @@ const CAPITAL_NAME_BY_STATE: Record<MapStateCode, string> = {
 };
 
 const DEFAULT_STATE_CENTROIDS: Record<string, [number, number]> = {
-  NSW: [680, 480],
-  VIC: [580, 600],
-  QLD: [720, 360],
-  WA: [200, 480],
-  SA: [490, 530],
-  TAS: [610, 680],
-  ACT: [650, 520],
-  NT: [380, 180],
+  NSW: [625, 437],
+  VIC: [580, 532],
+  QLD: [585, 256],
+  WA: [206, 312],
+  SA: [438, 397],
+  TAS: [619, 643],
+  ACT: [659, 503],
+  NT: [395, 198],
 };
 
 const INITIAL_VIEW: ViewTransform = { scale: 1, x: 0, y: 0 };
@@ -499,8 +499,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     return stateStats.find((s) => s.code === activeNationalState) ?? null;
   }, [activeNationalState, stateStats]);
 
-  const nationalRank1Suburb = rankedNationalStateSuburbs[0] ?? null;
-
   const nationalActiveCapital = useMemo(() => {
     if (!activeNationalState) return "Sydney";
     return (
@@ -512,42 +510,19 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   const nationalInspectionCardPosition = useMemo(() => {
     const width = 297;
-    const left = Math.min(350, Math.max(16, canvasSize.width - width - 16));
-    const top = 210;
+    const left = Math.max(16, canvasSize.width - width - 16);
+    const top = 12;
     return { left, top };
   }, [canvasSize]);
 
-  const nationalRank1Feature = useMemo(() => {
-    if (!nationalRank1Suburb) return null;
-    return (
-      mapFeatureByCode.get(nationalRank1Suburb.id) ??
-      mapFeatureByName.get(
-        getSuburbKey(nationalRank1Suburb.suburb, nationalRank1Suburb.state),
-      ) ??
-      null
-    );
-  }, [mapFeatureByCode, mapFeatureByName, nationalRank1Suburb]);
-
-  // Beacon dot koordinat di National View
+  // Beacon dot koordinat di tengah wilayah state pada National View
   const nationalBeaconMapPoint = useMemo(() => {
     if (!activeNationalState || canvasSize.width <= 0 || canvasSize.height <= 0) {
       return null;
     }
-    const subCoords = nationalRank1Suburb?.coordinates;
-    const suburbViewBoxPoint: [number, number] | null =
-      subCoords &&
-      subCoords.x > 0 &&
-      subCoords.x <= MAP_VIEWBOX.width &&
-      subCoords.y > 0 &&
-      subCoords.y <= MAP_VIEWBOX.height
-        ? [subCoords.x, subCoords.y]
-        : null;
-
+    const stateFeature = mapData?.states.find((s) => s.id === activeNationalState);
     const centroid =
-      nationalRank1Feature?.centroid ??
-      suburbViewBoxPoint ??
-      mapData?.capitals.find((c) => c.stateCode === activeNationalState)?.coordinates ??
-      mapData?.states.find((s) => s.id === activeNationalState)?.centroid ??
+      stateFeature?.centroid ??
       DEFAULT_STATE_CENTROIDS[activeNationalState] ??
       null;
     if (!centroid) return null;
@@ -563,7 +538,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       x: offsetX + (centroid[0] * view.scale + view.x) * mapScale,
       y: offsetY + (centroid[1] * view.scale + view.y) * mapScale,
     };
-  }, [activeNationalState, canvasSize, mapData, nationalRank1Feature, nationalRank1Suburb, view]);
+  }, [activeNationalState, canvasSize, mapData, view]);
 
   const nationalLeaderLineStart = useMemo(() => {
     const cardWidth = 297;
@@ -960,6 +935,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     if (feature) {
       lastClickedFromMapRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature));
+      setIsDrawerOpen(true);
       setHoveredFeature(null);
     } else {
       if (
@@ -1170,21 +1146,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                     propertyType={propertyType}
                   />
                 </>
-              )}
-              {featuredSuburb && featuredFeature && (
-                <g
-                  transform={`translate(${featuredFeature.centroid[0]} ${featuredFeature.centroid[1]})`}
-                  aria-label={`${featuredSuburb.suburb} selected map marker`}
-                >
-                  <circle
-                    r={12}
-                    fill="transparent"
-                    pointerEvents="all"
-                    data-sal-id={featuredFeature.id}
-                    data-name={featuredFeature.name}
-                    aria-label={`${featuredSuburb.suburb}, ${featuredSuburb.state}`}
-                  />
-                </g>
               )}
             </g>
           </svg>

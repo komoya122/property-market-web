@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PropertyType, SuburbLeaderboardItem } from "@/types/market";
 
 export interface QuickInspectData {
@@ -93,6 +94,227 @@ export function getDecileDescriptor(
   return { label, color, trackColor };
 }
 
+export const SEIFA_DECILE_SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((decile) => ({
+  decile,
+  label: `Decile ${decile}`,
+  description: DECILE_DESCRIPTORS[decile] ?? "",
+}));
+
+interface SeifaDecileTooltipProps {
+  isUnits?: boolean;
+  defaultOpen?: boolean;
+}
+
+export function SeifaDecileTooltip({
+  isUnits,
+  defaultOpen = false,
+}: SeifaDecileTooltipProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    right: number;
+  } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const tooltipId = useId();
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === "undefined") return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+
+    const estimatedHeight = 250;
+    const right = Math.max(8, window.innerWidth - rect.right);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    if (spaceBelow >= estimatedHeight) {
+      setCoords({ top: rect.bottom + 6, right });
+    } else if (spaceAbove >= estimatedHeight) {
+      setCoords({ bottom: window.innerHeight - rect.top + 6, right });
+    } else {
+      setCoords({
+        top: Math.max(12, window.innerHeight - estimatedHeight - 12),
+        right,
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    window.addEventListener("scroll", updatePosition, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", updatePosition, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, { capture: true });
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, updatePosition]);
+
+  const tooltipNode = open ? (
+    <div
+      id={tooltipId}
+      role="tooltip"
+      data-testid="seifa-decile-tooltip"
+      style={{
+        position: coords ? "fixed" : "absolute",
+        zIndex: "var(--z-tooltip, 700)",
+        top: coords ? coords.top : "calc(100% + 6px)",
+        bottom: coords ? coords.bottom : undefined,
+        right: coords ? coords.right : 0,
+        width: 262,
+        maxWidth: "calc(100vw - 24px)",
+        padding: "10px 12px",
+        borderRadius: 10,
+        border: "1px solid var(--color-border)",
+        background: "var(--color-bg)",
+        color: "var(--color-text)",
+        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.14)",
+        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontSize: 11,
+        lineHeight: "15px",
+        textAlign: "left",
+        pointerEvents: "none",
+        boxSizing: "border-box",
+      }}
+    >
+      <strong
+        style={{
+          display: "block",
+          fontSize: 11,
+          fontWeight: 700,
+          color: isUnits
+            ? "var(--color-secondary-900)"
+            : "var(--color-primary-900)",
+          marginBottom: 6,
+          letterSpacing: "0.2px",
+        }}
+      >
+        SEIFA Decile Scale (1–10)
+      </strong>
+      <ul
+        style={{
+          listStyle: "none",
+          margin: 0,
+          padding: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: 3.5,
+        }}
+      >
+        {SEIFA_DECILE_SCALE.map((item) => {
+          const { color } = getDecileDescriptor(item.decile, isUnits);
+          return (
+            <li
+              key={item.decile}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 10.5,
+                lineHeight: "14px",
+                color: "var(--color-text)",
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: color,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ whiteSpace: "nowrap" }}>
+                <strong style={{ fontWeight: 700, color }}>{item.label}:</strong>{" "}
+                <span>{item.description}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ) : null;
+
+  return (
+    <span
+      style={{
+        position: "relative",
+        display: "inline-flex",
+        alignItems: "center",
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="SEIFA decile scale explanation"
+        aria-describedby={open ? tooltipId : undefined}
+        onMouseEnter={() => {
+          updatePosition();
+          setOpen(true);
+        }}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => {
+          updatePosition();
+          setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onClick={() => {
+          updatePosition();
+          setOpen((prev) => !prev);
+        }}
+        style={{
+          width: 18,
+          height: 18,
+          padding: 0,
+          border: "none",
+          borderRadius: "50%",
+          background: "transparent",
+          color: "var(--color-neutral-600, #646464)",
+          cursor: "help",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+      </button>
+      {tooltipNode &&
+        (typeof document !== "undefined"
+          ? createPortal(tooltipNode, document.body)
+          : tooltipNode)}
+    </span>
+  );
+}
+
 interface SeifaDonutProps {
   label: string;
   score: number;
@@ -113,6 +335,7 @@ function SeifaDonut({
   dataNodeId,
 }: SeifaDonutProps) {
   const size = 65;
+  const displaySize = 62;
   const radius = 28.667;
   const strokeWidth = 7.67;
   const circumference = 2 * Math.PI * radius; // ≈ 180.12
@@ -129,7 +352,7 @@ function SeifaDonut({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: 8,
+        gap: 6,
         width: "100%",
       }}
     >
@@ -138,8 +361,8 @@ function SeifaDonut({
         data-name="Donut Chart"
         style={{
           position: "relative",
-          width: size,
-          height: size,
+          width: displaySize,
+          height: displaySize,
           display: "grid",
           placeItems: "center",
           flexShrink: 0,
@@ -150,7 +373,7 @@ function SeifaDonut({
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
-          style={{ transform: "rotate(-90deg)" }}
+          style={{ width: displaySize, height: displaySize, transform: "rotate(-90deg)" }}
           aria-hidden="true"
         >
           {/* Background track circle (Default) using 100 color token */}
@@ -185,7 +408,7 @@ function SeifaDonut({
             fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
             fontSize: 14,
             fontWeight: 600,
-            lineHeight: "20px",
+            lineHeight: "18px",
             color: "var(--color-text)",
           }}
           data-node-id={`${dataNodeId};328:13367`}
@@ -218,7 +441,7 @@ function SeifaDonut({
             fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
             fontSize: 10,
             fontWeight: 400,
-            lineHeight: "16px",
+            lineHeight: "15px",
             color: color,
             whiteSpace: "nowrap",
           }}
@@ -304,10 +527,10 @@ export function PanelDrawerDetailSuburb({
         border: "none",
         borderLeft: "none",
         borderRadius: "0 10px 10px 0",
-        padding: "10px 10px 14px",
+        padding: "10px 12px 10px",
         display: "flex",
         flexDirection: "column",
-        gap: 12,
+        gap: 11,
         overflowY: "auto",
         zIndex: 10,
         boxSizing: "border-box",
@@ -322,8 +545,8 @@ export function PanelDrawerDetailSuburb({
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: 2,
-          paddingBottom: 12,
+          gap: 4,
+          paddingBottom: 6,
           borderBottom: "none",
           width: "100%",
           flexShrink: 0,
@@ -333,7 +556,7 @@ export function PanelDrawerDetailSuburb({
           data-node-id="328:13177"
           style={{
             display: "flex",
-            alignItems: "flex-start",
+            alignItems: "center",
             justifyContent: "space-between",
             width: "100%",
           }}
@@ -386,8 +609,8 @@ export function PanelDrawerDetailSuburb({
               }}
             >
               <svg
-                width="18"
-                height="18"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="var(--color-text)"
@@ -420,7 +643,7 @@ export function PanelDrawerDetailSuburb({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "4px 10px",
+              padding: "3px 10px",
               borderRadius: 10,
               flexShrink: 0,
             }}
@@ -447,7 +670,7 @@ export function PanelDrawerDetailSuburb({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "4px 10px",
+              padding: "3px 10px",
               borderRadius: 10,
               flexShrink: 0,
             }}
@@ -474,7 +697,7 @@ export function PanelDrawerDetailSuburb({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "4px 10px",
+              padding: "3px 10px",
               borderRadius: 10,
               flexShrink: 0,
             }}
@@ -514,8 +737,8 @@ export function PanelDrawerDetailSuburb({
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: 10,
-          paddingBottom: 12,
+          gap: 8,
+          paddingBottom: 10,
           borderBottom: "1px solid var(--color-border)",
           width: "100%",
           flexShrink: 0,
@@ -526,7 +749,7 @@ export function PanelDrawerDetailSuburb({
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 6,
+            gap: 4,
             width: "100%",
           }}
         >
@@ -567,7 +790,7 @@ export function PanelDrawerDetailSuburb({
                   fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                   fontSize: 12,
                   fontWeight: 400,
-                  lineHeight: "18px",
+                  lineHeight: "16px",
                   color: "var(--color-text)",
                 }}
               >
@@ -579,7 +802,7 @@ export function PanelDrawerDetailSuburb({
                   fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                   fontSize: 20,
                   fontWeight: 700,
-                  lineHeight: "1.3",
+                  lineHeight: "1.2",
                   color: "var(--color-text)",
                   whiteSpace: "nowrap",
                 }}
@@ -597,8 +820,8 @@ export function PanelDrawerDetailSuburb({
                 display: "flex",
                 alignItems: "center",
                 gap: 2,
-                padding: "2px 10px",
-                borderRadius: 8,
+                padding: "3px 10px",
+                borderRadius: 10,
                 flexShrink: 0,
               }}
             >
@@ -609,8 +832,8 @@ export function PanelDrawerDetailSuburb({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 18,
-                  height: 18,
+                  width: 15,
+                  height: 15,
                   color: isNegativeYoY
                     ? "var(--color-danger-900, #B91C1C)"
                     : "var(--color-secondary-900, #01684B)",
@@ -619,8 +842,8 @@ export function PanelDrawerDetailSuburb({
               >
                 {isNegativeYoY ? (
                   <svg
-                    width="18"
-                    height="18"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -633,8 +856,8 @@ export function PanelDrawerDetailSuburb({
                   </svg>
                 ) : (
                   <svg
-                    width="18"
-                    height="18"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -654,7 +877,7 @@ export function PanelDrawerDetailSuburb({
                   fontSize: 12,
                   fontWeight: 600,
                   lineHeight: "16px",
-                  letterSpacing: "0.6px",
+                  letterSpacing: "0.5px",
                   color: isNegativeYoY
                     ? "var(--color-danger-900, #B91C1C)"
                     : "var(--color-secondary-900, #01684B)",
@@ -672,8 +895,8 @@ export function PanelDrawerDetailSuburb({
           data-node-id="328:13190"
           style={{
             background: isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)",
-            padding: 12,
-            borderRadius: 8,
+            padding: "9px 12px",
+            borderRadius: 10,
             overflow: "hidden",
             width: "100%",
             boxSizing: "border-box",
@@ -693,7 +916,7 @@ export function PanelDrawerDetailSuburb({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 7,
+                gap: 8,
               }}
             >
               <span
@@ -703,15 +926,15 @@ export function PanelDrawerDetailSuburb({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
                 }}
                 aria-hidden="true"
               >
                 <svg
-                  width="20"
-                  height="20"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -772,11 +995,11 @@ export function PanelDrawerDetailSuburb({
             background: "var(--color-bg)",
             border: "1px solid var(--color-border)",
             borderRadius: 10,
-            padding: "4px 10px",
-            height: 66,
+            padding: "5px 7px",
+            height: 64,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
+            justifyContent: "center",
             boxSizing: "border-box",
             overflow: "hidden",
           }}
@@ -786,9 +1009,10 @@ export function PanelDrawerDetailSuburb({
               data-node-id="328:13201"
               style={{
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                fontSize: 10,
+                fontSize: 9.5,
                 fontWeight: 500,
-                lineHeight: "16px",
+                lineHeight: "15px",
+                letterSpacing: "-0.02em",
                 color: "var(--color-neutral-700, #4D4D4D)",
                 whiteSpace: "nowrap",
               }}
@@ -801,7 +1025,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
-                lineHeight: "24px",
+                lineHeight: "20px",
                 color: "var(--color-text)",
               }}
             >
@@ -813,7 +1037,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 500,
-                lineHeight: "16px",
+                lineHeight: "15px",
                 color: "var(--color-success-900, #15803D)",
                 whiteSpace: "nowrap",
               }}
@@ -830,11 +1054,11 @@ export function PanelDrawerDetailSuburb({
             background: "var(--color-bg)",
             border: "1px solid var(--color-border)",
             borderRadius: 10,
-            padding: "4px 10px",
-            height: 66,
+            padding: "5px 7px",
+            height: 64,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
+            justifyContent: "center",
             boxSizing: "border-box",
             overflow: "hidden",
           }}
@@ -844,9 +1068,10 @@ export function PanelDrawerDetailSuburb({
               data-node-id="328:13246"
               style={{
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                fontSize: 10,
+                fontSize: 9.5,
                 fontWeight: 500,
-                lineHeight: "16px",
+                lineHeight: "15px",
+                letterSpacing: "-0.02em",
                 color: "var(--color-neutral-700, #4D4D4D)",
                 whiteSpace: "nowrap",
               }}
@@ -859,7 +1084,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
-                lineHeight: "24px",
+                lineHeight: "20px",
                 color: "var(--color-text)",
               }}
             >
@@ -871,7 +1096,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
-                lineHeight: "16px",
+                lineHeight: "15px",
                 color: "var(--color-text)",
                 whiteSpace: "nowrap",
               }}
@@ -888,11 +1113,11 @@ export function PanelDrawerDetailSuburb({
             background: "var(--color-bg)",
             border: "1px solid var(--color-border)",
             borderRadius: 10,
-            padding: "4px 10px",
-            height: 66,
+            padding: "5px 7px",
+            height: 64,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "space-between",
+            justifyContent: "center",
             boxSizing: "border-box",
             overflow: "hidden",
           }}
@@ -902,9 +1127,10 @@ export function PanelDrawerDetailSuburb({
               data-node-id="328:13252"
               style={{
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                fontSize: 10,
+                fontSize: 9.5,
                 fontWeight: 500,
-                lineHeight: "16px",
+                lineHeight: "15px",
+                letterSpacing: "-0.02em",
                 color: "var(--color-neutral-700, #4D4D4D)",
                 whiteSpace: "nowrap",
               }}
@@ -917,7 +1143,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
-                lineHeight: "24px",
+                lineHeight: "20px",
                 color: isNegativeYoY
                   ? "var(--color-danger-900, #B91C1C)"
                   : "var(--color-secondary-900, #01684B)",
@@ -931,7 +1157,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
-                lineHeight: "16px",
+                lineHeight: "15px",
                 color: "var(--color-text)",
                 whiteSpace: "nowrap",
               }}
@@ -948,7 +1174,7 @@ export function PanelDrawerDetailSuburb({
         style={{
           border: "1px solid var(--color-border)",
           borderRadius: 10,
-          padding: 13,
+          padding: "10px 12px 10px",
           background: "var(--color-bg)",
           width: "100%",
           boxSizing: "border-box",
@@ -963,9 +1189,10 @@ export function PanelDrawerDetailSuburb({
               alignItems: "center",
               justifyContent: "space-between",
               width: "100%",
+              gap: 6,
             }}
           >
-            <div data-node-id="328:13264" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <div data-node-id="328:13264" style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
               <span
                 data-node-id="328:13258"
                 data-name="Icon / chart-no-axes-combined"
@@ -973,16 +1200,16 @@ export function PanelDrawerDetailSuburb({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
                   flexShrink: 0,
                 }}
                 aria-hidden="true"
               >
                 <svg
-                  width="20"
-                  height="20"
+                  width="18"
+                  height="18"
                   viewBox="0 0 20 20"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
@@ -1017,41 +1244,45 @@ export function PanelDrawerDetailSuburb({
                 data-node-id="328:13263"
                 style={{
                   fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: 600,
                   lineHeight: "16px",
-                  letterSpacing: "0.6px",
+                  letterSpacing: "0.4px",
                   color: "var(--color-neutral-600, #646464)",
                   textTransform: "uppercase",
+                  whiteSpace: "nowrap",
                 }}
               >
                 Socio economic profile
               </span>
             </div>
-            <div
-              data-node-id="328:13266"
-              style={{
-                background: isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)",
-                padding: "4px 10px",
-                borderRadius: 8,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <span
-                data-node-id="328:13265"
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+              <div
+                data-node-id="328:13266"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                  fontSize: 10,
-                  fontWeight: 600,
-                  lineHeight: "16px",
-                  color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
-                  whiteSpace: "nowrap",
+                  background: isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)",
+                  padding: "3px 8px",
+                  borderRadius: 8,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                SEIFA 2021
-              </span>
+                <span
+                  data-node-id="328:13265"
+                  style={{
+                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                    fontSize: 10,
+                    fontWeight: 600,
+                    lineHeight: "15px",
+                    color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  SEIFA 2021
+                </span>
+              </div>
+              <SeifaDecileTooltip isUnits={isUnits} />
             </div>
           </div>
 
@@ -1099,7 +1330,7 @@ export function PanelDrawerDetailSuburb({
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: 12,
+          gap: 10,
           width: "100%",
           flexShrink: 0,
         }}
@@ -1110,7 +1341,7 @@ export function PanelDrawerDetailSuburb({
           style={{
             background: isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)",
             borderRadius: 10,
-            padding: "8px 9px",
+            padding: "9px 10px",
             display: "flex",
             flexDirection: "column",
             gap: 6,
@@ -1130,8 +1361,8 @@ export function PanelDrawerDetailSuburb({
             <div
               data-node-id="328:13413"
               style={{
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 borderRadius: 8,
                 background: "var(--color-bg)",
                 display: "flex",
@@ -1147,15 +1378,15 @@ export function PanelDrawerDetailSuburb({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 16,
-                  height: 16,
+                  width: 15,
+                  height: 15,
                   color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
                 }}
                 aria-hidden="true"
               >
                 <svg
-                  width="16"
-                  height="16"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1174,7 +1405,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 12,
                 fontWeight: 400,
-                lineHeight: "18px",
+                lineHeight: "16px",
                 color: "var(--color-neutral-800, #373737)",
               }}
             >
@@ -1188,7 +1419,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
-                lineHeight: "16px",
+                lineHeight: "14px",
                 color: "var(--color-text)",
               }}
             >
@@ -1198,9 +1429,9 @@ export function PanelDrawerDetailSuburb({
               data-node-id="328:13417"
               style={{
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: 700,
-                lineHeight: "28px",
+                lineHeight: "24px",
                 color: "var(--color-text)",
               }}
             >
@@ -1215,7 +1446,7 @@ export function PanelDrawerDetailSuburb({
           style={{
             background: isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)",
             borderRadius: 10,
-            padding: "8px 9px",
+            padding: "9px 10px",
             display: "flex",
             flexDirection: "column",
             gap: 6,
@@ -1235,8 +1466,8 @@ export function PanelDrawerDetailSuburb({
             <div
               data-node-id="328:13422"
               style={{
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 borderRadius: 8,
                 background: "var(--color-bg)",
                 display: "flex",
@@ -1252,15 +1483,15 @@ export function PanelDrawerDetailSuburb({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  width: 16,
-                  height: 16,
+                  width: 15,
+                  height: 15,
                   color: isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)",
                 }}
                 aria-hidden="true"
               >
                 <svg
-                  width="16"
-                  height="16"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1279,7 +1510,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 12,
                 fontWeight: 400,
-                lineHeight: "18px",
+                lineHeight: "16px",
                 color: "var(--color-neutral-800, #373737)",
               }}
             >
@@ -1293,7 +1524,7 @@ export function PanelDrawerDetailSuburb({
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
-                lineHeight: "16px",
+                lineHeight: "14px",
                 color: "var(--color-text)",
               }}
             >
@@ -1303,9 +1534,9 @@ export function PanelDrawerDetailSuburb({
               data-node-id="328:13427"
               style={{
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: 700,
-                lineHeight: "28px",
+                lineHeight: "24px",
                 color: "var(--color-text)",
               }}
             >
@@ -1320,8 +1551,8 @@ export function PanelDrawerDetailSuburb({
         data-node-id="328:13440"
         style={{
           border: "1px solid var(--color-border)",
-          borderRadius: 15,
-          padding: "7px 12px",
+          borderRadius: 12,
+          padding: "7px 10px",
           background: "var(--color-bg)",
           width: "100%",
           boxSizing: "border-box",
@@ -1333,7 +1564,7 @@ export function PanelDrawerDetailSuburb({
           data-node-id="328:13439"
           style={{
             display: "flex",
-            gap: 4,
+            gap: 5,
             alignItems: "flex-start",
             width: "100%",
           }}
@@ -1345,8 +1576,8 @@ export function PanelDrawerDetailSuburb({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              width: 18,
-              height: 18,
+              width: 16,
+              height: 16,
               color: "var(--color-neutral-600, #646464)",
               flexShrink: 0,
               marginTop: 1,
@@ -1354,8 +1585,8 @@ export function PanelDrawerDetailSuburb({
             aria-hidden="true"
           >
             <svg
-              width="18"
-              height="18"
+              width="16"
+              height="16"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -1374,9 +1605,9 @@ export function PanelDrawerDetailSuburb({
               margin: 0,
               flex: 1,
               fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: 400,
-              lineHeight: "16px",
+              lineHeight: "14px",
               color: "var(--color-neutral-600, #646464)",
               textAlign: "justify",
             }}

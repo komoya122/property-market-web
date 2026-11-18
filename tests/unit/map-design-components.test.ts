@@ -2,7 +2,10 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
-import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
+import {
+  IrsadTooltipHeader,
+  SuburbLeaderboard,
+} from "@/components/home/SuburbLeaderboard";
 import { TablePagerBar } from "@/components/home/TablePagerBar";
 import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
 import { SearchableDropdown } from "@/components/home/SearchableDropdown";
@@ -14,6 +17,7 @@ import { MapSuburbTierPanel } from "@/components/map/MapSuburbTierPanel";
 import { NationalMapLayer } from "@/components/map/NationalMapLayer";
 import {
   PanelDrawerDetailSuburb,
+  SeifaDecileTooltip,
   getDecileDescriptor,
 } from "@/components/map/PanelDrawerDetailSuburb";
 import { MapSuburbPolygon } from "@/components/map/MapSuburbPolygon";
@@ -1144,5 +1148,181 @@ describe("Figma map detail components", () => {
       }),
     );
     expect(unitsInspectionCard).toContain("var(--color-secondary-900)");
+  });
+
+  it("renders IRSAD header tooltip without negative bottom overflow clipping", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(IrsadTooltipHeader, {
+        onSort: () => {},
+        defaultOpen: true,
+      }),
+    );
+
+    expect(markup).toContain('role="tooltip"');
+    expect(markup).toContain("IRSAD (ABS SEIFA 2021)");
+    expect(markup).toContain("Decile 10");
+    expect(markup).toContain("Decile 4–6");
+    expect(markup).toContain("Decile 1–3");
+    expect(markup).toContain("white-space:nowrap");
+    expect(markup).toContain("width:300px");
+    expect(markup).toContain("top:calc(100% + 6px)");
+    expect(markup).toContain("z-index:var(--z-tooltip, 700)");
+    expect(markup).not.toContain("bottom:calc(100% + 8px)");
+  });
+
+  it("does not render selected map marker overlay and constrains suburb clicks to polygon fill", () => {
+    const mapMarkup = renderToStaticMarkup(
+      React.createElement(AustraliaMap, {
+        propertyType: "houses",
+        selectedState: "NSW",
+        onStateSelect: () => {},
+        suburbs: sampleSuburbs,
+        selectedSuburb: sampleSuburbs[0] ?? null,
+        hoveredLeaderboardState: null,
+        onSuburbSelect: () => {},
+        resetToken: 0,
+        scaleType: "log",
+      }),
+    );
+    expect(mapMarkup).not.toContain("selected map marker");
+    expect(mapMarkup).not.toContain("<circle");
+
+    const polygonMarkup = renderToStaticMarkup(
+      React.createElement(MapSuburbPolygon, {
+        feature: {
+          id: "13167",
+          name: "Parramatta",
+          state: "New South Wales",
+          stateCode: "NSW",
+          path: "M10 10 L20 10 L20 20 Z",
+          centroid: [15, 13],
+          bounds: [
+            [10, 10],
+            [20, 20],
+          ],
+        },
+        fill: "var(--color-primary-800)",
+        selected: true,
+        propertyType: "houses",
+      }),
+    );
+    expect(polygonMarkup).toContain('pointer-events="fill"');
+  });
+
+  it("positions State Inspection Card in top-right corner and centers state anchor beacon inside state", () => {
+    const waCoastalSuburb: SuburbLeaderboardItem = {
+      ...makeSuburb("Dalkeith", 3_500_000),
+      state: "WA",
+      rank: 1,
+      coordinates: { x: 112, y: 455 },
+    };
+    const markup = renderToStaticMarkup(
+      React.createElement(AustraliaMap, {
+        propertyType: "houses",
+        selectedState: "All Australia",
+        onStateSelect: () => {},
+        suburbs: [...sampleSuburbs, waCoastalSuburb],
+        selectedSuburb: null,
+        hoveredLeaderboardState: null,
+        onSuburbSelect: () => {},
+        resetToken: 0,
+        scaleType: "log",
+        activeNationalState: "WA",
+      }),
+    );
+
+    // Card in top-right corner below zoom buttons (786 - 297 - 16 = 473, top = 12)
+    expect(markup).toContain("left:473px;top:12px");
+    // Beacon positioned at WA geometric center [206, 312] -> x2 ~ 183.995, y2 ~ 307.559 (not coastal y ~ 435)
+    expect(markup).toContain('data-node-id="188:4609"');
+    expect(markup).toContain('x2="183.99');
+    expect(markup).toContain('y2="307.55');
+  });
+
+  it("reopens detail drawer cleanly after close for the same or another selected suburb", () => {
+    const firstSuburb = sampleSuburbs[0] ?? null; // Coogee, NSW
+    const secondSuburb = sampleSuburbs[1] ?? null; // Paddington, NSW
+
+    const renderMap = (selected: SuburbLeaderboardItem | null, isDrawerOpen: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(AustraliaMap, {
+          propertyType: "houses",
+          selectedState: "NSW",
+          onStateSelect: () => {},
+          suburbs: sampleSuburbs,
+          selectedSuburb: selected,
+          hoveredLeaderboardState: null,
+          onSuburbSelect: () => {},
+          resetToken: 0,
+          scaleType: "log",
+          isDrawerOpen,
+          onDrawerOpenChange: () => {},
+        }),
+      );
+
+    // 1. Initial selection opens drawer
+    const openedFirst = renderMap(firstSuburb, true);
+    expect(openedFirst).toContain("Market Liquidity");
+    expect(openedFirst).toContain("Sample ID");
+    expect(openedFirst).toContain("Coogee");
+
+    // 2. Closing drawer hides PanelDrawerDetailSuburb while keeping suburb selected
+    const closedMarkup = renderMap(firstSuburb, false);
+    expect(closedMarkup).not.toContain("Market Liquidity");
+    expect(closedMarkup).not.toContain("Sample ID");
+
+    // 3. Reopening on the same suburb displays drawer again
+    const reopenedSame = renderMap(firstSuburb, true);
+    expect(reopenedSame).toContain("Market Liquidity");
+    expect(reopenedSame).toContain("Sample ID");
+    expect(reopenedSame).toContain("Coogee");
+
+    // 4. Selecting another suburb displays its detail drawer
+    const reopenedOther = renderMap(secondSuburb, true);
+    expect(reopenedOther).toContain("Market Liquidity");
+    expect(reopenedOther).toContain("Sample ID");
+    expect(reopenedOther).toContain("Paddington");
+  });
+
+  it("renders SEIFA Decile explanation tooltip with all 10 decile definitions", () => {
+    const drawerMarkup = renderToStaticMarkup(
+      React.createElement(PanelDrawerDetailSuburb, {
+        suburb: sampleSuburbs[0]!,
+        propertyType: "houses",
+        details: null,
+        loading: false,
+        error: null,
+        onClose: () => {},
+      }),
+    );
+    expect(drawerMarkup).toContain('aria-label="SEIFA decile scale explanation"');
+
+    const tooltipMarkup = renderToStaticMarkup(
+      React.createElement(SeifaDecileTooltip, {
+        isUnits: false,
+        defaultOpen: true,
+      }),
+    );
+
+    expect(tooltipMarkup).toContain('role="tooltip"');
+    expect(tooltipMarkup).toContain("SEIFA Decile Scale (1–10)");
+
+    const expectedEntries = [
+      ["Decile 1:", "Most Disadvantaged"],
+      ["Decile 2:", "Highly Disadvantaged"],
+      ["Decile 3:", "Moderately Disadvantaged"],
+      ["Decile 4:", "Below Average"],
+      ["Decile 5:", "Lower Median"],
+      ["Decile 6:", "Upper Median"],
+      ["Decile 7:", "Above Average"],
+      ["Decile 8:", "Advantaged"],
+      ["Decile 9:", "Highly Advantaged"],
+      ["Decile 10:", "Most Advantaged"],
+    ];
+
+    for (const [label, desc] of expectedEntries) {
+      expect(tooltipMarkup).toContain(label);
+      expect(tooltipMarkup).toContain(desc);
+    }
   });
 });

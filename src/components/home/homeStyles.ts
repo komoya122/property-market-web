@@ -498,7 +498,7 @@ const homeStyles = {
   },
   table: {
     width: "100%",
-    minWidth: 588,
+    minWidth: 480,
     borderCollapse: "separate",
     borderSpacing: 0,
     fontSize: token("font-size-14"),
