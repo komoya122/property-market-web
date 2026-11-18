@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useMemo } from "react";
 import type { MapSuburbFeature } from "@/lib/geo/topojsonLoader";
 import type { PropertyType } from "@/types/market";
 import { NO_DATA_COLOR } from "@/lib/geo/choropleth";
@@ -17,9 +17,20 @@ export const MapSuburbLayer = memo(function MapSuburbLayer({
   selectedId,
   propertyType = "houses",
 }: MapSuburbLayerProps) {
+  // Render the selected suburb last so its highlight border is not occluded by neighbors.
+  const orderedFeatures = useMemo(() => {
+    if (!selectedId) return features;
+    const selected = features.find((feature) => feature.id === selectedId);
+    if (!selected) return features;
+    return [
+      ...features.filter((feature) => feature.id !== selectedId),
+      selected,
+    ];
+  }, [features, selectedId]);
+
   return (
     <g>
-      {features.map((feature) => (
+      {orderedFeatures.map((feature) => (
         <MapSuburbPolygon
           key={feature.id}
           feature={feature}
