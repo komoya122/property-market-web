@@ -19,7 +19,6 @@ blob-report/
 .env.*
 !.env.example
 pnpm-lock.yaml
-pnpm-workspace.yaml
 pnpm-debug.log*
 
 # Raw data or model artifacts (never commit per AGENTS.md)
@@ -27,8 +26,13 @@ pnpm-debug.log*
 *.pkl
 *.joblib
 *.onnx
-!data/**/
 models/
+
+# Ignore all data files inside data/ except folder structure (.gitkeep) & README.md
+data/**
+!data/**/
+!data/**/.gitkeep
+!data/README.md
 
 # TypeScript & IDE
 *.tsbuildinfo

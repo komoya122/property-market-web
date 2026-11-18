@@ -2,11 +2,21 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "@/lib/db/schema";
 
-export function createDbClient() {
-  const connectionString =
-    process.env.DATABASE_URL ??
-    "postgresql://postgres:local_dev_password@localhost:5432/property_market";
+const globalForDb = globalThis as unknown as {
+  conn: postgres.Sql | undefined;
+};
 
-  const client = postgres(connectionString);
-  return drizzle(client, { schema });
+const connectionString =
+  process.env.DATABASE_URL ??
+  "postgresql://postgres:local_dev_password@localhost:5432/property_market";
+
+const conn = globalForDb.conn ?? postgres(connectionString);
+if (process.env.NODE_ENV !== "production") {
+  globalForDb.conn = conn;
+}
+
+export const db = drizzle(conn, { schema });
+
+export function createDbClient() {
+  return db;
 }
