@@ -74,6 +74,7 @@ export interface QuickInspectDto {
   marketProfile: {
     propertyType: string;
     medianPrice: number | null;
+    secondaryMedianPrice?: number | null;
     medianRent: number | null;
     grossYield: number | null;
     salesVolume: number | null;
@@ -376,7 +377,15 @@ export async function getLeaderboard(
  * 2. Endpoint Quick-Inspect: Response terpadu seluruh metrik berdasarkan sal_code_2021
  * -----------------------------------------------------------------------------
  */
-export async function getQuickInspect(salCode2021: string): Promise<QuickInspectDto | null> {
+export interface QuickInspectParams {
+  propertyType?: string;
+  year?: number;
+}
+
+export async function getQuickInspect(
+  salCode2021: string,
+  params?: QuickInspectParams,
+): Promise<QuickInspectDto | null> {
   try {
     const suburbRows = await db
       .select()
@@ -396,11 +405,40 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
       .where(eq(geoSuburbPolygon.salCode2021, salCode2021))
       .limit(1);
 
-    // Ambil data penjualan properti
+    // Ambil data penjualan properti sesuai tipe properti dan tahun (jika disediakan)
+    const primarySalesConditions = [eq(factPropertySales.salCode2021, salCode2021)];
+    if (params?.propertyType) {
+      primarySalesConditions.push(
+        sql`lower(${factPropertySales.propertyType}) = ${params.propertyType.toLowerCase()}`,
+      );
+    }
+    if (params?.year) {
+      primarySalesConditions.push(eq(factPropertySales.periodYear, params.year));
+    }
+
     const salesRows = await db
       .select()
       .from(factPropertySales)
-      .where(eq(factPropertySales.salCode2021, salCode2021))
+      .where(and(...primarySalesConditions))
+      .orderBy(desc(factPropertySales.periodYear))
+      .limit(1);
+
+    // Ambil juga data penjualan properti secondary (tipe properti sebaliknya pada periode tahun yang sama)
+    const oppositeType =
+      params?.propertyType?.toLowerCase() === "units" ? "houses" : "units";
+    const secondarySalesConditions = [
+      eq(factPropertySales.salCode2021, salCode2021),
+      sql`lower(${factPropertySales.propertyType}) = ${oppositeType}`,
+    ];
+    if (params?.year) {
+      secondarySalesConditions.push(eq(factPropertySales.periodYear, params.year));
+    }
+
+    const secondarySalesRows = await db
+      .select()
+      .from(factPropertySales)
+      .where(and(...secondarySalesConditions))
+      .orderBy(desc(factPropertySales.periodYear))
       .limit(1);
 
     // Ambil data SEIFA
@@ -442,6 +480,7 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
 
     const avgIcsea = validIcseaCount > 0 ? Math.round(totalIcsea / validIcseaCount) : null;
     const sales = salesRows[0];
+    const secondarySales = secondarySalesRows[0];
     const isNotPublished = !sales || sales.dataStatus === "not_published";
 
     const seifa = seifaRows[0];
@@ -463,8 +502,14 @@ export async function getQuickInspect(salCode2021: string): Promise<QuickInspect
         boundingBox: polygonRows[0]?.boundingBox ?? null,
       },
       marketProfile: {
-        propertyType: sales?.propertyType ?? "Houses",
+        propertyType: sales?.propertyType ?? (params?.propertyType || "Houses"),
         medianPrice: isNotPublished || sales?.medianPrice == null ? null : Number(sales.medianPrice),
+        secondaryMedianPrice:
+          !secondarySales ||
+          secondarySales.dataStatus === "not_published" ||
+          secondarySales.medianPrice == null
+            ? null
+            : Number(secondarySales.medianPrice),
         medianRent: isNotPublished || sales?.medianRent == null ? null : Number(sales.medianRent),
         grossYield: isNotPublished || sales?.grossYield == null ? null : Number(sales.grossYield),
         salesVolume: isNotPublished ? null : sales?.salesVolume ?? null,

@@ -751,8 +751,10 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     }
   }, [featuredFeature, featuredSuburb, zoomToSuburb]);
 
+  const targetSuburbForInspect = featuredSuburb ?? selectedSuburb;
+
   useEffect(() => {
-    if (!featuredSuburb || !/^\d{5}$/.test(featuredSuburb.id)) {
+    if (!targetSuburbForInspect || !/^\d{5}$/.test(targetSuburbForInspect.id)) {
       setQuickInspect(null);
       setQuickInspectError(null);
       setIsQuickInspectLoading(false);
@@ -763,7 +765,15 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     setQuickInspect(null);
     setIsQuickInspectLoading(true);
     setQuickInspectError(null);
-    fetch(`/api/suburbs/${encodeURIComponent(featuredSuburb.id)}/quick-inspect`, {
+
+    const queryParams = new URLSearchParams({
+      property_type: propertyType,
+    });
+    if (selectedYear) {
+      queryParams.set("year", selectedYear);
+    }
+
+    fetch(`/api/suburbs/${encodeURIComponent(targetSuburbForInspect.id)}/quick-inspect?${queryParams.toString()}`, {
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -788,7 +798,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       });
 
     return () => controller.abort();
-  }, [featuredSuburb]);
+  }, [targetSuburbForInspect?.id, propertyType, selectedYear]);
 
   const handleZoom = (factor: number) => {
     lastAutoZoomedSuburbRef.current = null;
@@ -1299,9 +1309,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           </div>
         )}
 
-        {isDrawerOpen && selectedDetail && (
+        {isDrawerOpen && (selectedDetail || selectedSuburb) && (
           <PanelDrawerDetailSuburb
-            suburb={selectedDetail}
+            suburb={selectedDetail ?? selectedSuburb!}
             propertyType={propertyType}
             details={quickInspect}
             loading={isQuickInspectLoading}

@@ -13,6 +13,7 @@ export interface QuickInspectData {
   };
   marketProfile: {
     medianPrice: number | null;
+    secondaryMedianPrice?: number | null;
     medianRent: number | null;
     grossYield: number | null;
     salesVolume: number | null;
@@ -489,14 +490,31 @@ export function PanelDrawerDetailSuburb({
 
   const isUnits = propertyType === "units";
 
-  // Primary median price
-  const primaryMedianPrice = market?.medianPrice ?? suburb.medianPrice ?? 3403000;
-  // Secondary median price
-  const secondaryMedianPrice = isUnits ? 3403000 : 1070000;
+  // Primary median price: Prioritize suburb.medianPrice (exact value from leaderboard table for selected year & propertyType)
+  const primaryMedianPrice =
+    suburb.medianPrice !== null && suburb.medianPrice !== undefined
+      ? suburb.medianPrice
+      : (market?.medianPrice ?? null);
 
-  const yoyChange = market?.priceChange12mPct ?? suburb.yoyChange ?? -4.1;
-  const salesVolume = market?.salesVolume ?? suburb.volume ?? 65;
-  const grossYield = market?.grossYield ?? suburb.grossYield ?? 2.2;
+  // Secondary median price (opposite property type for the same period)
+  // Show null (renders as "—") when no data is available
+  const secondaryMedianPrice =
+    (market?.secondaryMedianPrice !== null && market?.secondaryMedianPrice !== undefined)
+      ? market.secondaryMedianPrice
+      : null;
+
+  const yoyChange =
+    suburb.yoyChange !== null && suburb.yoyChange !== undefined
+      ? suburb.yoyChange
+      : (market?.priceChange12mPct ?? -4.1);
+  const salesVolume =
+    suburb.volume !== null && suburb.volume !== undefined
+      ? suburb.volume
+      : (market?.salesVolume ?? 65);
+  const grossYield =
+    suburb.grossYield !== null && suburb.grossYield !== undefined
+      ? suburb.grossYield
+      : (market?.grossYield ?? 2.2);
 
   const irsadScore = seifa?.irsadScore ?? 1175;
   const irsadDecile = seifa?.irsadDecile ?? suburb.seifaDecile ?? 10;
