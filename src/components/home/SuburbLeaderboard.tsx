@@ -319,7 +319,10 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   const filters = qualityFilters ?? internalFilters;
   const setFilters = onQualityFiltersChange ?? setInternalFilters;
 
-  const isNationalView = selectedState === "All Australia";
+  const hasSelectedSuburbs = Boolean(
+    (filters.suburbs && filters.suburbs.length > 0) || filters.suburb,
+  );
+  const isNationalView = selectedState === "All Australia" && !hasSelectedSuburbs;
 
   // Compute State Leaderboard Data (8 States) when in National View
   const stateLeaderboardItems = useMemo(() => {
@@ -492,7 +495,14 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
       data-name="Leaderboard Panel"
       data-property-type={propertyType}
     >
-      <header style={homeStyles.tableHeader} data-node-id="366:21650">
+      <header
+        style={{
+          ...homeStyles.tableHeader,
+          position: "relative",
+          zIndex: "var(--z-fixed, 300)",
+        }}
+        data-node-id="366:21650"
+      >
         <div data-node-id="366:21651" data-name="Frame">
           <div style={{ display: "flex", gap: 6, alignItems: "center" }} data-node-id="621:22874">
             <h2 style={homeStyles.boardTitle} data-node-id="366:21652">
@@ -543,6 +553,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
           filters={filters}
           availableSuburbs={availableSuburbNames}
           allSuburbs={allSuburbs ?? suburbs}
+          selectedState={selectedState}
           onApply={(next) => {
             if (next.state !== selectedState && onStateSelect) {
               onStateSelect(next.state);
@@ -551,7 +562,10 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
             setCurrentPage(1);
           }}
           onReset={() => {
-            setFilters(DEFAULT_QUALITY_FILTERS);
+            setFilters({
+              ...DEFAULT_QUALITY_FILTERS,
+              state: selectedState,
+            });
             setCurrentPage(1);
           }}
         />

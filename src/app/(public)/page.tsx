@@ -266,6 +266,35 @@ export default function HomePage() {
     });
   }, [rankedSuburbs, effectiveTableState, searchQuery]);
 
+  // Ensure qualityFilters.state tracks selectedState whenever the map moves to a suburb level
+  useEffect(() => {
+    if (selectedState !== "All Australia") {
+      setQualityFilters((prev) =>
+        prev.state === selectedState
+          ? prev
+          : {
+              ...prev,
+              state: selectedState,
+              suburbs: prev.state === selectedState ? prev.suburbs : [],
+              suburb: prev.state === selectedState ? prev.suburb : "",
+            },
+      );
+    }
+  }, [selectedState]);
+
+  const handleQualityFiltersChange = (newFilters: QualityFilters) => {
+    setQualityFilters(newFilters);
+    if (newFilters.state !== selectedState) {
+      if (newFilters.state === "All Australia") {
+        setSelectedState("All Australia");
+        setActiveMapState(null);
+      } else {
+        setSelectedState(newFilters.state);
+        setActiveMapState(newFilters.state as Exclude<AustraliaState, "All Australia">);
+      }
+    }
+  };
+
   const handleResetView = () => {
     setSelectedState("All Australia");
     setActiveMapState(null);
@@ -451,7 +480,7 @@ export default function HomePage() {
           errorMessage={apiError}
           scaleType={scaleType}
           qualityFilters={qualityFilters}
-          onQualityFiltersChange={setQualityFilters}
+          onQualityFiltersChange={handleQualityFiltersChange}
           stateStats={stateStats}
           selectedYear={selectedYear}
         />

@@ -8,7 +8,10 @@ import {
 } from "@/components/home/SuburbLeaderboard";
 import { TablePagerBar } from "@/components/home/TablePagerBar";
 import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
-import { SearchableDropdown } from "@/components/home/SearchableDropdown";
+import {
+  SearchableDropdown,
+  getInitialOrderedOptions,
+} from "@/components/home/SearchableDropdown";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { MapLegendBar } from "@/components/map/MapLegendBar";
 import { MapSuburbInspectionCard } from "@/components/map/MapSuburbInspectionCard";
@@ -472,7 +475,7 @@ describe("Figma map detail components", () => {
     );
 
     expect(markup).toContain("Greater Sydney · Suburb Tiers");
-    expect(markup).toContain("Choropleth Tiers");
+    expect(markup).not.toContain("Choropleth Tiers");
     // Row 1 (Tiers 1-3: Blacktown $740k, Parramatta $1.12m, Chatswood $2.15m)
     expect(markup).toContain("Blacktown");
     expect(markup).toContain("$740k");
@@ -911,15 +914,59 @@ describe("Figma map detail components", () => {
           suburb: "Coogee",
           suburbs: ["Coogee", "Paddington"],
         },
+        initialOpen: true,
         allSuburbs: sampleSuburbs,
         onApply: () => {},
         onReset: () => {},
       }),
     );
 
-    // Filter button is rendered
-    expect(markup).toContain("Filters");
-    expect(markup).toContain('data-name="Button"');
+    // Filter popover matching Figma 375:36379 specification
+    expect(markup).toContain("Quality &amp; Risk");
+    expect(markup).toContain('data-node-id="375:36379"');
+    expect(markup).toContain("Max Median Price");
+    expect(markup).toContain("IRSAD");
+    expect(markup).toContain("Reset");
+    expect(markup).toContain("Apply");
+    expect(markup).toContain("figma-range-slider");
+  });
+
+  it("allows selecting all suburbs when state is All Australia and renders selected suburbs in table", () => {
+    // When state is All Australia, suburb dropdown is accessible
+    const nationalMarkup = renderToStaticMarkup(
+      React.createElement(FilterQualityRisk, {
+        filters: {
+          ...DEFAULT_QUALITY_FILTERS,
+          state: "All Australia",
+        },
+        selectedState: "All Australia",
+        allSuburbs: sampleSuburbs,
+        onApply: () => {},
+        onReset: () => {},
+      }),
+    );
+    expect(nationalMarkup).toContain("Filters");
+
+    // When suburbs are filtered in All Australia, SuburbLeaderboard renders the selected suburbs
+    const leaderboardMarkup = renderToStaticMarkup(
+      React.createElement(SuburbLeaderboard, {
+        propertyType: "houses",
+        selectedState: "All Australia",
+        suburbs: sampleSuburbs,
+        allSuburbs: sampleSuburbs,
+        selectedSuburb: null,
+        onSuburbSelect: () => {},
+        onHoverStateChange: () => {},
+        scaleType: "log",
+        qualityFilters: {
+          ...DEFAULT_QUALITY_FILTERS,
+          state: "All Australia",
+          suburbs: ["Coogee"],
+        },
+      }),
+    );
+    expect(leaderboardMarkup).toContain("Coogee");
+    expect(leaderboardMarkup).toContain("Suburb leaderboard · All Australia");
   });
 
   it("renders SearchableDropdown in multi-select mode with selection count badge", () => {
@@ -938,6 +985,29 @@ describe("Figma map detail components", () => {
 
     expect(markup).toContain("2 suburbs selected");
     expect(markup).toContain(">2<"); // count badge
+  });
+
+  it("orders selected options at the top on dropdown snapshot", () => {
+    const rawOptions = [
+      { value: "", label: "All Suburb" },
+      { value: "Ascot", label: "Ascot" },
+      { value: "Coogee", label: "Coogee" },
+      { value: "Toorak", label: "Toorak" },
+    ];
+    const ordered = getInitialOrderedOptions(rawOptions, ["Toorak"]);
+    expect(ordered[0]?.label).toBe("All Suburb");
+    expect(ordered[1]?.label).toBe("Toorak");
+    expect(ordered.map((o) => o.value)).toEqual(["", "Toorak", "Ascot", "Coogee"]);
+
+    const markup = renderToStaticMarkup(
+      React.createElement(SearchableDropdown, {
+        multiSelect: true,
+        values: ["Toorak"],
+        options: rawOptions,
+        placeholder: "All Suburb",
+      }),
+    );
+    expect(markup).toContain("Toorak");
   });
 
   it("SuburbLeaderboard filters multiple selected suburbs accurately", () => {

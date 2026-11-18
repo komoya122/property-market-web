@@ -146,3 +146,49 @@ html.dark tr[data-leaderboard-row][aria-selected="true"] td {
     background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
   }
 }
+
+/* ===== FIGMA RANGE SLIDER: FilterQualityRisk (Node 375:36379) ===== */
+.figma-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 20px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.figma-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #f46523;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 0.1s ease;
+}
+
+.figma-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.figma-range-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #f46523;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 0.1s ease;
+}
+
+.figma-range-slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+}

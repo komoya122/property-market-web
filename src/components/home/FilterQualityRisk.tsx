@@ -38,21 +38,23 @@ const STATES: AustraliaState[] = [
 ];
 
 const STATE_NAMES: Record<AustraliaState, string> = {
-  "All Australia": "All Australia",
-  NSW: "New South Wales (NSW)",
-  VIC: "Victoria (VIC)",
-  QLD: "Queensland (QLD)",
-  WA: "Western Australia (WA)",
-  SA: "South Australia (SA)",
-  TAS: "Tasmania (TAS)",
-  ACT: "Australian Capital Territory (ACT)",
-  NT: "Northern Territory (NT)",
+  "All Australia": "All State",
+  NSW: "New South Wales",
+  VIC: "Victoria",
+  QLD: "Queensland",
+  WA: "Western Australia",
+  SA: "South Australia",
+  TAS: "Tasmania",
+  ACT: "Australian Capital Territory",
+  NT: "Northern Territory",
 };
 
 interface FilterQualityRiskProps {
   filters: QualityFilters;
   availableSuburbs?: string[];
   allSuburbs?: SuburbLeaderboardItem[];
+  selectedState?: AustraliaState;
+  initialOpen?: boolean;
   onApply: (filters: QualityFilters) => void;
   onReset: () => void;
 }
@@ -61,22 +63,31 @@ export function FilterQualityRisk({
   filters,
   availableSuburbs = [],
   allSuburbs = [],
+  selectedState = "All Australia",
+  initialOpen = false,
   onApply,
   onReset,
 }: FilterQualityRiskProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
+  const effectiveInitialState =
+    selectedState !== "All Australia" ? selectedState : filters.state;
+
   const [draft, setDraft] = useState<QualityFilters>(() => ({
     ...filters,
+    state: effectiveInitialState,
     suburbs: filters.suburbs ?? (filters.suburb ? [filters.suburb] : []),
   }));
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const nextState =
+      selectedState !== "All Australia" ? selectedState : filters.state;
     setDraft({
       ...filters,
+      state: nextState,
       suburbs: filters.suburbs ?? (filters.suburb ? [filters.suburb] : []),
     });
-  }, [filters]);
+  }, [filters, selectedState]);
 
   useEffect(() => {
     if (!open) return;
@@ -101,46 +112,6 @@ export function FilterQualityRisk({
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
-  const rangeStyle: React.CSSProperties = {
-    ...homeStyles.rangeInput,
-    display: "block",
-    marginTop: "var(--space-4)",
-    width: "100%",
-  };
-
-  const labelStyle: React.CSSProperties = {
-    ...homeStyles.filterLabel,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "stretch",
-    gap: 4,
-  };
-
-  const selectStyle: React.CSSProperties = {
-    height: 36,
-    padding: "0 10px",
-    borderRadius: 6,
-    border: "1px solid var(--color-border)",
-    background: "var(--color-bg)",
-    color: "var(--color-text)",
-    fontSize: 13,
-    fontFamily: "inherit",
-    outline: "none",
-  };
-
-  const irsadDecileLabels: Record<number, string> = {
-    1: "D1+ (All Areas)",
-    2: "D2+ (Decile 2+)",
-    3: "D3+ (Decile 3+)",
-    4: "D4+ (Above Average)",
-    5: "D5+ (Decile 5+)",
-    6: "D6+ (Decile 6+)",
-    7: "D7+ (Advantaged)",
-    8: "D8+ (Top 30%)",
-    9: "D9+ (Top 20%)",
-    10: "D10 (Top 10% Most Advantaged)",
-  };
-
   const dynamicSuburbs = useMemo(() => {
     if (allSuburbs && allSuburbs.length > 0) {
       const filtered =
@@ -160,13 +131,13 @@ export function FilterQualityRisk({
   const stateOptions: DropdownOption[] = useMemo(() => {
     return STATES.map((st) => ({
       value: st,
-      label: STATE_NAMES[st],
+      label: st === "All Australia" ? "All State" : STATE_NAMES[st],
     }));
   }, []);
 
   const suburbOptions: DropdownOption[] = useMemo(() => {
     return [
-      { value: "", label: "All Suburbs" },
+      { value: "", label: "All Suburb" },
       ...dynamicSuburbs.map((sub) => ({
         value: sub,
         label: sub,
@@ -196,8 +167,24 @@ export function FilterQualityRisk({
     }
   };
 
+  const pricePercent = Math.min(
+    100,
+    Math.max(0, ((draft.maximumMedianPrice - 0.5) / (5.0 - 0.5)) * 100),
+  );
+  const irsadPercent = Math.min(
+    100,
+    Math.max(0, ((draft.minimumSeifaDecile - 1) / (10 - 1)) * 100),
+  );
+
   return (
-    <div style={homeStyles.filterControl} ref={rootRef}>
+    <div
+      style={{
+        ...homeStyles.filterControl,
+        position: "relative",
+        zIndex: open ? "var(--z-popover, 600)" : 1,
+      }}
+      ref={rootRef}
+    >
       <button
         type="button"
         style={homeStyles.filterButton}
@@ -227,246 +214,360 @@ export function FilterQualityRisk({
         <section
           id="quality-risk-filter"
           style={{
-            ...homeStyles.filterPopover,
-            width: 310,
-            padding: "16px 18px",
+            position: "absolute",
+            zIndex: "var(--z-popover, 600)",
+            top: "calc(100% + 8px)",
+            right: 0,
+            width: 302,
+            boxSizing: "border-box",
+            padding: "14px 16px",
+            border: "1px solid #E9E9E9",
+            borderRadius: 15,
+            background: "#FFFFFF",
+            boxShadow: "0px 4px 6.1px 0px rgba(0,0,0,0.09)",
             display: "flex",
             flexDirection: "column",
-            gap: 14,
+            gap: 12,
+            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
           }}
           aria-label="Quality and risk filters"
+          data-node-id="375:36379"
+          data-name="Filter Quality & Risk"
         >
-          <header
+          {/* Header (Figma I375:36379;375:36314) */}
+          <div
             style={{
-              ...homeStyles.filterHeader,
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               paddingBottom: 8,
-              borderBottom: "1px solid var(--color-border)",
+              borderBottom: "1px solid #E9E9E9",
+              width: "100%",
+              boxSizing: "border-box",
             }}
+            data-node-id="I375:36379;375:36314"
           >
-            <h3
+            <span
               style={{
-                margin: 0,
                 fontSize: 14,
-                fontWeight: 700,
-                color: "var(--color-text)",
+                fontWeight: 600,
+                lineHeight: "20px",
+                color: "#212121",
+                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
               }}
+              data-node-id="I375:36379;375:36315"
             >
-              Filter Leaderboard
-            </h3>
+              Quality & Risk
+            </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close filters"
-              style={closeButtonStyle}
+              style={{
+                width: 28,
+                height: 28,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "1px solid #E9E9E9",
+                borderRadius: 8,
+                background: "#FFFFFF",
+                cursor: "pointer",
+                padding: 0,
+              }}
+              data-node-id="I375:36379;375:36316"
             >
-              <img src="/icons/icon-close.svg" width="16" height="16" alt="" />
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path
+                  d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5"
+                  stroke="#212121"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
-          </header>
-
-          {/* 1. State (Dropdown) */}
-          <div style={labelStyle}>
-            <span style={rangeTitleStyle}>
-              <span style={fieldTitleStyle}>State</span>
-              <strong style={{ color: "var(--color-primary-900)", fontSize: 12 }}>
-                {draft.state}
-              </strong>
-            </span>
-            <SearchableDropdown
-              value={draft.state}
-              options={stateOptions}
-              onChange={(val) => handleStateChange(val as AustraliaState)}
-              placeholder="Select state"
-              searchPlaceholder="Search state..."
-              dataNodeId="599:41722"
-              dataName="Dropdown / State"
-            />
           </div>
 
-          {/* 2. Suburb (Dropdown / Multi-select) */}
-          <div style={labelStyle}>
-            <span style={rangeTitleStyle}>
-              <span style={fieldTitleStyle}>
-                Suburbs {draft.suburbs && draft.suburbs.length > 0 ? `(${draft.suburbs.length})` : ""}
-              </span>
-              {draft.suburbs && draft.suburbs.length > 0 && (
-                <button
-                  type="button"
+          {/* Form Content (Figma I375:36379;375:36313) */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 15,
+              paddingBottom: 15,
+              borderBottom: "1px solid #E9E9E9",
+              width: "100%",
+              boxSizing: "border-box",
+            }}
+            data-node-id="I375:36379;375:36313"
+          >
+            {/* 1. State (Figma I375:36379;596:25715) */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+                width: "100%",
+              }}
+              data-node-id="I375:36379;596:25715"
+            >
+              <label
+                style={{
+                  fontSize: 12,
+                  fontWeight: 400,
+                  lineHeight: "18px",
+                  color: "#000000",
+                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                }}
+                data-node-id="I375:36379;596:25716"
+              >
+                State
+              </label>
+              <SearchableDropdown
+                value={draft.state}
+                options={stateOptions}
+                onChange={(val) => handleStateChange(val as AustraliaState)}
+                placeholder="All States"
+                searchPlaceholder="Search suburb"
+                dataNodeId="599:41722"
+                dataName="Dropdown / State Filter"
+              />
+            </div>
+
+            {/* 2. Suburb (Figma I375:36379;596:25696) */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+                width: "100%",
+              }}
+              data-node-id="I375:36379;596:25696"
+            >
+              <label
+                style={{
+                  fontSize: 12,
+                  fontWeight: 400,
+                  lineHeight: "18px",
+                  color: "#000000",
+                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                }}
+                data-node-id="I375:36379;596:25652"
+              >
+                Suburb
+              </label>
+              <SearchableDropdown
+                multiSelect
+                values={draft.suburbs ?? []}
+                options={suburbOptions}
+                onValuesChange={(vals) => {
+                  set("suburbs", vals);
+                  set("suburb", vals[0] ?? "");
+                }}
+                placeholder="All Suburbs"
+                searchPlaceholder="Search suburb"
+                dataNodeId="599:31145"
+                dataName="Dropdown / Suburbs"
+              />
+            </div>
+
+            {/* 3 & 4. Sliders Container (Figma I375:36379;375:36318) */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                width: "100%",
+              }}
+              data-node-id="I375:36379;375:36318"
+            >
+              {/* Max Median Price (Figma I375:36379;375:36332) */}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  width: "100%",
+                }}
+                data-node-id="I375:36379;375:36332"
+              >
+                <div
                   style={{
-                    border: 0,
-                    background: "transparent",
-                    color: "var(--color-danger-900)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                    padding: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: 12,
+                    lineHeight: "18px",
+                    width: "100%",
+                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                   }}
-                  onClick={() => {
-                    set("suburbs", []);
-                    set("suburb", "");
+                  data-node-id="I375:36379;375:36333"
+                >
+                  <span
+                    style={{ fontWeight: 400, color: "#000000" }}
+                    data-node-id="I375:36379;375:36334"
+                  >
+                    Max Median Price
+                  </span>
+                  <span
+                    style={{ fontWeight: 700, color: "#212121" }}
+                    data-node-id="I375:36379;375:36335"
+                  >
+                    ${draft.maximumMedianPrice.toFixed(1)}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    height: 18,
+                    display: "flex",
+                    alignItems: "center",
                   }}
                 >
-                  Clear all
-                </button>
-              )}
-            </span>
-            <SearchableDropdown
-              multiSelect
-              values={draft.suburbs ?? []}
-              options={suburbOptions}
-              onValuesChange={(vals) => {
-                set("suburbs", vals);
-                set("suburb", vals[0] ?? "");
-              }}
-              placeholder="All Suburbs (Multi-select)"
-              searchPlaceholder={
-                draft.state === "All Australia"
-                  ? "Search suburbs..."
-                  : `Search ${draft.state} suburbs...`
-              }
-              dataNodeId="599:31145"
-              dataName="Dropdown / Suburbs"
-            />
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="5.0"
+                    step="0.1"
+                    value={draft.maximumMedianPrice}
+                    onChange={(event) =>
+                      set("maximumMedianPrice", Number(event.target.value))
+                    }
+                    className="figma-range-slider"
+                    style={{
+                      background: `linear-gradient(to right, #F46523 0%, #F46523 ${pricePercent}%, #E9E9E9 ${pricePercent}%, #E9E9E9 100%)`,
+                    }}
+                    aria-label="Max Median Price"
+                  />
+                </div>
+              </div>
+
+              {/* IRSAD (Figma I375:36379;375:36341) */}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  width: "100%",
+                }}
+                data-node-id="I375:36379;375:36341"
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: 12,
+                    lineHeight: "18px",
+                    width: "100%",
+                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  }}
+                  data-node-id="I375:36379;375:36342"
+                >
+                  <span
+                    style={{ fontWeight: 400, color: "#000000" }}
+                    data-node-id="I375:36379;375:36343"
+                  >
+                    IRSAD
+                  </span>
+                  <span
+                    style={{ fontWeight: 700, color: "#212121" }}
+                    data-node-id="I375:36379;375:36344"
+                  >
+                    {draft.minimumSeifaDecile}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    height: 18,
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    step="1"
+                    value={draft.minimumSeifaDecile}
+                    onChange={(event) =>
+                      set("minimumSeifaDecile", Number(event.target.value))
+                    }
+                    className="figma-range-slider"
+                    style={{
+                      background: `linear-gradient(to right, #F46523 0%, #F46523 ${irsadPercent}%, #E9E9E9 ${irsadPercent}%, #E9E9E9 100%)`,
+                    }}
+                    aria-label="IRSAD"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* 3. Max Median Price */}
-          <label style={labelStyle}>
-            <span style={rangeTitleStyle}>
-              <span style={fieldTitleStyle}>Max Median Price</span>
-              <strong style={{ color: "var(--color-primary-900)", fontSize: 13 }}>
-                {draft.maximumMedianPrice >= 5.0
-                  ? "No Limit"
-                  : `$${draft.maximumMedianPrice.toFixed(1)}m`}
-              </strong>
-            </span>
-            <input
-              type="range"
-              min="0.5"
-              max="5.0"
-              step="0.1"
-              value={draft.maximumMedianPrice}
-              style={rangeStyle}
-              onChange={(event) =>
-                set("maximumMedianPrice", Number(event.target.value))
-              }
-            />
-          </label>
-
-          {/* 4. IRSAD */}
-          <label style={labelStyle}>
-            <span style={rangeTitleStyle}>
-              <span style={fieldTitleStyle}>Min IRSAD Decile</span>
-              <strong style={{ color: "var(--color-primary-900)", fontSize: 13 }}>
-                Decile {draft.minimumSeifaDecile}
-              </strong>
-            </span>
-            <input
-              type="range"
-              min="1"
-              max="10"
-              step="1"
-              value={draft.minimumSeifaDecile}
-              style={rangeStyle}
-              onChange={(event) =>
-                set("minimumSeifaDecile", Number(event.target.value))
-              }
-            />
-            <span
-              style={{
-                fontSize: 10,
-                color: "var(--color-text-muted)",
-                marginTop: 2,
-              }}
-            >
-              {irsadDecileLabels[draft.minimumSeifaDecile] ?? ""}
-            </span>
-          </label>
-
-          <footer
+          {/* Footer Actions (Figma I375:36379;375:36359) */}
+          <div
             style={{
-              ...homeStyles.filterActions,
               display: "flex",
-              justifyContent: "flex-end",
-              gap: 8,
-              paddingTop: 8,
-              borderTop: "1px solid var(--color-border)",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              boxSizing: "border-box",
             }}
+            data-node-id="I375:36379;375:36359"
           >
             <button
               type="button"
-              style={textButtonStyle}
               onClick={() => {
                 setDraft(DEFAULT_QUALITY_FILTERS);
                 onReset();
               }}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: "#646464",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "16px",
+                cursor: "pointer",
+                padding: 0,
+                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              }}
+              data-node-id="I375:36379;375:36360"
             >
               Reset
             </button>
             <button
               type="button"
-              style={applyButtonStyle}
               onClick={() => {
                 onApply(draft);
                 setOpen(false);
               }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "#F46523",
+                color: "#FFFFFF",
+                borderRadius: 8,
+                border: "none",
+                minHeight: 24,
+                padding: "3px 10px",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "16px",
+                cursor: "pointer",
+                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              }}
+              data-node-id="I375:36379;375:36361"
+              data-name="Button"
             >
               Apply
             </button>
-          </footer>
+          </div>
         </section>
       )}
     </div>
   );
 }
-
-const fieldTitleStyle: React.CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: "var(--color-text)",
-};
-
-const rangeTitleStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "var(--space-8)",
-};
-
-const closeButtonStyle: React.CSSProperties = {
-  display: "grid",
-  width: 24,
-  height: 24,
-  placeItems: "center",
-  padding: 0,
-  border: "1px solid var(--color-border)",
-  borderRadius: 6,
-  background: "transparent",
-  cursor: "pointer",
-};
-
-const textButtonStyle: React.CSSProperties = {
-  minHeight: 30,
-  padding: "0 12px",
-  border: "1px solid var(--color-border)",
-  borderRadius: 6,
-  background: "transparent",
-  color: "var(--color-text-muted)",
-  cursor: "pointer",
-  font: "inherit",
-  fontSize: 12,
-  fontWeight: 500,
-};
-
-const applyButtonStyle: React.CSSProperties = {
-  minHeight: 30,
-  padding: "0 14px",
-  border: 0,
-  background: "var(--color-primary-900)",
-  color: "#FFFFFF",
-  borderRadius: 6,
-  cursor: "pointer",
-  font: "inherit",
-  fontSize: 12,
-  fontWeight: 600,
-};
