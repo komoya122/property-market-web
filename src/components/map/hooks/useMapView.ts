@@ -30,7 +30,7 @@ interface UseMapViewResult {
   handleZoom: (factor: number) => void;
   handleZoomRef: React.RefObject<(factor: number) => void>;
   animateView: (nextView: ViewTransform) => void;
-  zoomToSuburb: (feature: MapSuburbFeature) => void;
+  zoomToSuburb: (feature: MapSuburbFeature, drawerOpen?: boolean) => void;
   resetView: () => void;
   handlePointerDown: (event: React.PointerEvent<SVGSVGElement>) => void;
   handlePointerMove: (event: React.PointerEvent<SVGSVGElement>, canvasRef: React.RefObject<HTMLDivElement | null>) => void;
@@ -109,15 +109,16 @@ export function useMapView({
   );
 
   const zoomToSuburb = useCallback(
-    (feature: MapSuburbFeature) => {
+    (feature: MapSuburbFeature, drawerOpen?: boolean) => {
+      const isDrawerActive = drawerOpen !== undefined ? drawerOpen : isDrawerOpen;
       const [[minX, minY], [maxX, maxY]] = feature.bounds;
       const width = Math.max(0.01, maxX - minX);
       const height = Math.max(0.01, maxY - minY);
       const maxDim = Math.max(width, height);
-      const targetPixelSize = isDrawerOpen ? 180 : 230;
+      const targetPixelSize = isDrawerActive ? 180 : 230;
       const calculatedScale = targetPixelSize / maxDim;
       const targetScale = Math.min(650, Math.max(3.5, calculatedScale));
-      const targetCenterX = isDrawerOpen ? 260 : VIEW_CENTER.x;
+      const targetCenterX = isDrawerActive ? 260 : VIEW_CENTER.x;
       animateView({
         scale: targetScale,
         x: targetCenterX - feature.centroid[0] * targetScale,

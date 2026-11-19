@@ -1,4 +1,4 @@
-import { eq, and, sql, desc, asc, or, ilike } from "drizzle-orm";
+import { eq, and, sql, desc, asc, or, ilike, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   dimSuburb,
@@ -166,16 +166,24 @@ export async function getAvailableYears(): Promise<number[]> {
     const rows = await db
       .select({ year: factPropertySales.periodYear })
       .from(factPropertySales)
+      .where(
+        and(
+          gte(factPropertySales.periodYear, 2021),
+          lte(factPropertySales.periodYear, 2026),
+        ),
+      )
       .groupBy(factPropertySales.periodYear)
       .orderBy(desc(factPropertySales.periodYear));
-    const years = rows.map((r) => r.year).filter((y): y is number => typeof y === "number");
+    const years = rows
+      .map((r) => r.year)
+      .filter((y): y is number => typeof y === "number" && y >= 2021 && y <= 2026);
     if (years.length > 0) {
       return years;
     }
   } catch (err) {
     console.warn("⚠️ DB query for available years failed, falling back to default years:", err);
   }
-  return [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+  return [2026, 2025, 2024, 2023, 2022, 2021];
 }
 
 /**

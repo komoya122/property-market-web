@@ -21,6 +21,7 @@ export interface MapStateInspectionCardProps {
   left: number;
   top: number;
   onExploreSuburbs?: () => void;
+  onPointerEnter?: () => void;
 }
 
 function formatPrice(value: number | null | undefined): string {
@@ -57,6 +58,7 @@ export function MapStateInspectionCard({
   left,
   top,
   onExploreSuburbs,
+  onPointerEnter,
 }: MapStateInspectionCardProps) {
   const isSuburbMode = Boolean(featuredSuburb);
   const displayTitle = featuredSuburb?.suburb ?? stateName;
@@ -72,6 +74,7 @@ export function MapStateInspectionCard({
     <div
       role="region"
       aria-label={`${displayTitle} market summary`}
+      onPointerEnter={onPointerEnter}
       data-node-id="602:16756"
       data-name="Tooltip"
       onClick={onExploreSuburbs}

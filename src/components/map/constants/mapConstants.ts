@@ -41,7 +41,7 @@ export const MAP_VIEWBOX = { width: 880, height: 700 };
 export const STATE_ZOOM_CONFIG: Partial<
   Record<MapStateCode, { scale: number; center: [number, number] }>
 > = {
-  ACT: { center: [652.2, 495.8], scale: 58 },
+  ACT: { center: [660.4, 503.6], scale: 35 },
   TAS: { center: [604.0, 626.3], scale: 8.2 },
   VIC: { center: [593.8, 518.4], scale: 6.2 },
   NSW: { center: [598.0, 447.5], scale: 3.4 },

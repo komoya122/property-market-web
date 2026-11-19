@@ -235,22 +235,17 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   }, [featuredSuburb, mapFeatureByCode, mapFeatureByName]);
   const featuredFeatureId = featuredFeature?.id ?? null;
 
-  // Auto-zoom to featured suburb from leaderboard (not from map click)
+  // Auto-zoom to suburb on selection (from table or map)
   useEffect(() => {
     if (!featuredSuburb || !featuredFeature) {
       lastAutoZoomedSuburbRef.current = null;
       return;
     }
-    if (lastClickedFromMapRef.current === featuredFeature.id) {
-      lastClickedFromMapRef.current = null;
-      lastAutoZoomedSuburbRef.current = featuredFeature.id;
-      return;
-    }
     if (lastAutoZoomedSuburbRef.current !== featuredFeature.id) {
       lastAutoZoomedSuburbRef.current = featuredFeature.id;
-      zoomToSuburb(featuredFeature);
+      zoomToSuburb(featuredFeature, isDrawerOpen);
     }
-  }, [featuredFeature, featuredSuburb, zoomToSuburb, lastClickedFromMapRef, lastAutoZoomedSuburbRef]);
+  }, [featuredFeature, featuredSuburb, zoomToSuburb, isDrawerOpen, lastAutoZoomedSuburbRef]);
 
   // ── Choropleth Colors ────────────────────────────────────────
   const colorBySuburb = useMemo(() => {
@@ -379,9 +374,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       : null;
     if (feature) {
       lastClickedFromMapRef.current = feature.id;
+      lastAutoZoomedSuburbRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature) as SuburbLeaderboardItem);
       setIsDrawerOpen(true);
       setHoveredFeature(null);
+      zoomToSuburb(feature, true);
     } else {
       if (
         !target.closest("button") &&
@@ -492,6 +489,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
         }}
         ref={canvasRef}
+        onPointerLeave={() => setHoveredFeature(null)}
         onClick={(event) => {
           if (event.target === canvasRef.current) {
             if (selectedState === "All Australia") {
@@ -522,14 +520,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             onPointerMove={(e) => handlePointerMove(e, canvasRef)}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            onPointerLeave={(event) => {
-              const nextTarget = event.relatedTarget;
-              if (
-                !hoveredFeature &&
-                !(nextTarget instanceof Element && nextTarget.closest('[role="tooltip"]'))
-              ) {
-                setHoveredFeature(null);
-              }
+            onPointerLeave={() => {
+              setHoveredFeature(null);
             }}
             onClick={handleMapClick}
           >
@@ -667,6 +659,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             left={nationalInspectionCardPosition.left}
             top={nationalInspectionCardPosition.top}
             onExploreSuburbs={() => onStateSelect(activeNationalState)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
 
@@ -680,6 +673,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             top={inspectionCardPosition.top}
             suburbLevel={true}
             onOpenDetails={() => setIsDrawerOpen(true)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
 
@@ -692,7 +686,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           />
         )}
 
-        {hoveredFeature && hoveredSuburb && hoveredItem && hoveredFeature.id !== featuredFeatureId && (
+        {!isDrawerOpen && hoveredFeature && hoveredSuburb && hoveredItem && hoveredFeature.id !== featuredFeatureId && (
           <HoverTooltipCard
             suburb={hoveredSuburb.name}
             state={hoveredSuburb.stateCode}
@@ -718,6 +712,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             loading={isQuickInspectLoading}
             error={quickInspectError}
             onClose={() => setIsDrawerOpen(false)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
       </div>

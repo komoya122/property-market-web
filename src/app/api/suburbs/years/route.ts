@@ -18,7 +18,7 @@ export async function GET() {
   } catch (error) {
     console.error("Error on /api/suburbs/years endpoint:", error);
     return NextResponse.json(
-      { data: [2026, 2025, 2024, 2023, 2022, 2021, 2020] },
+      { data: [2026, 2025, 2024, 2023, 2022, 2021] },
       { status: 200 },
     );
   }
