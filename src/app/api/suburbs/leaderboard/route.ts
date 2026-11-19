@@ -33,9 +33,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error pada endpoint /api/suburbs/leaderboard:", error);
+    console.error("Error on /api/suburbs/leaderboard endpoint:", error);
     return NextResponse.json(
-      { error: "Gagal memproses data leaderboard." },
+      { error: "Failed to process leaderboard data." },
       { status: 500 },
     );
   }

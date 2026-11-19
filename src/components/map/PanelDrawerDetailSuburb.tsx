@@ -531,7 +531,8 @@ export function PanelDrawerDetailSuburb({
   const averageIcsea = details?.schools.averageIcseaScore ?? null;
   const nearestEliteSchool: string | null = null; // not yet available from API
   const disclaimerText =
-    "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
+    details?.disclaimer ??
+    "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation).";
 
   const isNegativeYoY = yoyChange != null && yoyChange < 0;
 

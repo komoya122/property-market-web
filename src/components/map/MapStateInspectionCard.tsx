@@ -239,16 +239,16 @@ export function MapStateInspectionCard({
           {isSuburbMode ? (
             <>
               <span style={{ fontWeight: "var(--font-weight-medium, 500)", lineHeight: "normal" }}>
-                Rank #{featuredSuburb?.rank ?? 1} ·{" "}
+                Rank #{featuredSuburb?.rank && featuredSuburb.rank > 0 ? featuredSuburb.rank : "—"} ·{" "}
               </span>
               <span style={{ fontWeight: "var(--font-weight-bold, 700)", lineHeight: "normal" }}>
-                SEIFA {featuredSuburb?.seifaDecile ?? irsadDecile ?? 10}
+                SEIFA {featuredSuburb?.seifaDecile ?? irsadDecile ?? "—"}
               </span>
             </>
           ) : (
             <>
               <span style={{ fontWeight: "var(--font-weight-medium, 500)", lineHeight: "normal" }}>
-                State Rank #{rank > 0 ? rank : 1} ·{" "}
+                State Rank #{rank > 0 ? rank : "—"} ·{" "}
               </span>
               <span style={{ fontWeight: "var(--font-weight-bold, 700)", lineHeight: "normal" }}>
                 {suburbCount != null

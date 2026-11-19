@@ -1,33 +1,33 @@
-# Dokumentasi API Endpoints — Analytics Engine (Task BE 04)
+# Analytics Engine API Endpoints Documentation (Task BE 04)
 
-Dokumentasi ini mencakup rincian REST API endpoints untuk melayani antarmuka **Leaderboard**, **Quick-Inspect Drawer**, dan **Pencarian Autocomplete** pada aplikasi `property-market-web`.
+This document details the REST API endpoints that serve the **Leaderboard**, **Quick-Inspect Drawer**, and **Autocomplete Search** interfaces in `property-market-web`.
 
 ---
 
-## 1. Endpoint Leaderboard Suburb
+## 1. Suburb Leaderboard Endpoint
 
-Mengambil daftar peringkat suburb terurut berdasarkan metrik harga median, pertumbuhan YoY %, volume penjualan, atau desil SEIFA.
+Retrieves a sorted leaderboard list of suburbs based on median price, YoY % change, sales volume, gross yield, or SEIFA decile.
 
 - **URL**: `/api/suburbs/leaderboard`
-- **Metode**: `GET`
+- **Method**: `GET`
 - **Cache-Control**: `public, s-maxage=60, stale-while-revalidate=300`
 
-### Parameter Query:
-| Parameter | Tipe | Default | Keterangan |
+### Query Parameters:
+| Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `state` | string | `all` | Kode negara bagian Australia (contoh: `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`). |
-| `property_type`| string | `houses` | Tipe properti: `houses` atau `units`. |
-| `sort_by` | string | `median_price`| Metrik pengurutan: `median_price`, `yoy_change`, `sales_volume`, `seifa_decile`, `gross_yield`. |
-| `sort_order` | string | `desc` | Arah pengurutan: `desc` (tertinggi) atau `asc` (terendah). |
-| `page` | integer | `1` | Nomor halaman (mulai dari 1). |
-| `limit` | integer | `50` | Jumlah baris per halaman (maksimal 100). |
+| `state` | string | `all` | Australian state/territory code (e.g., `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`). |
+| `property_type`| string | `houses` | Property type: `houses` or `units`. |
+| `sort_by` | string | `median_price`| Sort metric: `median_price`, `yoy_change`, `sales_volume`, `seifa_decile`, `gross_yield`. |
+| `sort_order` | string | `desc` | Sort direction: `desc` (highest first) or `asc` (lowest first). |
+| `page` | integer | `1` | Page number (starting from 1). |
+| `limit` | integer | `50` | Number of rows per page (maximum 100). |
 
-### Contoh Permintaan:
+### Example Request:
 ```http
 GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price&limit=20
 ```
 
-### Contoh Respons:
+### Example Response:
 ```json
 {
   "data": [
@@ -64,21 +64,25 @@ GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price
 
 ---
 
-## 2. Endpoint Quick-Inspect Suburb
+## 2. Suburb Quick-Inspect Endpoint
 
-Mengambil profil terpadu untuk satu suburb mencakup profil transaksi, sensus demografi ABS, skor SEIFA, sekolah sekitar ACARA, dan konteks kriminalitas.
+Retrieves an integrated profile for a single suburb, covering transaction metrics, ABS demographic census, SEIFA index scores, nearby ACARA schools, and crime context.
 
 - **URL**: `/api/suburbs/:code/quick-inspect`
-- **Metode**: `GET`
+- **Method**: `GET`
 - **Cache-Control**: `public, s-maxage=120, stale-while-revalidate=600`
 
-### Parameter Path:
-- `:code` *(wajib)*: Kode 5-digit ABS ASGS 2021 (`sal_code_2021`), misalnya `13156`.
+### Path Parameters:
+- `:code` *(required)*: 5-digit ABS ASGS 2021 code (`sal_code_2021`), e.g., `13156`.
 
-### Penanganan Missing Data (AC-4):
-Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan sebagai `null` secara konsisten tanpa menimbulkan *null reference error*.
+### Query Parameters:
+- `property_type` *(optional)*: `houses` or `units` (defaults to `houses`).
+- `year` *(optional)*: Specific transaction year (e.g., `2026`).
 
-### Contoh Respons:
+### Missing Data Handling (AC-4):
+If a suburb has data status `'not_published'`, financial metrics are returned as `null` without causing runtime errors.
+
+### Example Response:
 ```json
 {
   "data": {
@@ -98,6 +102,7 @@ Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan seb
     "marketProfile": {
       "propertyType": "Houses",
       "medianPrice": 1185000,
+      "secondaryMedianPrice": 620000,
       "medianRent": 750,
       "grossYield": 3.45,
       "salesVolume": 642,
@@ -155,33 +160,33 @@ Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan seb
       "policeAgency": "NSW Police",
       "offenceGroup": "Theft and Property"
     },
-    "disclaimer": "Informasi analitik pasar properti ini disajikan untuk tujuan riset umum dan tidak dapat dianggap sebagai rekomendasi finansial, hukum, atau investasi properti individual."
+    "disclaimer": "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data."
   }
 }
 ```
 
 ---
 
-## 3. Endpoint Autocomplete Search
+## 3. Autocomplete Search Endpoint
 
-Pencarian instan berkinerja tinggi (*latensi < 100ms*) berdasarkan nama suburb, kode pos (*postcode*), atau kode SAL.
+High-performance instant search (latency < 100ms) by suburb name, postcode, or SAL code.
 
 - **URL**: `/api/suburbs/autocomplete`
-- **Metode**: `GET`
+- **Method**: `GET`
 - **Header**: `Server-Timing: search;dur=...`
 
-### Parameter Query:
-| Parameter | Tipe | Default | Keterangan |
+### Query Parameters:
+| Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `q` | string | `""` | Kata kunci pencarian (misal: `Parra`, `Richmond`, `2150`). |
-| `limit` | integer | `10` | Batas maksimum hasil (maksimal 20). |
+| `q` | string | `""` | Search query term (e.g., `Parra`, `Richmond`, `2150`). |
+| `limit` | integer | `10` | Maximum number of results returned (maximum 20). |
 
-### Contoh Permintaan:
+### Example Request:
 ```http
 GET /api/suburbs/autocomplete?q=Rich&limit=5
 ```
 
-### Contoh Respons:
+### Example Response:
 ```json
 {
   "data": [
@@ -211,4 +216,3 @@ GET /api/suburbs/autocomplete?q=Rich&limit=5
   }
 }
 ```
-

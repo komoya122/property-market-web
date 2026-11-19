@@ -213,10 +213,10 @@ export function HoverTooltipCard({
           }}
         >
           <span style={{ fontWeight: "var(--font-weight-medium, 500)", lineHeight: "normal" }}>
-            Rank #{item.rank > 0 ? item.rank : 1} ·{" "}
+            Rank #{item.rank > 0 ? item.rank : "—"} ·{" "}
           </span>
           <span style={{ fontWeight: "var(--font-weight-bold, 700)", lineHeight: "normal" }}>
-            {item.seifaDecile != null ? `SEIFA ${item.seifaDecile}` : "IRSAD 10"}
+            {item.seifaDecile != null ? `SEIFA ${item.seifaDecile}` : "IRSAD —"}
           </span>
         </span>
       </div>

@@ -78,14 +78,14 @@ export function computeAustralianStateStats(
     });
   }
 
-  // Hitung Composite Score untuk penentuan peringkat analisa kelayakan
+  // Calculate Composite Score for feasibility analysis ranking
   const scoreMap = calculateCompositeScores(list);
   const scoredList = list.map((item) => ({
     ...item,
     compositeScore: scoreMap.get(item) ?? 0,
   }));
 
-  // Urutkan berdasarkan Composite Score tertinggi -> terendah
+  // Sort by Composite Score from highest to lowest
   scoredList.sort((a, b) => {
     if (b.compositeScore !== a.compositeScore) {
       return b.compositeScore - a.compositeScore;

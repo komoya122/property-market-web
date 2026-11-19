@@ -144,7 +144,7 @@ export interface AutocompleteItemDto {
 }
 
 const STATUTORY_DISCLAIMER =
-  "Informasi analitik pasar properti ini disajikan untuk tujuan riset umum dan tidak dapat dianggap sebagai rekomendasi finansial, hukum, atau investasi properti individual.";
+  "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
 
 function getChoroplethColor(medianPrice: number | null): string {
   if (!medianPrice) return "#9CA3AF";
@@ -158,7 +158,7 @@ function getChoroplethColor(medianPrice: number | null): string {
 
 /**
  * -----------------------------------------------------------------------------
- * 0. Endpoint Available Years: Daftar tahun periode penjualan properti di DB
+ * 0. Endpoint Available Years: List of property sales transaction years in DB
  * -----------------------------------------------------------------------------
  */
 export async function getAvailableYears(): Promise<number[]> {
@@ -358,7 +358,7 @@ export async function getLeaderboard(
     console.error("❌ DB Leaderboard query failed:", error);
   }
 
-  // Mock data dinonaktifkan — kembalikan empty result jika DB bermasalah
+  // Mock data disabled — return empty result if DB encounters an issue
   return {
     data: [],
     pagination: {
@@ -405,7 +405,7 @@ export async function getQuickInspect(
       .where(eq(geoSuburbPolygon.salCode2021, salCode2021))
       .limit(1);
 
-    // Ambil data penjualan properti sesuai tipe properti dan tahun (jika disediakan)
+    // Retrieve primary property sales matching property type and year (if provided)
     const primarySalesConditions = [eq(factPropertySales.salCode2021, salCode2021)];
     if (params?.propertyType) {
       primarySalesConditions.push(
@@ -423,7 +423,7 @@ export async function getQuickInspect(
       .orderBy(desc(factPropertySales.periodYear))
       .limit(1);
 
-    // Ambil juga data penjualan properti secondary (tipe properti sebaliknya pada periode tahun yang sama)
+    // Retrieve secondary property sales (opposite property type for the same period)
     const oppositeType =
       params?.propertyType?.toLowerCase() === "units" ? "houses" : "units";
     const secondarySalesConditions = [
@@ -441,27 +441,27 @@ export async function getQuickInspect(
       .orderBy(desc(factPropertySales.periodYear))
       .limit(1);
 
-    // Ambil data SEIFA
+    // Retrieve SEIFA data
     const seifaRows = await db
       .select()
       .from(factSeifaIndexes)
       .where(eq(factSeifaIndexes.salCode2021, salCode2021))
       .limit(1);
 
-    // Ambil data Sensus Demografi
+    // Retrieve Census Demographics data
     const censusRows = await db
       .select()
       .from(factCensusDemographics)
       .where(eq(factCensusDemographics.salCode2021, salCode2021))
       .limit(1);
 
-    // Ambil data Sekolah ACARA
+    // Retrieve ACARA Schools data
     const schoolsRows = await db
       .select()
       .from(factSchoolsAcara)
       .where(eq(factSchoolsAcara.salCode2021, salCode2021));
 
-    // Ambil data Statistik Kriminalitas
+    // Retrieve Crime Statistics data
     const crimeRows = await db
       .select()
       .from(factCrimeStats)
@@ -581,7 +581,7 @@ export async function getQuickInspect(
 
 /**
  * -----------------------------------------------------------------------------
- * 3. Endpoint Autocomplete: Pencarian instan nama suburb, postcode, dan state (< 100ms)
+ * 3. Endpoint Autocomplete: Instant search by suburb name, postcode, and state (< 100ms)
  * -----------------------------------------------------------------------------
  */
 export async function searchSuburbsAutocomplete(
@@ -631,6 +631,6 @@ export async function searchSuburbsAutocomplete(
     console.error("❌ DB Autocomplete query failed");
   }
 
-  // Mock data dinonaktifkan — kembalikan empty array jika DB bermasalah
+  // Mock data disabled — return empty array if DB encounters an issue
   return [];
 }

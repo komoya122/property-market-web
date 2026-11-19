@@ -31,9 +31,9 @@ export async function GET(request: NextRequest) {
       },
     );
   } catch (error) {
-    console.error("Error pada endpoint autocomplete:", error);
+    console.error("Error on autocomplete endpoint:", error);
     return NextResponse.json(
-      { error: "Gagal memproses pencarian autocomplete." },
+      { error: "Failed to process autocomplete search." },
       { status: 500 },
     );
   }

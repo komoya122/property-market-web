@@ -7,10 +7,10 @@ export interface ScorableItem {
 }
 
 /**
- * Bobot analisa kelayakan pasar:
- * - 40% YoY Growth (Potensi pertumbuhan modal / capital growth momentum)
- * - 30% IRSAD Decile (Keunggulan sosio-ekonomi dan daya beli wilayah)
- * - 30% Median Price (Nilai kapital / benchmark pasar)
+ * Market feasibility analysis weights:
+ * - 40% YoY Growth (Capital growth momentum)
+ * - 30% IRSAD Decile (Socio-economic advantage and regional purchasing power)
+ * - 30% Median Price (Capital asset valuation / market benchmark)
  */
 export const COMPOSITE_WEIGHTS = {
   yoy: 0.4,
@@ -19,8 +19,8 @@ export const COMPOSITE_WEIGHTS = {
 };
 
 /**
- * Menghitung composite feasibility score (0 - 100) untuk kumpulan item (State atau Suburb).
- * Menggunakan normalisasi Min-Max scaling pada masing-masing variabel.
+ * Calculates composite feasibility scores (0 - 100) for a collection of items (States or Suburbs).
+ * Uses Min-Max feature scaling on each variable.
  */
 export function calculateCompositeScores<T extends ScorableItem>(
   items: T[],
