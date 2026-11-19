@@ -33,21 +33,63 @@ property-market-web/
 ├── src/
 │   ├── app/
 │   │   ├── (public)/
-│   │   │   ├── page.tsx                    # landing + ringkasan pasar
+│   │   │   ├── page.tsx                    # landing + dashboard pasar (leaderboard & choropleth)
 │   │   │   └── suburb/[code]/page.tsx      # detail suburb
 │   │   ├── (app)/
 │   │   │   ├── market/page.tsx            # peta pasar + filter indikator
 │   │   │   ├── compare/page.tsx            # bandingkan suburb
-│   │   │   └── watchlist/page.tsx              # daftar pantauan
+│   │   │   └── watchlist/page.tsx          # daftar pantauan
 │   │   ├── (admin)/
 │   │   │   └── admin/page.tsx              # status pipeline, versi model
 │   │   └── api/
 │   │       ├── analytics/route.ts          # memanggil model-api
-│   │       ├── suburbs/route.ts            # data suburb dari DB
-│   │       ├── watchlist/route.ts              # CRUD daftar pantauan
+│   │       ├── suburbs/                    # data suburb dari DB & quick-inspect
+│   │       │   ├── route.ts
+│   │       │   └── [code]/quick-inspect/route.ts
+│   │       ├── watchlist/route.ts          # CRUD daftar pantauan
 │   │       └── health/route.ts
 │   ├── components/
-│   │   ├── map/                            # choropleth, legend, popup
+│   │   ├── home/                           # dashboard kontrol, leaderboard, filter kualitas & risiko
+│   │   │   ├── DonutChart.tsx
+│   │   │   ├── EmptyState.tsx
+│   │   │   ├── FilterQualityRisk.tsx       # popover filter kombinasi (Quality & Risk)
+│   │   │   ├── HomeNavbar.tsx
+│   │   │   ├── PropertyTypeToggle.tsx
+│   │   │   ├── ResetViewButton.tsx
+│   │   │   ├── SearchableDropdown.tsx      # multi-select & searchable filter state/suburb
+│   │   │   ├── StateFilterDropdown.tsx
+│   │   │   ├── SuburbLeaderboard.tsx       # tabel ranking suburb & state
+│   │   │   ├── SuburbSearchBox.tsx
+│   │   │   ├── TablePagerBar.tsx           # pagination table
+│   │   │   ├── ThemeToggle.tsx             # light/dark mode switcher
+│   │   │   └── YearFilterDropdown.tsx
+│   │   ├── map/                            # modul peta interaktif choropleth Australia
+│   │   │   ├── constants/
+│   │   │   │   └── mapConstants.ts         # konstanta viewBox, center, zoom presets per state, label
+│   │   │   ├── hooks/
+│   │   │   │   ├── useMapData.ts           # load TopoJSON & ResizeObserver dimensi canvas
+│   │   │   │   ├── useMapView.ts           # pan, zoom wheel/controls, drag gesture, animasi viewport
+│   │   │   │   ├── useNationalView.ts      # view nasional (All Australia), beacon dot, leader line
+│   │   │   │   └── useSuburbSelection.ts   # status drawer suburb & fetch data quick-inspect
+│   │   │   ├── states/                     # layer polygon & boundary khusus per state (NSW, VIC, QLD, dsb.)
+│   │   │   ├── types/
+│   │   │   │   └── mapTypes.ts             # tipe & interface (props, transform, tooltip)
+│   │   │   ├── utils/
+│   │   │   │   └── mapUtils.ts             # utilitas normalisasi nama, format key, unpublished fallback
+│   │   │   ├── AustraliaMap.tsx            # komponen orkestrasi peta utama & canvas SVG
+│   │   │   ├── AustraliaStateMap.tsx
+│   │   │   ├── HoverTooltipCard.tsx        # floating tooltip saat hover suburb
+│   │   │   ├── MapFloatingControls.tsx     # tombol zoom in / out
+│   │   │   ├── MapLegendBar.tsx            # batang gradien skala harga choropleth
+│   │   │   ├── MapStateInspectionCard.tsx  # kartu inspeksi state level nasional
+│   │   │   ├── MapStateLayer.tsx
+│   │   │   ├── MapSuburbInspectionCard.tsx # kartu ringkasan suburb yang aktif dipilih
+│   │   │   ├── MapSuburbTierPanel.tsx      # panel 6 tier suburb teratas
+│   │   │   ├── MarketDataNotice.tsx
+│   │   │   ├── NationalMapLayer.tsx        # layer peta choropleth nasional (8 state & territory)
+│   │   │   ├── PanelDrawerDetailSuburb.tsx # drawer detail quick-inspect suburb (SEIFA, ICSEA, tren)
+│   │   │   ├── StateLocator.tsx            # mini locator map pojok kanan bawah
+│   │   │   └── StateSuburbMap.tsx          # render polygon suburb level state
 │   │   ├── filters/                        # pemilih indikator, periode, state
 │   │   ├── data-quality/                   # badge kualitas data
 │   │   └── ui/                             # komponen dasar
@@ -55,14 +97,23 @@ property-market-web/
 │   │   ├── db/
 │   │   │   ├── client.ts
 │   │   │   ├── schema.ts                   # tabel aplikasi (schema app)
+│   │   │   ├── seed.ts                     # seeding data awal
 │   │   │   └── queries/                    # query baca schema analytics
+│   │   ├── geo/                            # utilitas geospasial & kalkulasi choropleth
+│   │   │   ├── choropleth.ts               # skala warna log/linear, interpolasi rona warna
+│   │   │   ├── compositeScore.ts           # perangkingan komposit suburb
+│   │   │   ├── stateStats.ts               # kalkulasi statistik agregat per state
+│   │   │   └── topojsonLoader.ts           # parser & loader boundary TopoJSON SAL/STE
 │   │   ├── model-client.ts                 # fetch ke FastAPI + timeout + token
 │   │   ├── auth/                           # konfigurasi auth, helper role
 │   │   ├── rate-limit.ts
 │   │   └── env.ts                          # validasi env (zod)
 │   ├── styles/
+│   │   ├── globals.css                     # style global, scrollbar & CSS variables
 │   │   └── tokens.css                      # design tokens dari DESIGN.md
 │   └── types/
+│       ├── market.ts                       # tipe data pasar, suburb, property type, state
+│       ├── mapshaper.d.ts                  # deklarasi modul parser TopoJSON
 │       └── model-api.d.ts                  # GENERATED dari OpenAPI, jangan edit
 ├── drizzle/                                # migrasi tabel aplikasi
 ├── contracts/
@@ -70,7 +121,7 @@ property-market-web/
 ├── scripts/
 │   └── generate-types.sh
 ├── tests/
-│   ├── unit/
+│   ├── unit/                               # pengujian unit komponen, mapping, & choropleth
 │   ├── e2e/                                # Playwright
 │   └── contract/                           # cek kompatibilitas OpenAPI
 ├── .github/workflows/ci.yml

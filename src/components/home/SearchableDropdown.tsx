@@ -540,63 +540,6 @@ export function SearchableDropdown({
             )}
           </div>
 
-          {/* Multi-select Done Toolbar */}
-          {multiSelect && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "6px 8px",
-                borderTop: "1px solid #E9E9E9",
-                marginTop: 4,
-                fontSize: 12,
-                color: "var(--color-text-muted, #909090)",
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-              }}
-            >
-              <span>
-                {currentValues.length === 0
-                  ? "All suburbs"
-                  : `${currentValues.length} selected`}
-              </span>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                {currentValues.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onValuesChange?.([])}
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--color-danger-900, #D93333)",
-                      fontSize: 12,
-                      cursor: "pointer",
-                      padding: 0,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Clear
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  style={{
-                    border: "none",
-                    background: "var(--color-primary-900, #F46523)",
-                    color: "#FFFFFF",
-                    fontSize: 12,
-                    cursor: "pointer",
-                    padding: "3px 10px",
-                    borderRadius: 4,
-                    fontWeight: 600,
-                  }}
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>

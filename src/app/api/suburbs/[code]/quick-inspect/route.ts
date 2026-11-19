@@ -4,7 +4,7 @@ import { getQuickInspect } from "@/lib/db/queries/analytics";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ code: string }> },
 ) {
   try {
@@ -17,7 +17,12 @@ export async function GET(
       );
     }
 
-    const data = await getQuickInspect(code.trim());
+    const { searchParams } = new URL(request.url);
+    const propertyType = searchParams.get("property_type") || undefined;
+    const yearParam = searchParams.get("year");
+    const year = yearParam ? parseInt(yearParam, 10) : undefined;
+
+    const data = await getQuickInspect(code.trim(), { propertyType, year });
 
     if (!data) {
       return NextResponse.json(

@@ -711,7 +711,8 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("$3,403,000");
     expect(markup).toContain("-4.1%");
     expect(markup).toContain("Median Unit");
-    expect(markup).toContain("$1,070,000");
+    // secondaryMedianPrice not provided in fixture → shows "—" (no data)
+    expect(markup).toContain("—");
 
     // 3 Stat Cards
     expect(markup).toContain("Sales volume");
@@ -739,7 +740,8 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("AVG school ICSEA (catchment)");
     expect(markup).toContain("1100");
     expect(markup).toContain("Nearest elite school");
-    expect(markup).toContain("2.3 km");
+    // nearestEliteSchool not yet available from API → shows "—"
+    expect(markup).toContain("—");
 
     // Disclaimer
     expect(markup).toContain(
@@ -748,6 +750,35 @@ describe("Figma map detail components", () => {
     expect(markup).toContain(
       "ABS 2021",
     );
+  });
+
+  it("synchronizes PanelDrawerDetailSuburb median price with table item per year", () => {
+    // When table item has a specific median price per year (e.g. $2,150,000), drawer displays it
+    const markup = renderToStaticMarkup(
+      React.createElement(PanelDrawerDetailSuburb, {
+        suburb: {
+          id: "1028",
+          rank: 2,
+          suburb: "Paddington",
+          state: "NSW",
+          medianPrice: 2_150_000,
+          yoyChange: 3.5,
+          volume: 52,
+          seifaDecile: 9,
+          colorHex: "#F46523",
+          dataStatus: "published",
+          coordinates: { x: 0, y: 0 },
+        },
+        propertyType: "houses",
+        details: null,
+        loading: false,
+        error: null,
+        onClose: () => {},
+      }),
+    );
+
+    expect(markup).toContain("$2,150,000");
+    expect(markup).toContain("Paddington");
   });
 
   it("dynamically formats SEIFA decile descriptors and colors matching Figma 621:25382 specification", () => {
