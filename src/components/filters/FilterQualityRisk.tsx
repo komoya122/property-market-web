@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 import { DropdownOption, SearchableDropdown } from "./SearchableDropdown";
 
 export interface QualityFilters {

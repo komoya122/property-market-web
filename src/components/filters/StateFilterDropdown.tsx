@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AustraliaState, PropertyType } from "@/types/market";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 
 interface StateFilterDropdownProps {
   value: AustraliaState;

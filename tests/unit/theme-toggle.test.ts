@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ThemeToggle } from "@/components/home/ThemeToggle";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 
 describe("ThemeToggle Component", () => {
