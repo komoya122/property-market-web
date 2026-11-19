@@ -318,8 +318,8 @@ export function SeifaDecileTooltip({
 
 interface SeifaDonutProps {
   label: string;
-  score: number;
-  decile: number;
+  score: number | null;
+  decile: number | null;
   isUnits?: boolean;
   defaultColor?: string;
   defaultTrackColor?: string;
@@ -340,10 +340,15 @@ function SeifaDonut({
   const radius = 28.667;
   const strokeWidth = 7.67;
   const circumference = 2 * Math.PI * radius; // ≈ 180.12
-  const clampedDecile = Math.min(10, Math.max(0, decile));
-  const strokeDashoffset = circumference - (clampedDecile / 10) * circumference;
 
-  const descriptorInfo = getDecileDescriptor(decile, isUnits);
+  // When no data, show empty donut track + "—"
+  const hasData = decile != null && score != null;
+  const clampedDecile = hasData ? Math.min(10, Math.max(0, decile!)) : 0;
+  const strokeDashoffset = hasData
+    ? circumference - (clampedDecile / 10) * circumference
+    : circumference; // empty arc
+
+  const descriptorInfo = hasData ? getDecileDescriptor(decile!, isUnits) : { color: "transparent", trackColor: "var(--color-border, #E9E9E9)", label: "—" };
   const color = defaultColor ?? descriptorInfo.color;
   const trackColor = defaultTrackColor ?? descriptorInfo.trackColor;
 
@@ -368,7 +373,7 @@ function SeifaDonut({
           placeItems: "center",
           flexShrink: 0,
         }}
-        title={`${label}: Decile ${decile} (${score}) - ${descriptorInfo.label}`}
+        title={hasData ? `${label}: Decile ${decile} (${score}) - ${descriptorInfo.label}` : `${label}: No data`}
       >
         <svg
           width={size}
@@ -396,7 +401,7 @@ function SeifaDonut({
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke={color}
+            stroke={hasData ? color : "transparent"}
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
@@ -414,7 +419,7 @@ function SeifaDonut({
           }}
           data-node-id={`${dataNodeId};328:13367`}
         >
-          {decile}
+          {hasData ? decile : "—"}
         </span>
       </div>
       <div
@@ -443,7 +448,7 @@ function SeifaDonut({
             fontSize: 10,
             fontWeight: 400,
             lineHeight: "15px",
-            color: color,
+            color: hasData ? color : "var(--color-text-muted, #909090)",
             whiteSpace: "nowrap",
           }}
         >
@@ -451,7 +456,7 @@ function SeifaDonut({
         </span>
         {/* Hidden screen-reader info for decile text and score */}
         <span style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 1, height: 1, overflow: "hidden" }}>
-          Decile {decile} ({score})
+          {hasData ? `Decile ${decile} (${score})` : "No data"}
         </span>
       </div>
     </div>
@@ -506,29 +511,29 @@ export function PanelDrawerDetailSuburb({
   const yoyChange =
     suburb.yoyChange !== null && suburb.yoyChange !== undefined
       ? suburb.yoyChange
-      : (market?.priceChange12mPct ?? -4.1);
+      : (market?.priceChange12mPct ?? null);
   const salesVolume =
     suburb.volume !== null && suburb.volume !== undefined
       ? suburb.volume
-      : (market?.salesVolume ?? 65);
+      : (market?.salesVolume ?? null);
   const grossYield =
     suburb.grossYield !== null && suburb.grossYield !== undefined
       ? suburb.grossYield
-      : (market?.grossYield ?? 2.2);
+      : (market?.grossYield ?? null);
 
-  const irsadScore = seifa?.irsadScore ?? 1175;
-  const irsadDecile = seifa?.irsadDecile ?? suburb.seifaDecile ?? 10;
-  const ierScore = seifa?.ierScore ?? 1135;
-  const ierDecile = seifa?.ierDecile ?? 10;
-  const ieoScore = seifa?.ieoScore ?? 1094;
-  const ieoDecile = seifa?.ieoDecile ?? 9;
+  const irsadScore = seifa?.irsadScore ?? null;
+  const irsadDecile = seifa?.irsadDecile ?? null;
+  const ierScore = seifa?.ierScore ?? null;
+  const ierDecile = seifa?.ierDecile ?? null;
+  const ieoScore = seifa?.ieoScore ?? null;
+  const ieoDecile = seifa?.ieoDecile ?? null;
 
-  const averageIcsea = details?.schools.averageIcseaScore ?? 1100;
-  const nearestEliteSchool = "2.3 km";
+  const averageIcsea = details?.schools.averageIcseaScore ?? null;
+  const nearestEliteSchool: string | null = null; // not yet available from API
   const disclaimerText =
     "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
 
-  const isNegativeYoY = yoyChange < 0;
+  const isNegativeYoY = yoyChange != null && yoyChange < 0;
 
   return (
     <aside
@@ -1047,7 +1052,7 @@ export function PanelDrawerDetailSuburb({
                 color: "var(--color-text)",
               }}
             >
-              {salesVolume}
+              {salesVolume != null ? salesVolume : "—"}
             </span>
             <span
               data-node-id="328:13242"
@@ -1106,7 +1111,7 @@ export function PanelDrawerDetailSuburb({
                 color: "var(--color-text)",
               }}
             >
-              {grossYield}%
+              {grossYield != null ? `${grossYield}%` : "—"}
             </span>
             <span
               data-node-id="328:13248"
@@ -1453,7 +1458,7 @@ export function PanelDrawerDetailSuburb({
                 color: "var(--color-text)",
               }}
             >
-              {averageIcsea}
+              {averageIcsea != null ? averageIcsea : "—"}
             </span>
           </div>
         </div>
@@ -1558,7 +1563,7 @@ export function PanelDrawerDetailSuburb({
                 color: "var(--color-text)",
               }}
             >
-              {nearestEliteSchool}
+              {nearestEliteSchool != null ? nearestEliteSchool : "—"}
             </span>
           </div>
         </div>

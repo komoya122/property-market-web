@@ -740,7 +740,8 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("AVG school ICSEA (catchment)");
     expect(markup).toContain("1100");
     expect(markup).toContain("Nearest elite school");
-    expect(markup).toContain("2.3 km");
+    // nearestEliteSchool not yet available from API → shows "—"
+    expect(markup).toContain("—");
 
     // Disclaimer
     expect(markup).toContain(
