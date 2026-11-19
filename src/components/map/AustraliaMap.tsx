@@ -235,22 +235,17 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   }, [featuredSuburb, mapFeatureByCode, mapFeatureByName]);
   const featuredFeatureId = featuredFeature?.id ?? null;
 
-  // Auto-zoom to featured suburb from leaderboard (not from map click)
+  // Auto-zoom to suburb on selection (from table or map)
   useEffect(() => {
     if (!featuredSuburb || !featuredFeature) {
       lastAutoZoomedSuburbRef.current = null;
       return;
     }
-    if (lastClickedFromMapRef.current === featuredFeature.id) {
-      lastClickedFromMapRef.current = null;
-      lastAutoZoomedSuburbRef.current = featuredFeature.id;
-      return;
-    }
     if (lastAutoZoomedSuburbRef.current !== featuredFeature.id) {
       lastAutoZoomedSuburbRef.current = featuredFeature.id;
-      zoomToSuburb(featuredFeature);
+      zoomToSuburb(featuredFeature, isDrawerOpen);
     }
-  }, [featuredFeature, featuredSuburb, zoomToSuburb, lastClickedFromMapRef, lastAutoZoomedSuburbRef]);
+  }, [featuredFeature, featuredSuburb, zoomToSuburb, isDrawerOpen, lastAutoZoomedSuburbRef]);
 
   // ── Choropleth Colors ────────────────────────────────────────
   const colorBySuburb = useMemo(() => {
@@ -379,9 +374,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       : null;
     if (feature) {
       lastClickedFromMapRef.current = feature.id;
+      lastAutoZoomedSuburbRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature) as SuburbLeaderboardItem);
       setIsDrawerOpen(true);
       setHoveredFeature(null);
+      zoomToSuburb(feature, true);
     } else {
       if (
         !target.closest("button") &&
