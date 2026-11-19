@@ -49,20 +49,16 @@ property-market-web/
 │   │       ├── watchlist/route.ts          # CRUD daftar pantauan
 │   │       └── health/route.ts
 │   ├── components/
-│   │   ├── home/                           # dashboard kontrol, leaderboard, filter kualitas & risiko
-│   │   │   ├── DonutChart.tsx
-│   │   │   ├── EmptyState.tsx
-│   │   │   ├── FilterQualityRisk.tsx       # popover filter kombinasi (Quality & Risk)
+│   │   ├── home/                           # komponen spesifik dashboard utama
+│   │   │   ├── hooks/
+│   │   │   │   ├── useDashboardData.ts     # fetch leaderboard & years, komposit skor, agregasi
+│   │   │   │   └── useDashboardState.ts    # state kontrol & sinkronisasi peta <-> leaderboard
 │   │   │   ├── HomeNavbar.tsx
-│   │   │   ├── PropertyTypeToggle.tsx
 │   │   │   ├── ResetViewButton.tsx
-│   │   │   ├── SearchableDropdown.tsx      # multi-select & searchable filter state/suburb
-│   │   │   ├── StateFilterDropdown.tsx
 │   │   │   ├── SuburbLeaderboard.tsx       # tabel ranking suburb & state
 │   │   │   ├── SuburbSearchBox.tsx
-│   │   │   ├── TablePagerBar.tsx           # pagination table
-│   │   │   ├── ThemeToggle.tsx             # light/dark mode switcher
-│   │   │   └── YearFilterDropdown.tsx
+│   │   │   ├── dashboardLayout.module.css
+│   │   │   └── homeStyles.ts               # style inline bersama (tahap migrasi ke CSS Modules)
 │   │   ├── map/                            # modul peta interaktif choropleth Australia
 │   │   │   ├── constants/
 │   │   │   │   └── mapConstants.ts         # konstanta viewBox, center, zoom presets per state, label
@@ -90,9 +86,18 @@ property-market-web/
 │   │   │   ├── PanelDrawerDetailSuburb.tsx # drawer detail quick-inspect suburb (SEIFA, ICSEA, tren)
 │   │   │   ├── StateLocator.tsx            # mini locator map pojok kanan bawah
 │   │   │   └── StateSuburbMap.tsx          # render polygon suburb level state
-│   │   ├── filters/                        # pemilih indikator, periode, state
+│   │   ├── filters/                        # pemilih indikator, periode, state, & kualitas
+│   │   │   ├── FilterQualityRisk.tsx
+│   │   │   ├── PropertyTypeToggle.tsx
+│   │   │   ├── SearchableDropdown.tsx
+│   │   │   ├── StateFilterDropdown.tsx
+│   │   │   └── YearFilterDropdown.tsx
 │   │   ├── data-quality/                   # badge kualitas data
-│   │   └── ui/                             # komponen dasar
+│   │   └── ui/                             # komponen dasar reusable
+│   │       ├── DonutChart.tsx
+│   │       ├── EmptyState.tsx
+│   │       ├── TablePagerBar.tsx
+│   │       └── ThemeToggle.tsx
 │   ├── lib/
 │   │   ├── db/
 │   │   │   ├── client.ts

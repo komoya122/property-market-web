@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");

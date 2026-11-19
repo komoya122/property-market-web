@@ -10,14 +10,14 @@ import {
   STATE_RANK_HEAT_COLORS,
   STATE_RANK_HEAT_COLORS_UNITS,
 } from "@/components/map/AustraliaStateMap";
-import { EmptyState } from "./EmptyState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   DEFAULT_QUALITY_FILTERS,
   FilterQualityRisk,
   QualityFilters,
-} from "./FilterQualityRisk";
+} from "@/components/filters/FilterQualityRisk";
 import homeStyles from "./homeStyles";
-import { TablePagerBar } from "./TablePagerBar";
+import { TablePagerBar } from "@/components/ui/TablePagerBar";
 
 interface SuburbLeaderboardProps {
   propertyType: PropertyType;

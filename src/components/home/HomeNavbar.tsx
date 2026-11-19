@@ -4,10 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { AustraliaState, PropertyType } from "@/types/market";
 import homeStyles from "./homeStyles";
-import { PropertyTypeToggle } from "./PropertyTypeToggle";
-import { StateFilterDropdown } from "./StateFilterDropdown";
+import { PropertyTypeToggle } from "@/components/filters/PropertyTypeToggle";
+import { StateFilterDropdown } from "@/components/filters/StateFilterDropdown";
 import { SuburbSearchBox } from "./SuburbSearchBox";
-import { YearFilterDropdown } from "./YearFilterDropdown";
+import { YearFilterDropdown } from "@/components/filters/YearFilterDropdown";
 
 interface HomeNavbarProps {
   propertyType: PropertyType;

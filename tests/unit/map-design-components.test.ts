@@ -6,13 +6,13 @@ import {
   IrsadTooltipHeader,
   SuburbLeaderboard,
 } from "@/components/home/SuburbLeaderboard";
-import { TablePagerBar } from "@/components/home/TablePagerBar";
-import { StateFilterDropdown } from "@/components/home/StateFilterDropdown";
-import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
+import { TablePagerBar } from "@/components/ui/TablePagerBar";
+import { StateFilterDropdown } from "@/components/filters/StateFilterDropdown";
+import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/filters/FilterQualityRisk";
 import {
   SearchableDropdown,
   getInitialOrderedOptions,
-} from "@/components/home/SearchableDropdown";
+} from "@/components/filters/SearchableDropdown";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { MapLegendBar } from "@/components/map/MapLegendBar";
 import { MapSuburbInspectionCard } from "@/components/map/MapSuburbInspectionCard";

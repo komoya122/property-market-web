@@ -1,6 +1,6 @@
 import React from "react";
 import { PropertyType } from "@/types/market";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 
 interface PropertyTypeToggleProps {
   value: PropertyType;
