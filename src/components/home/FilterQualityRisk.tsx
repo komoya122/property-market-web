@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
+import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
 import homeStyles from "./homeStyles";
 import { DropdownOption, SearchableDropdown } from "./SearchableDropdown";
 
@@ -55,6 +55,7 @@ interface FilterQualityRiskProps {
   allSuburbs?: SuburbLeaderboardItem[];
   selectedState?: AustraliaState;
   initialOpen?: boolean;
+  propertyType?: PropertyType;
   onApply: (filters: QualityFilters) => void;
   onReset: () => void;
 }
@@ -65,6 +66,7 @@ export function FilterQualityRisk({
   allSuburbs = [],
   selectedState = "All Australia",
   initialOpen = false,
+  propertyType = "houses",
   onApply,
   onReset,
 }: FilterQualityRiskProps) {
@@ -176,6 +178,11 @@ export function FilterQualityRisk({
     Math.max(0, ((draft.minimumSeifaDecile - 1) / (10 - 1)) * 100),
   );
 
+  const isUnits = propertyType === "units";
+  const sliderActiveColor = isUnits
+    ? "var(--color-secondary-900)"
+    : "var(--color-primary-900)";
+
   return (
     <div
       style={{
@@ -233,6 +240,7 @@ export function FilterQualityRisk({
           aria-label="Quality and risk filters"
           data-node-id="375:36379"
           data-name="Filter Quality & Risk"
+          data-property-type={propertyType}
         >
           {/* Header (Figma I375:36379;375:36314) */}
           <div
@@ -329,9 +337,10 @@ export function FilterQualityRisk({
                 options={stateOptions}
                 onChange={(val) => handleStateChange(val as AustraliaState)}
                 placeholder="All States"
-                searchPlaceholder="Search suburb"
+                searchPlaceholder="Search state"
                 dataNodeId="599:41722"
                 dataName="Dropdown / State Filter"
+                propertyType={propertyType}
               />
             </div>
 
@@ -369,6 +378,7 @@ export function FilterQualityRisk({
                 searchPlaceholder="Search suburb"
                 dataNodeId="599:31145"
                 dataName="Dropdown / Suburbs"
+                propertyType={propertyType}
               />
             </div>
 
@@ -435,8 +445,9 @@ export function FilterQualityRisk({
                       set("maximumMedianPrice", Number(event.target.value))
                     }
                     className="figma-range-slider"
+                    data-property-type={propertyType}
                     style={{
-                      background: `linear-gradient(to right, #F46523 0%, #F46523 ${pricePercent}%, #E9E9E9 ${pricePercent}%, #E9E9E9 100%)`,
+                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${pricePercent}%, #E9E9E9 ${pricePercent}%, #E9E9E9 100%)`,
                     }}
                     aria-label="Max Median Price"
                   />
@@ -496,8 +507,9 @@ export function FilterQualityRisk({
                       set("minimumSeifaDecile", Number(event.target.value))
                     }
                     className="figma-range-slider"
+                    data-property-type={propertyType}
                     style={{
-                      background: `linear-gradient(to right, #F46523 0%, #F46523 ${irsadPercent}%, #E9E9E9 ${irsadPercent}%, #E9E9E9 100%)`,
+                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${irsadPercent}%, #E9E9E9 ${irsadPercent}%, #E9E9E9 100%)`,
                     }}
                     aria-label="IRSAD"
                   />
@@ -548,7 +560,9 @@ export function FilterQualityRisk({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "#F46523",
+                background: isUnits
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)",
                 color: "#FFFFFF",
                 borderRadius: 8,
                 border: "none",

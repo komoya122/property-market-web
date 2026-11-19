@@ -153,7 +153,7 @@ export default function HomePage() {
           };
         });
 
-        // Hitung Composite Score untuk penentuan ranking default seluruh suburb
+        // Calculate Composite Score for default nationwide suburb ranking
         const scoreMap = calculateCompositeScores(mapped);
         const sortedByComposite = [...mapped].sort((a, b) => {
           const scoreA = scoreMap.get(a) ?? -1;
@@ -323,7 +323,7 @@ export default function HomePage() {
     setSelectedSuburb(null);
     setIsDrawerOpen(false);
     if (state === "All Australia") {
-      // Reset ke national view
+      // Reset to national view
       setActiveMapState(null);
       setSelectedState("All Australia");
       setQualityFilters((prev) => ({
@@ -334,10 +334,10 @@ export default function HomePage() {
       }));
     } else {
       const st = state as Exclude<AustraliaState, "All Australia">;
-      // Hanya tampilkan card tooltip state di national view,
-      // JANGAN navigasi ke suburb view (setSelectedState tetap "All Australia")
+      // Show state inspection tooltip card in national view;
+      // DO NOT navigate to suburb view (keep selectedState as "All Australia")
       setActiveMapState(st);
-      // selectedState tetap "All Australia" agar map stay di national view
+      // selectedState remains "All Australia" so the map stays in national view
     }
   };
 

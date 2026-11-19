@@ -7,6 +7,7 @@ import {
   SuburbLeaderboard,
 } from "@/components/home/SuburbLeaderboard";
 import { TablePagerBar } from "@/components/home/TablePagerBar";
+import { StateFilterDropdown } from "@/components/home/StateFilterDropdown";
 import { FilterQualityRisk, DEFAULT_QUALITY_FILTERS } from "@/components/home/FilterQualityRisk";
 import {
   SearchableDropdown,
@@ -745,10 +746,7 @@ describe("Figma map detail components", () => {
 
     // Disclaimer
     expect(markup).toContain(
-      "State Valuer-General",
-    );
-    expect(markup).toContain(
-      "ABS 2021",
+      "does not constitute an official property valuation",
     );
   });
 
@@ -1249,6 +1247,60 @@ describe("Figma map detail components", () => {
       }),
     );
     expect(unitsInspectionCard).toContain("var(--color-secondary-900)");
+  });
+
+  it("applies secondary teal palette to dropdowns, filter controls, and leaderboard rows when propertyType is units", () => {
+    // 1. StateFilterDropdown with propertyType="units"
+    const unitsStateMarkup = renderToStaticMarkup(
+      React.createElement(StateFilterDropdown, {
+        value: "NSW",
+        onChange: () => {},
+        propertyType: "units",
+      }),
+    );
+    expect(unitsStateMarkup).toContain("New South Wales");
+
+    // 2. FilterQualityRisk with propertyType="units"
+    const unitsFilterMarkup = renderToStaticMarkup(
+      React.createElement(FilterQualityRisk, {
+        filters: DEFAULT_QUALITY_FILTERS,
+        initialOpen: true,
+        propertyType: "units",
+        onApply: () => {},
+        onReset: () => {},
+      }),
+    );
+    expect(unitsFilterMarkup).toContain("var(--color-secondary-900)");
+    expect(unitsFilterMarkup).toContain('data-property-type="units"');
+
+    // 3. SearchableDropdown with propertyType="units" in multiSelect mode
+    const unitsDropdownMarkup = renderToStaticMarkup(
+      React.createElement(SearchableDropdown, {
+        multiSelect: true,
+        values: ["Coogee", "Paddington"],
+        options: [
+          { value: "Coogee", label: "Coogee" },
+          { value: "Paddington", label: "Paddington" },
+        ],
+        propertyType: "units",
+      }),
+    );
+    expect(unitsDropdownMarkup).toContain("var(--color-secondary-900)");
+    expect(unitsDropdownMarkup).toContain("var(--color-secondary-50)");
+
+    // 4. SuburbLeaderboard with propertyType="units" renders data-property-type="units"
+    const unitsLeaderboardMarkup = renderToStaticMarkup(
+      React.createElement(SuburbLeaderboard, {
+        propertyType: "units",
+        selectedState: "NSW",
+        suburbs: sampleSuburbs,
+        selectedSuburb: null,
+        onSuburbSelect: () => {},
+        onHoverStateChange: () => {},
+        scaleType: "log",
+      }),
+    );
+    expect(unitsLeaderboardMarkup).toContain('data-property-type="units"');
   });
 
   it("renders IRSAD header tooltip without negative bottom overflow clipping", () => {

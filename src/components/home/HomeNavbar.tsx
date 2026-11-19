@@ -103,7 +103,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
 
     <div style={homeStyles.navControls} data-node-id="116:721" data-name="Controls">
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
-      <StateFilterDropdown value={selectedState} onChange={onStateChange} />
+      <StateFilterDropdown value={selectedState} onChange={onStateChange} propertyType={propertyType} />
       <YearFilterDropdown
         value={selectedYear}
         onChange={onYearChange ?? (() => {})}

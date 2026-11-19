@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { PropertyType } from "@/types/market";
 
 export interface DropdownOption {
   value: string;
@@ -25,6 +26,7 @@ export interface SearchableDropdownProps {
   dataNodeId?: string;
   dataName?: string;
   id?: string;
+  propertyType?: PropertyType;
 }
 
 export function getInitialOrderedOptions(
@@ -73,12 +75,14 @@ export function SearchableDropdown({
   dataNodeId,
   dataName,
   id,
+  propertyType = "houses",
 }: SearchableDropdownProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [hoveredOpt, setHoveredOpt] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const isUnits = propertyType === "units";
 
   const currentValues = useMemo(() => {
     if (multiSelect) {
@@ -290,8 +294,12 @@ export function SearchableDropdown({
                 justifyContent: "center",
                 padding: "1px 6px",
                 borderRadius: 10,
-                background: "var(--color-primary-50, #FEF0E9)",
-                color: "var(--color-primary-900, #F46523)",
+                background: isUnits
+                  ? "var(--color-secondary-50)"
+                  : "var(--color-primary-50)",
+                color: isUnits
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)",
                 fontSize: 11,
                 fontWeight: 700,
                 lineHeight: "14px",
@@ -485,7 +493,9 @@ export function SearchableDropdown({
                       padding: "8px 12px",
                       border: "none",
                       borderRadius: 4,
-                      background: isHovered ? "var(--color-primary-900, #F46523)" : "transparent",
+                      background: isHovered
+                        ? (isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)")
+                        : "transparent",
                       color: isHovered ? "#FFFFFF" : "#212121",
                       fontWeight: isSelected ? 600 : 400,
                       fontSize: 14,
@@ -526,7 +536,13 @@ export function SearchableDropdown({
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                           <path
                             d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                            stroke={isHovered ? "#FFFFFF" : "var(--color-primary-900, #F46523)"}
+                            stroke={
+                              isHovered
+                                ? "#FFFFFF"
+                                : (isUnits
+                                    ? "var(--color-secondary-900)"
+                                    : "var(--color-primary-900)")
+                            }
                             strokeWidth="1.75"
                             strokeLinecap="round"
                             strokeLinejoin="round"

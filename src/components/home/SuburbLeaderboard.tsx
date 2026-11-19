@@ -554,6 +554,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
           availableSuburbs={availableSuburbNames}
           allSuburbs={allSuburbs ?? suburbs}
           selectedState={selectedState}
+          propertyType={propertyType}
           onApply={(next) => {
             if (next.state !== selectedState && onStateSelect) {
               onStateSelect(next.state);
@@ -623,7 +624,9 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                       ? "var(--color-secondary-50)"
                       : "var(--color-table-row-selected)"
                     : hovered
-                      ? "var(--color-table-row-hover)"
+                      ? propertyType === "units"
+                        ? "var(--color-secondary-50)"
+                        : "var(--color-table-row-hover)"
                       : "transparent";
 
                   const isHighlighted = isSelected || hovered;
@@ -830,7 +833,9 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     ? "var(--color-secondary-50)"
                     : "var(--color-table-row-selected)"
                   : hovered
-                    ? "var(--color-table-row-hover)"
+                    ? propertyType === "units"
+                      ? "var(--color-secondary-50)"
+                      : "var(--color-table-row-hover)"
                     : "transparent";
 
                 const activeCellStyle: React.CSSProperties = {

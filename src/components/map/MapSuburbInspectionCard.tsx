@@ -208,7 +208,7 @@ export function MapSuburbInspectionCard({
           }}
         >
           <span style={{ fontWeight: "var(--font-weight-medium, 500)" }}>
-            Rank #{item.rank > 0 ? item.rank : "1"} ·{" "}
+            Rank #{item.rank > 0 ? item.rank : "—"} ·{" "}
           </span>
           <span style={{ fontWeight: "var(--font-weight-bold, 700)" }}>
             {suburbLevel ? irsadLabel : `IRSAD ${item.seifaDecile ?? "—"}`}
