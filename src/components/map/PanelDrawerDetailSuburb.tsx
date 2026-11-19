@@ -42,6 +42,7 @@ interface PanelDrawerDetailSuburbProps {
   loading: boolean;
   error: string | null;
   onClose: () => void;
+  onPointerEnter?: () => void;
 }
 
 function formatCurrency(value: number | null | undefined): string {
@@ -481,6 +482,7 @@ export function PanelDrawerDetailSuburb({
   loading,
   error,
   onClose,
+  onPointerEnter,
 }: PanelDrawerDetailSuburbProps) {
   const market = details?.marketProfile;
   const identity = details?.identity;
@@ -538,6 +540,7 @@ export function PanelDrawerDetailSuburb({
 
   return (
     <aside
+      onPointerEnter={onPointerEnter}
       data-node-id="328:13158"
       data-name="Quick-Inspect Suburb Drawer"
       style={{

@@ -125,7 +125,12 @@ export function useDashboardData({
       })
       .then((json) => {
         if (json?.data && json.data.length > 0) {
-          const strYears = json.data.map(String);
+          const strYears = json.data
+            .map(String)
+            .filter((y) => {
+              const num = parseInt(y, 10);
+              return num >= 2021 && num <= 2026;
+            });
           setAvailableYears(strYears);
           const latestYear = strYears[0] ?? "2026";
           onDefaultYearLoaded?.(latestYear);

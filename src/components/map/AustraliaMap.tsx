@@ -492,6 +492,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
         }}
         ref={canvasRef}
+        onPointerLeave={() => setHoveredFeature(null)}
         onClick={(event) => {
           if (event.target === canvasRef.current) {
             if (selectedState === "All Australia") {
@@ -522,14 +523,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             onPointerMove={(e) => handlePointerMove(e, canvasRef)}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            onPointerLeave={(event) => {
-              const nextTarget = event.relatedTarget;
-              if (
-                !hoveredFeature &&
-                !(nextTarget instanceof Element && nextTarget.closest('[role="tooltip"]'))
-              ) {
-                setHoveredFeature(null);
-              }
+            onPointerLeave={() => {
+              setHoveredFeature(null);
             }}
             onClick={handleMapClick}
           >
@@ -667,6 +662,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             left={nationalInspectionCardPosition.left}
             top={nationalInspectionCardPosition.top}
             onExploreSuburbs={() => onStateSelect(activeNationalState)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
 
@@ -680,6 +676,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             top={inspectionCardPosition.top}
             suburbLevel={true}
             onOpenDetails={() => setIsDrawerOpen(true)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
 
@@ -692,7 +689,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           />
         )}
 
-        {hoveredFeature && hoveredSuburb && hoveredItem && hoveredFeature.id !== featuredFeatureId && (
+        {!isDrawerOpen && hoveredFeature && hoveredSuburb && hoveredItem && hoveredFeature.id !== featuredFeatureId && (
           <HoverTooltipCard
             suburb={hoveredSuburb.name}
             state={hoveredSuburb.stateCode}
@@ -718,6 +715,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             loading={isQuickInspectLoading}
             error={quickInspectError}
             onClose={() => setIsDrawerOpen(false)}
+            onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
       </div>
