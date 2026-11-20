@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
 import type { AustraliaMapData } from "@/lib/geo/topojsonLoader";
 import type { AustralianStateStat } from "@/lib/geo/stateStats";

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
-import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
+import type { SuburbLeaderboardItem } from "@/types/market";
 import { getChoroplethColor, NO_DATA_COLOR } from "@/lib/geo/choropleth";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
 import { calculateCompositeScores } from "@/lib/geo/compositeScore";
@@ -86,7 +86,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     svgRef,
     didDragRef,
     handleZoom,
-    handleZoomRef,
     zoomToSuburb,
     handlePointerDown,
     handlePointerMove,
