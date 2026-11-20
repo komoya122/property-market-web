@@ -28,8 +28,6 @@ const LEGEND_COLORS_UNITS = [
   "var(--color-secondary-900)",
 ] as const;
 
-const LEGEND_COLORS = LEGEND_COLORS_HOUSES;
-
 function formatCompactCurrency(value: number | null) {
   if (value == null || !Number.isFinite(value)) return "—";
   if (value >= 1_000_000) {
@@ -42,7 +40,6 @@ function formatCompactCurrency(value: number | null) {
 export function MapLegendBar({
   minimum,
   maximum,
-  viewportCount,
   propertyType = "houses",
 }: MapLegendBarProps) {
   const legendColors = propertyType === "units" ? LEGEND_COLORS_UNITS : LEGEND_COLORS_HOUSES;
