@@ -25,11 +25,24 @@ describe("Analytics Engine - Quick-Inspect", () => {
         expect(res.demographics.medianAge).toBeGreaterThan(0);
       }
 
-      // 4. Sekolah ACARA
+      // 4. Sekolah ACARA & Nearest Elite School
       expect(res.schools.totalSchools).toBeGreaterThanOrEqual(0);
+      expect(res.schools).toHaveProperty("nearestEliteSchool");
 
-      // 5. Statutory Disclaimer
-      expect(res.disclaimer).toContain("Informasi analitik pasar properti");
+      // 5. Normalisasi Crime & Kualitas Data
+      if (res.crime && res.crime.ratePer1kPop != null) {
+        expect(res.crime.ratePer100kPop).toBeCloseTo(
+          res.crime.ratePer1kPop * 100,
+          1,
+        );
+      }
+      expect(res.dataQuality).toBeDefined();
+      expect(res.dataQuality?.label).toBe("Lengkap");
+
+      // 6. Statutory Disclaimer
+      expect(res.disclaimer).toContain(
+        "does not constitute an official property valuation",
+      );
     }
   });
 
@@ -50,8 +63,9 @@ describe("Analytics Engine - Quick-Inspect", () => {
       expect(res.marketProfile.dataStatus).toBe("not_published");
       expect(res.marketProfile.medianPrice).toBeNull();
       expect(res.marketProfile.grossYield).toBeNull();
+      expect(res.dataQuality?.level).toBe("limited");
+      expect(res.dataQuality?.label).toBe("Terbatas");
       expect(res.disclaimer).toBeDefined();
     }
   });
 });
-

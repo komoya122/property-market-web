@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getQuickInspect } from "@/lib/db/queries/analytics";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import {
+  formatZodValidationError,
+  quickInspectQuerySchema,
+  salCodeParamSchema,
+  searchParamsToObject,
+} from "@/lib/validators/market-explorer";
 
 export const dynamic = "force-dynamic";
 
@@ -7,27 +14,41 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ code: string }> },
 ) {
+  const { headers: rateHeaders, blockedResponse } = enforceRateLimit(request);
+  if (blockedResponse) return blockedResponse;
+
   try {
     const { code } = await params;
+    const parsedCode = salCodeParamSchema.safeParse(code);
 
-    if (!code || code.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Suburb code (sal_code_2021) parameter is required." },
-        { status: 400 },
-      );
+    if (!parsedCode.success) {
+      return NextResponse.json(formatZodValidationError(parsedCode.error), {
+        status: 400,
+        headers: rateHeaders,
+      });
     }
 
     const { searchParams } = new URL(request.url);
-    const propertyType = searchParams.get("property_type") || undefined;
-    const yearParam = searchParams.get("year");
-    const year = yearParam ? parseInt(yearParam, 10) : undefined;
+    const parsedQuery = quickInspectQuerySchema.safeParse(
+      searchParamsToObject(searchParams),
+    );
 
-    const data = await getQuickInspect(code.trim(), { propertyType, year });
+    if (!parsedQuery.success) {
+      return NextResponse.json(formatZodValidationError(parsedQuery.error), {
+        status: 400,
+        headers: rateHeaders,
+      });
+    }
+
+    const data = await getQuickInspect(parsedCode.data, {
+      propertyType: parsedQuery.data.propertyType,
+      year: parsedQuery.data.year,
+    });
 
     if (!data) {
       return NextResponse.json(
-        { error: `Suburb data with code ${code} was not found.` },
-        { status: 404 },
+        { error: `Suburb data with code ${parsedCode.data} was not found.` },
+        { status: 404, headers: rateHeaders },
       );
     }
 
@@ -36,6 +57,7 @@ export async function GET(
       {
         status: 200,
         headers: {
+          ...rateHeaders,
           "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
         },
       },
@@ -44,8 +66,7 @@ export async function GET(
     console.error("Error on quick-inspect endpoint:", error);
     return NextResponse.json(
       { error: "Failed to retrieve suburb market profile." },
-      { status: 500 },
+      { status: 500, headers: rateHeaders },
     );
   }
 }
-

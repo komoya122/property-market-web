@@ -1,4 +1,16 @@
-import { eq, and, sql, desc, or, ilike, gte, lte } from "drizzle-orm";
+import {
+  eq,
+  and,
+  sql,
+  desc,
+  or,
+  ilike,
+  gte,
+  lte,
+  isNull,
+  asc,
+  type SQL,
+} from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   dimSuburb,
@@ -7,22 +19,43 @@ import {
   factCensusDemographics,
   factSchoolsAcara,
   factCrimeStats,
+  factMacroCashRate,
   geoSuburbPolygon,
 } from "@/lib/db/schema";
-// NOTE: Mock data imports disabled — data sepenuhnya dari database
-// import {
-//   MOCK_HOUSES_LEADERBOARD,
-//   MOCK_UNITS_LEADERBOARD,
-// } from "@/data/mock-leaderboard";
+import { calculateCompositeScores } from "@/lib/geo/compositeScore";
+import { computeAustralianStateStats } from "@/lib/geo/stateStats";
+import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
+
+export type DataQualityLevel = "complete" | "partial" | "limited";
+export type DataQualityLabel = "Lengkap" | "Sebagian" | "Terbatas";
+
+export interface DataQualityInfo {
+  level: DataQualityLevel;
+  label: DataQualityLabel;
+  availableInputs: number;
+  totalInputs: number;
+}
 
 export interface LeaderboardParams {
   state?: string;
   propertyType?: "houses" | "units" | "Houses" | "Units";
   year?: number;
-  sortBy?: "median_price" | "yoy_change" | "sales_volume" | "seifa_decile" | "gross_yield";
+  sortBy?:
+    | "median_price"
+    | "yoy_change"
+    | "sales_volume"
+    | "seifa_decile"
+    | "gross_yield"
+    | "composite_score";
   sortOrder?: "asc" | "desc";
   page?: number;
   limit?: number;
+  query?: string;
+  suburbs?: string[];
+  maxMedianPrice?: number;
+  minSeifaDecile?: number;
+  observedOnly?: boolean;
+  minInputs?: number;
 }
 
 export interface LeaderboardItemDto {
@@ -30,6 +63,7 @@ export interface LeaderboardItemDto {
   salCode2021: string;
   suburb: string;
   state: string;
+  postcode?: string | null;
   propertyType: string;
   medianPrice: number | null;
   medianRent: number | null;
@@ -37,7 +71,9 @@ export interface LeaderboardItemDto {
   yoyChange: number | null;
   salesVolume: number | null;
   seifaDecile: number | null;
+  compositeScore?: number | null;
   dataStatus: string;
+  dataQuality?: DataQualityInfo;
   colorHex: string;
   coordinates: {
     lat: number | null;
@@ -114,6 +150,7 @@ export interface QuickInspectDto {
   schools: {
     totalSchools: number;
     averageIcseaScore: number | null;
+    nearestEliteSchool: string | null;
     items: Array<{
       schoolId: string;
       schoolName: string;
@@ -127,9 +164,11 @@ export interface QuickInspectDto {
     financialYear: string | null;
     incidentCount: number | null;
     ratePer1kPop: number | null;
+    ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
   } | null;
+  dataQuality?: DataQualityInfo;
   disclaimer: string;
 }
 
@@ -143,17 +182,133 @@ export interface AutocompleteItemDto {
   centroidLon: number | null;
 }
 
+export interface MacroCashRateDto {
+  yearMonth: string;
+  cashRateTarget: number | null;
+  mortgageOwnerVariableNew: number | null;
+  mortgageOwnerFixedNew: number | null;
+  mortgageInvestorVariableNew: number | null;
+  bankLendingSpread: number | null;
+}
+
+export interface StateMarketSummaryDto {
+  code: Exclude<AustraliaState, "All Australia">;
+  name: string;
+  rank: number;
+  compositeScore: number;
+  medianPrice: number;
+  yoyChange: number | null;
+  irsadDecile: number;
+  suburbCount: number;
+  totalSuburbs: number;
+  notPublishedCount: number;
+  dataQuality: DataQualityLevel;
+  featuredSuburb: {
+    salCode2021: string;
+    suburb: string;
+    medianPrice: number | null;
+    yoyChange: number | null;
+    seifaDecile: number | null;
+    rank: number;
+  } | null;
+}
+
+export interface StateMarketSummariesResponse {
+  data: StateMarketSummaryDto[];
+  macro: MacroCashRateDto | null;
+  meta: {
+    propertyType: "houses" | "units";
+    year: number | null;
+  };
+}
+
 const STATUTORY_DISCLAIMER =
   "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
 
-function getChoroplethColor(medianPrice: number | null): string {
-  if (!medianPrice) return "#9CA3AF";
+const TOTAL_QUALITY_INPUTS = 5;
+
+export function evaluateSuburbDataQuality(input: {
+  dataStatus: string;
+  medianPrice: number | null;
+  grossYield: number | null;
+  yoyChange: number | null;
+  salesVolume: number | null;
+  seifaDecile: number | null;
+}): DataQualityInfo {
+  const availableInputs = [
+    input.medianPrice,
+    input.grossYield,
+    input.yoyChange,
+    input.salesVolume,
+    input.seifaDecile,
+  ].filter((value) => value != null).length;
+
+  if (input.dataStatus === "not_published" || availableInputs <= 1) {
+    return {
+      level: "limited",
+      label: "Terbatas",
+      availableInputs,
+      totalInputs: TOTAL_QUALITY_INPUTS,
+    };
+  }
+
+  if (availableInputs >= 4) {
+    return {
+      level: "complete",
+      label: "Lengkap",
+      availableInputs,
+      totalInputs: TOTAL_QUALITY_INPUTS,
+    };
+  }
+
+  return {
+    level: "partial",
+    label: "Sebagian",
+    availableInputs,
+    totalInputs: TOTAL_QUALITY_INPUTS,
+  };
+}
+
+function getChoroplethColor(
+  medianPrice: number | null,
+  propertyType: "houses" | "units" = "houses",
+): string {
+  if (!medianPrice || medianPrice <= 0) return "#9CA3AF";
+  if (propertyType === "units") {
+    if (medianPrice >= 3_000_000) return "#01684B";
+    if (medianPrice >= 2_500_000) return "#1A775D";
+    if (medianPrice >= 2_000_000) return "#34866F";
+    if (medianPrice >= 1_500_000) return "#4D9581";
+    if (medianPrice >= 1_000_000) return "#67A493";
+    return "#CCE1DB";
+  }
+
   if (medianPrice >= 3_000_000) return "#9E2A0A";
   if (medianPrice >= 2_500_000) return "#EA580C";
   if (medianPrice >= 2_000_000) return "#F97316";
   if (medianPrice >= 1_500_000) return "#FB923C";
   if (medianPrice >= 1_000_000) return "#FDBA74";
   return "#FED7AA";
+}
+
+function haversineDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return earthRadiusKm * c;
 }
 
 /**
@@ -188,7 +343,7 @@ export async function getAvailableYears(): Promise<number[]> {
 
 /**
  * -----------------------------------------------------------------------------
- * 1. Endpoint Leaderboard: Query data suburb terurut + filter state/tipe + paginasi
+ * 1. Endpoint Leaderboard: Query data suburb terurut + filter state/tipe/kualitas + paginasi
  * -----------------------------------------------------------------------------
  */
 export async function getLeaderboard(
@@ -202,10 +357,18 @@ export async function getLeaderboard(
     sortOrder = "desc",
     page = 1,
     limit = 50,
+    query,
+    suburbs,
+    maxMedianPrice,
+    minSeifaDecile,
+    observedOnly,
+    minInputs,
   } = params;
 
+  const normalizedTypeLower =
+    propertyType.toLowerCase() === "units" ? "units" : "houses";
   const normalizedPropertyType =
-    propertyType.toLowerCase() === "units" ? "Units" : "Houses";
+    normalizedTypeLower === "units" ? "Units" : "Houses";
   const isSpecificYear = typeof year === "number" && !isNaN(year) && year > 1900;
   const targetPeriodYear = isSpecificYear ? year : null;
 
@@ -229,59 +392,147 @@ export async function getLeaderboard(
     .as("latest_periods");
 
   try {
-    // Bangun kondisi filter untuk dim_suburb
-    const conditions = [];
+    const conditions: SQL[] = [];
 
-    if (state && state.toLowerCase() !== "all" && state.toLowerCase() !== "all australia") {
+    if (
+      state &&
+      state.toLowerCase() !== "all" &&
+      state.toLowerCase() !== "all australia"
+    ) {
       conditions.push(eq(dimSuburb.stateCode, state.toUpperCase()));
+    }
+
+    const trimmedQuery = query?.trim();
+    if (trimmedQuery) {
+      const searchPattern = `%${trimmedQuery}%`;
+      const queryCondition = or(
+        ilike(dimSuburb.suburbName, searchPattern),
+        ilike(dimSuburb.postcode, searchPattern),
+        ilike(dimSuburb.salCode2021, searchPattern),
+      );
+      if (queryCondition) conditions.push(queryCondition);
+    }
+
+    if (suburbs && suburbs.length > 0) {
+      const suburbConditions = suburbs
+        .map((term) => term.trim())
+        .filter((term) => term.length > 0)
+        .map((term) =>
+          or(
+            ilike(dimSuburb.suburbName, `%${term}%`),
+            eq(dimSuburb.salCode2021, term),
+          ),
+        )
+        .filter((cond): cond is SQL => cond !== undefined);
+
+      if (suburbConditions.length > 0) {
+        const anySuburb = or(...suburbConditions);
+        if (anySuburb) conditions.push(anySuburb);
+      }
+    }
+
+    if (observedOnly) {
+      conditions.push(eq(factPropertySales.dataStatus, "published"));
+    }
+
+    if (maxMedianPrice != null && Number.isFinite(maxMedianPrice)) {
+      const maxPriceCondition = or(
+        isNull(factPropertySales.medianPrice),
+        eq(factPropertySales.dataStatus, "not_published"),
+        lte(sql`CAST(${factPropertySales.medianPrice} AS numeric)`, maxMedianPrice),
+      );
+      if (maxPriceCondition) conditions.push(maxPriceCondition);
+    }
+
+    if (minSeifaDecile != null && Number.isFinite(minSeifaDecile)) {
+      const minSeifaCondition = or(
+        isNull(factSeifaIndexes.irsadDecile),
+        gte(factSeifaIndexes.irsadDecile, minSeifaDecile),
+      );
+      if (minSeifaCondition) conditions.push(minSeifaCondition);
+    }
+
+    if (minInputs != null && minInputs > 0) {
+      const inputCountExpr = sql<number>`(
+        CASE WHEN COALESCE(${factPropertySales.dataStatus}, 'not_published') <> 'not_published' AND ${factPropertySales.medianPrice} IS NOT NULL THEN 1 ELSE 0 END +
+        CASE WHEN COALESCE(${factPropertySales.dataStatus}, 'not_published') <> 'not_published' AND ${factPropertySales.grossYield} IS NOT NULL THEN 1 ELSE 0 END +
+        CASE WHEN COALESCE(${factPropertySales.dataStatus}, 'not_published') <> 'not_published' AND ${factPropertySales.priceChange12mPct} IS NOT NULL THEN 1 ELSE 0 END +
+        CASE WHEN COALESCE(${factPropertySales.dataStatus}, 'not_published') <> 'not_published' AND ${factPropertySales.salesVolume} IS NOT NULL THEN 1 ELSE 0 END +
+        CASE WHEN ${factSeifaIndexes.irsadDecile} IS NOT NULL THEN 1 ELSE 0 END
+      )`;
+      conditions.push(gte(inputCountExpr, minInputs));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Hitung total items dari seluruh suburb yang terdaftar di dimensi suburb
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(dimSuburb)
+      .leftJoin(
+        latestPeriods,
+        eq(dimSuburb.salCode2021, latestPeriods.salCode2021),
+      )
+      .leftJoin(
+        factPropertySales,
+        and(
+          eq(dimSuburb.salCode2021, factPropertySales.salCode2021),
+          eq(factPropertySales.periodYear, latestPeriods.periodYear),
+          eq(factPropertySales.propertyType, normalizedPropertyType),
+        ),
+      )
+      .leftJoin(
+        factSeifaIndexes,
+        eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021),
+      )
       .where(whereClause);
 
     const totalDbCount = Number(countResult[0]?.count ?? 0);
 
-    // Jika di database ada data suburb, ambil dari DB
     if (totalDbCount > 0) {
-      // Tentukan sort expression dengan NULLS LAST agar suburb dengan data aktual muncul di atas
-      let sortExpr;
+      const publishedPriceExpr = sql`CASE WHEN ${factPropertySales.dataStatus} <> 'not_published' THEN ${factPropertySales.medianPrice} ELSE NULL END`;
+      const publishedYoyExpr = sql`CASE WHEN ${factPropertySales.dataStatus} <> 'not_published' THEN ${factPropertySales.priceChange12mPct} ELSE NULL END`;
+      const publishedVolumeExpr = sql`CASE WHEN ${factPropertySales.dataStatus} <> 'not_published' THEN ${factPropertySales.salesVolume} ELSE NULL END`;
+      const publishedYieldExpr = sql`CASE WHEN ${factPropertySales.dataStatus} <> 'not_published' THEN ${factPropertySales.grossYield} ELSE NULL END`;
+
+      let sortExpr: SQL;
       switch (sortBy) {
         case "yoy_change":
-          sortExpr = sortOrder === "asc"
-            ? sql`${factPropertySales.priceChange12mPct} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
-            : sql`${factPropertySales.priceChange12mPct} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
+          sortExpr =
+            sortOrder === "asc"
+              ? sql`${publishedYoyExpr} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+              : sql`${publishedYoyExpr} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "sales_volume":
-          sortExpr = sortOrder === "asc"
-            ? sql`${factPropertySales.salesVolume} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
-            : sql`${factPropertySales.salesVolume} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
+          sortExpr =
+            sortOrder === "asc"
+              ? sql`${publishedVolumeExpr} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+              : sql`${publishedVolumeExpr} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "gross_yield":
-          sortExpr = sortOrder === "asc"
-            ? sql`${factPropertySales.grossYield} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
-            : sql`${factPropertySales.grossYield} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
+          sortExpr =
+            sortOrder === "asc"
+              ? sql`${publishedYieldExpr} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+              : sql`${publishedYieldExpr} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "seifa_decile":
-          sortExpr = sortOrder === "asc"
-            ? sql`${factSeifaIndexes.irsadDecile} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
-            : sql`${factSeifaIndexes.irsadDecile} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
+          sortExpr =
+            sortOrder === "asc"
+              ? sql`${factSeifaIndexes.irsadDecile} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+              : sql`${factSeifaIndexes.irsadDecile} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
         case "median_price":
         default:
-          sortExpr = sortOrder === "asc"
-            ? sql`${factPropertySales.medianPrice} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
-            : sql`${factPropertySales.medianPrice} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
+          sortExpr =
+            sortOrder === "asc"
+              ? sql`${publishedPriceExpr} ASC NULLS LAST, ${dimSuburb.suburbName} ASC`
+              : sql`${publishedPriceExpr} DESC NULLS LAST, ${dimSuburb.suburbName} ASC`;
           break;
       }
 
       const offset = (page - 1) * limit;
+      const isCompositeSort = sortBy === "composite_score";
 
-      const rows = await db
+      const baseQuery = db
         .select({
           salCode2021: dimSuburb.salCode2021,
           suburbName: dimSuburb.suburbName,
@@ -312,41 +563,93 @@ export async function getLeaderboard(
             eq(factPropertySales.propertyType, normalizedPropertyType),
           ),
         )
-        .leftJoin(factSeifaIndexes, eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021))
+        .leftJoin(
+          factSeifaIndexes,
+          eq(dimSuburb.salCode2021, factSeifaIndexes.salCode2021),
+        )
         .where(whereClause)
-        .orderBy(sortExpr)
-        .limit(limit)
-        .offset(offset);
+        .orderBy(sortExpr);
 
-      const items: LeaderboardItemDto[] = rows.map((row, idx) => {
+      const rows = isCompositeSort
+        ? await baseQuery
+        : await baseQuery.limit(limit).offset(offset);
+
+      const mappedDraft = rows.map((row) => {
         const isPublished = row.dataStatus !== "not_published";
         const price =
           isPublished && row.medianPrice != null ? Number(row.medianPrice) : null;
+        const medianRent =
+          isPublished && row.medianRent != null ? Number(row.medianRent) : null;
+        const grossYield =
+          isPublished && row.grossYield != null ? Number(row.grossYield) : null;
+        const yoyChange =
+          isPublished && row.priceChange12mPct != null
+            ? Number(row.priceChange12mPct)
+            : null;
+        const salesVolume =
+          isPublished && row.salesVolume != null ? Number(row.salesVolume) : null;
+        const seifaDecile = row.seifaDecile ?? null;
+
         return {
-          rank: offset + idx + 1,
           salCode2021: row.salCode2021,
           suburb: row.suburbName,
           state: row.stateCode,
+          postcode: row.postcode ?? null,
           propertyType: row.propertyType,
           medianPrice: price,
-          medianRent:
-            isPublished && row.medianRent != null ? Number(row.medianRent) : null,
-          grossYield:
-            isPublished && row.grossYield != null ? Number(row.grossYield) : null,
-          yoyChange:
-            isPublished && row.priceChange12mPct != null
-              ? Number(row.priceChange12mPct)
-              : null,
-          salesVolume: isPublished && row.salesVolume != null ? Number(row.salesVolume) : null,
-          seifaDecile: row.seifaDecile ?? null,
+          medianRent,
+          grossYield,
+          yoyChange,
+          salesVolume,
+          seifaDecile,
           dataStatus: row.dataStatus,
-          colorHex: getChoroplethColor(price),
+          dataQuality: evaluateSuburbDataQuality({
+            dataStatus: row.dataStatus,
+            medianPrice: price,
+            grossYield,
+            yoyChange,
+            salesVolume,
+            seifaDecile,
+          }),
+          colorHex: getChoroplethColor(price, normalizedTypeLower),
           coordinates: {
             lat: row.centroidLat ? Number(row.centroidLat) : null,
             lon: row.centroidLon ? Number(row.centroidLon) : null,
           },
         };
       });
+
+      const scoreMap = calculateCompositeScores(mappedDraft);
+      const scoredItems = mappedDraft.map((item) => {
+        const rawScore = scoreMap.get(item);
+        return {
+          ...item,
+          compositeScore: rawScore != null && rawScore >= 0 ? rawScore : null,
+        };
+      });
+
+      let finalSlice = scoredItems;
+      if (isCompositeSort) {
+        scoredItems.sort((a, b) => {
+          const scoreA = a.compositeScore ?? -1;
+          const scoreB = b.compositeScore ?? -1;
+          if (scoreA !== scoreB) {
+            return sortOrder === "asc" ? scoreA - scoreB : scoreB - scoreA;
+          }
+          const priceA = a.medianPrice ?? 0;
+          const priceB = b.medianPrice ?? 0;
+          if (priceA !== priceB) {
+            return sortOrder === "asc" ? priceA - priceB : priceB - priceA;
+          }
+          return a.suburb.localeCompare(b.suburb);
+        });
+        finalSlice = scoredItems.slice(offset, offset + limit);
+      }
+
+      const items: LeaderboardItemDto[] = finalSlice.map((item, idx) => ({
+        rank: offset + idx + 1,
+        ...item,
+      }));
 
       const totalPages = Math.ceil(totalDbCount / limit) || 1;
 
@@ -366,7 +669,6 @@ export async function getLeaderboard(
     console.error("❌ DB Leaderboard query failed:", error);
   }
 
-  // Mock data disabled — return empty result if DB encounters an issue
   return {
     data: [],
     pagination: {
@@ -406,14 +708,12 @@ export async function getQuickInspect(
       return null;
     }
 
-    // Ambil data poligon/bounding box jika ada
     const polygonRows = await db
       .select()
       .from(geoSuburbPolygon)
       .where(eq(geoSuburbPolygon.salCode2021, salCode2021))
       .limit(1);
 
-    // Retrieve primary property sales matching property type and year (if provided)
     const primarySalesConditions = [eq(factPropertySales.salCode2021, salCode2021)];
     if (params?.propertyType) {
       primarySalesConditions.push(
@@ -431,7 +731,6 @@ export async function getQuickInspect(
       .orderBy(desc(factPropertySales.periodYear))
       .limit(1);
 
-    // Retrieve secondary property sales (opposite property type for the same period)
     const oppositeType =
       params?.propertyType?.toLowerCase() === "units" ? "houses" : "units";
     const secondarySalesConditions = [
@@ -449,44 +748,92 @@ export async function getQuickInspect(
       .orderBy(desc(factPropertySales.periodYear))
       .limit(1);
 
-    // Retrieve SEIFA data
     const seifaRows = await db
       .select()
       .from(factSeifaIndexes)
       .where(eq(factSeifaIndexes.salCode2021, salCode2021))
       .limit(1);
 
-    // Retrieve Census Demographics data
     const censusRows = await db
       .select()
       .from(factCensusDemographics)
       .where(eq(factCensusDemographics.salCode2021, salCode2021))
       .limit(1);
 
-    // Retrieve ACARA Schools data
     const schoolsRows = await db
       .select()
       .from(factSchoolsAcara)
       .where(eq(factSchoolsAcara.salCode2021, salCode2021));
 
-    // Retrieve Crime Statistics data
     const crimeRows = await db
       .select()
       .from(factCrimeStats)
       .where(eq(factCrimeStats.salCode2021, salCode2021))
       .limit(1);
 
-    // Olah rata-rata ICSEA
     let totalIcsea = 0;
     let validIcseaCount = 0;
+    let topLocalSchool: { name: string; icsea: number } | null = null;
     for (const sc of schoolsRows) {
-      if (sc.icseaScore) {
+      if (sc.icseaScore != null) {
         totalIcsea += sc.icseaScore;
         validIcseaCount++;
+        if (!topLocalSchool || sc.icseaScore > topLocalSchool.icsea) {
+          topLocalSchool = { name: sc.schoolName, icsea: sc.icseaScore };
+        }
       }
     }
 
-    const avgIcsea = validIcseaCount > 0 ? Math.round(totalIcsea / validIcseaCount) : null;
+    let nearestEliteSchool: string | null = topLocalSchool?.name ?? null;
+    if (!nearestEliteSchool) {
+      const stateSchools = await db
+        .select({
+          schoolName: factSchoolsAcara.schoolName,
+          icseaScore: factSchoolsAcara.icseaScore,
+          latitude: factSchoolsAcara.latitude,
+          longitude: factSchoolsAcara.longitude,
+        })
+        .from(factSchoolsAcara)
+        .innerJoin(
+          dimSuburb,
+          eq(factSchoolsAcara.salCode2021, dimSuburb.salCode2021),
+        )
+        .where(
+          and(
+            eq(dimSuburb.stateCode, suburb.stateCode),
+            gte(factSchoolsAcara.icseaScore, 1000),
+          ),
+        )
+        .orderBy(desc(factSchoolsAcara.icseaScore))
+        .limit(100);
+
+      const subLat = suburb.centroidLat ? Number(suburb.centroidLat) : null;
+      const subLon = suburb.centroidLon ? Number(suburb.centroidLon) : null;
+
+      if (subLat != null && subLon != null) {
+        let bestDist = Number.POSITIVE_INFINITY;
+        for (const candidate of stateSchools) {
+          if (candidate.latitude && candidate.longitude) {
+            const dist = haversineDistanceKm(
+              subLat,
+              subLon,
+              Number(candidate.latitude),
+              Number(candidate.longitude),
+            );
+            if (dist < bestDist) {
+              bestDist = dist;
+              nearestEliteSchool = candidate.schoolName;
+            }
+          }
+        }
+      }
+      if (!nearestEliteSchool && stateSchools[0]) {
+        nearestEliteSchool = stateSchools[0].schoolName;
+      }
+    }
+
+    const avgIcsea =
+      validIcseaCount > 0 ? Math.round(totalIcsea / validIcseaCount) : null;
     const sales = salesRows[0];
     const secondarySales = secondarySalesRows[0];
     const isNotPublished = !sales || sales.dataStatus === "not_published";
@@ -494,6 +841,30 @@ export async function getQuickInspect(
     const seifa = seifaRows[0];
     const census = censusRows[0];
     const crime = crimeRows[0];
+
+    const medianPrice =
+      isNotPublished || sales?.medianPrice == null
+        ? null
+        : Number(sales.medianPrice);
+    const medianRent =
+      isNotPublished || sales?.medianRent == null
+        ? null
+        : Number(sales.medianRent);
+    const grossYield =
+      isNotPublished || sales?.grossYield == null
+        ? null
+        : Number(sales.grossYield);
+    const salesVolume = isNotPublished ? null : (sales?.salesVolume ?? null);
+    const priceChange12mPct =
+      isNotPublished || sales?.priceChange12mPct == null
+        ? null
+        : Number(sales.priceChange12mPct);
+    const dataStatus = sales?.dataStatus ?? "not_published";
+
+    const crimeRatePer1k =
+      crime?.ratePer1kPop != null ? Number(crime.ratePer1kPop) : null;
+    const crimeRatePer100k =
+      crimeRatePer1k != null ? Number((crimeRatePer1k * 100).toFixed(1)) : null;
 
     return {
       identity: {
@@ -511,20 +882,23 @@ export async function getQuickInspect(
       },
       marketProfile: {
         propertyType: sales?.propertyType ?? (params?.propertyType || "Houses"),
-        medianPrice: isNotPublished || sales?.medianPrice == null ? null : Number(sales.medianPrice),
+        medianPrice,
         secondaryMedianPrice:
           !secondarySales ||
           secondarySales.dataStatus === "not_published" ||
           secondarySales.medianPrice == null
             ? null
             : Number(secondarySales.medianPrice),
-        medianRent: isNotPublished || sales?.medianRent == null ? null : Number(sales.medianRent),
-        grossYield: isNotPublished || sales?.grossYield == null ? null : Number(sales.grossYield),
-        salesVolume: isNotPublished ? null : sales?.salesVolume ?? null,
-        priceChange12mPct: isNotPublished || sales?.priceChange12mPct == null ? null : Number(sales.priceChange12mPct),
-        vacancyRate: isNotPublished || !sales?.vacancyRate ? null : Number(sales.vacancyRate),
+        medianRent,
+        grossYield,
+        salesVolume,
+        priceChange12mPct,
+        vacancyRate:
+          isNotPublished || !sales?.vacancyRate
+            ? null
+            : Number(sales.vacancyRate),
         dataSource: sales?.dataSource ?? null,
-        dataStatus: sales?.dataStatus ?? "not_published",
+        dataStatus,
       },
       seifa: seifa
         ? {
@@ -542,18 +916,36 @@ export async function getQuickInspect(
         ? {
             usualResidentPop: census.usualResidentPop,
             medianAge: census.medianAge,
-            medianTotHhdIncWeekly: census.medianTotHhdIncWeekly ? Number(census.medianTotHhdIncWeekly) : null,
-            medianMortgageRepayMonthly: census.medianMortgageRepayMonthly ? Number(census.medianMortgageRepayMonthly) : null,
-            medianRentWeekly: census.medianRentWeekly ? Number(census.medianRentWeekly) : null,
-            avgHouseholdSize: census.avgHouseholdSize ? Number(census.avgHouseholdSize) : null,
+            medianTotHhdIncWeekly: census.medianTotHhdIncWeekly
+              ? Number(census.medianTotHhdIncWeekly)
+              : null,
+            medianMortgageRepayMonthly: census.medianMortgageRepayMonthly
+              ? Number(census.medianMortgageRepayMonthly)
+              : null,
+            medianRentWeekly: census.medianRentWeekly
+              ? Number(census.medianRentWeekly)
+              : null,
+            avgHouseholdSize: census.avgHouseholdSize
+              ? Number(census.avgHouseholdSize)
+              : null,
             composition: {
-              pctSeparateHouse: census.pctSeparateHouse ? Number(census.pctSeparateHouse) : null,
-              pctTownhouse: census.pctTownhouse ? Number(census.pctTownhouse) : null,
-              pctApartment: census.pctApartment ? Number(census.pctApartment) : null,
+              pctSeparateHouse: census.pctSeparateHouse
+                ? Number(census.pctSeparateHouse)
+                : null,
+              pctTownhouse: census.pctTownhouse
+                ? Number(census.pctTownhouse)
+                : null,
+              pctApartment: census.pctApartment
+                ? Number(census.pctApartment)
+                : null,
             },
             tenure: {
-              pctOwnedOutright: census.pctOwnedOutright ? Number(census.pctOwnedOutright) : null,
-              pctMortgaged: census.pctMortgaged ? Number(census.pctMortgaged) : null,
+              pctOwnedOutright: census.pctOwnedOutright
+                ? Number(census.pctOwnedOutright)
+                : null,
+              pctMortgaged: census.pctMortgaged
+                ? Number(census.pctMortgaged)
+                : null,
               pctRented: census.pctRented ? Number(census.pctRented) : null,
             },
           }
@@ -561,6 +953,7 @@ export async function getQuickInspect(
       schools: {
         totalSchools: schoolsRows.length,
         averageIcseaScore: avgIcsea,
+        nearestEliteSchool,
         items: schoolsRows.map((s) => ({
           schoolId: s.schoolId,
           schoolName: s.schoolName,
@@ -574,11 +967,20 @@ export async function getQuickInspect(
         ? {
             financialYear: crime.financialYear ?? null,
             incidentCount: crime.incidentCount ?? null,
-            ratePer1kPop: crime.ratePer1kPop ? Number(crime.ratePer1kPop) : null,
+            ratePer1kPop: crimeRatePer1k,
+            ratePer100kPop: crimeRatePer100k,
             policeAgency: crime.policeAgency ?? null,
             offenceGroup: crime.offenceGroup ?? null,
           }
         : null,
+      dataQuality: evaluateSuburbDataQuality({
+        dataStatus,
+        medianPrice,
+        grossYield,
+        yoyChange: priceChange12mPct,
+        salesVolume,
+        seifaDecile: seifa?.irsadDecile ?? null,
+      }),
       disclaimer: STATUTORY_DISCLAIMER,
     };
   } catch (err) {
@@ -595,6 +997,7 @@ export async function getQuickInspect(
 export async function searchSuburbsAutocomplete(
   query: string,
   limit = 10,
+  state?: string,
 ): Promise<AutocompleteItemDto[]> {
   const trimmed = query.trim();
   if (!trimmed) {
@@ -603,6 +1006,29 @@ export async function searchSuburbsAutocomplete(
 
   try {
     const searchPattern = `%${trimmed}%`;
+    const prefixPattern = `${trimmed}%`;
+
+    const matchCondition = or(
+      ilike(dimSuburb.suburbName, searchPattern),
+      ilike(dimSuburb.postcode, searchPattern),
+      ilike(dimSuburb.salCode2021, searchPattern),
+    );
+
+    const conditions: SQL[] = [];
+    if (matchCondition) conditions.push(matchCondition);
+    if (
+      state &&
+      state.toLowerCase() !== "all" &&
+      state.toLowerCase() !== "all australia"
+    ) {
+      conditions.push(eq(dimSuburb.stateCode, state.toUpperCase()));
+    }
+
+    const relevanceExpr = sql<number>`CASE
+      WHEN ${dimSuburb.salCode2021} = ${trimmed} OR ${dimSuburb.postcode} = ${trimmed} THEN 0
+      WHEN ${dimSuburb.suburbName} ILIKE ${prefixPattern} THEN 1
+      ELSE 2
+    END`;
 
     const results = await db
       .select({
@@ -615,13 +1041,8 @@ export async function searchSuburbsAutocomplete(
         centroidLon: dimSuburb.centroidLon,
       })
       .from(dimSuburb)
-      .where(
-        or(
-          ilike(dimSuburb.suburbName, searchPattern),
-          ilike(dimSuburb.postcode, searchPattern),
-          ilike(dimSuburb.salCode2021, searchPattern),
-        ),
-      )
+      .where(and(...conditions))
+      .orderBy(relevanceExpr, asc(dimSuburb.suburbName))
       .limit(limit);
 
     if (results.length > 0) {
@@ -639,6 +1060,150 @@ export async function searchSuburbsAutocomplete(
     console.error("❌ DB Autocomplete query failed");
   }
 
-  // Mock data disabled — return empty array if DB encounters an issue
   return [];
+}
+
+/**
+ * -----------------------------------------------------------------------------
+ * 4. Makro RBA & Agregasi State Market Explorer
+ * -----------------------------------------------------------------------------
+ */
+export async function getLatestMacroCashRate(): Promise<MacroCashRateDto | null> {
+  try {
+    const rows = await db
+      .select()
+      .from(factMacroCashRate)
+      .orderBy(desc(factMacroCashRate.yearMonth))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      yearMonth: row.yearMonth,
+      cashRateTarget: row.cashRateTarget != null ? Number(row.cashRateTarget) : null,
+      mortgageOwnerVariableNew:
+        row.mortgageOwnerVariableNew != null
+          ? Number(row.mortgageOwnerVariableNew)
+          : null,
+      mortgageOwnerFixedNew:
+        row.mortgageOwnerFixedNew != null
+          ? Number(row.mortgageOwnerFixedNew)
+          : null,
+      mortgageInvestorVariableNew:
+        row.mortgageInvestorVariableNew != null
+          ? Number(row.mortgageInvestorVariableNew)
+          : null,
+      bankLendingSpread:
+        row.bankLendingSpread != null ? Number(row.bankLendingSpread) : null,
+    };
+  } catch (err) {
+    console.error("❌ DB Latest Macro Cash Rate query failed:", err);
+    return null;
+  }
+}
+
+export async function getStateMarketSummaries(params?: {
+  propertyType?: "houses" | "units";
+  year?: number;
+}): Promise<StateMarketSummariesResponse> {
+  const propertyType = params?.propertyType ?? "houses";
+  const year = params?.year ?? null;
+
+  const [leaderboard, macro] = await Promise.all([
+    getLeaderboard({
+      propertyType,
+      year: year ?? undefined,
+      limit: 15_000,
+      page: 1,
+    }),
+    getLatestMacroCashRate(),
+  ]);
+
+  const mappedSuburbs: SuburbLeaderboardItem[] = leaderboard.data.map((item) => ({
+    id: item.salCode2021,
+    rank: item.rank,
+    suburb: item.suburb,
+    state: item.state as SuburbLeaderboardItem["state"],
+    medianPrice: item.medianPrice,
+    medianRent: item.medianRent,
+    grossYield: item.grossYield,
+    yoyChange: item.yoyChange,
+    volume: item.salesVolume,
+    seifaDecile: item.seifaDecile,
+    colorHex: item.colorHex,
+    dataStatus: item.dataStatus,
+    coordinates: {
+      x: item.coordinates.lon ?? 0,
+      y: item.coordinates.lat ?? 0,
+    },
+  }));
+
+  const stateStats = computeAustralianStateStats(mappedSuburbs);
+
+  const byState = new Map<string, SuburbLeaderboardItem[]>();
+  for (const sub of mappedSuburbs) {
+    const existing = byState.get(sub.state) ?? [];
+    existing.push(sub);
+    byState.set(sub.state, existing);
+  }
+
+  const summaries: StateMarketSummaryDto[] = stateStats.map((stat) => {
+    const subsInState = byState.get(stat.code) ?? [];
+    const totalSuburbs = subsInState.length;
+    const notPublishedCount = totalSuburbs - stat.suburbCount;
+    const coverageRatio = totalSuburbs > 0 ? stat.suburbCount / totalSuburbs : 0;
+
+    let dataQuality: DataQualityLevel = "limited";
+    if (stat.suburbCount > 0 && coverageRatio >= 0.7) {
+      dataQuality = "complete";
+    } else if (stat.suburbCount > 0) {
+      dataQuality = "partial";
+    }
+
+    const scoreMap = calculateCompositeScores(subsInState);
+    const rankedInState = [...subsInState]
+      .filter((s) => s.dataStatus !== "not_published" && s.medianPrice != null)
+      .sort((a, b) => {
+        const scoreA = scoreMap.get(a) ?? -1;
+        const scoreB = scoreMap.get(b) ?? -1;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return (b.medianPrice ?? 0) - (a.medianPrice ?? 0);
+      });
+
+    const topSuburb = rankedInState[0];
+
+    return {
+      code: stat.code,
+      name: stat.name,
+      rank: stat.rank,
+      compositeScore: stat.compositeScore ?? 0,
+      medianPrice: stat.medianPrice,
+      yoyChange: stat.yoyChange,
+      irsadDecile: stat.irsadDecile,
+      suburbCount: stat.suburbCount,
+      totalSuburbs,
+      notPublishedCount,
+      dataQuality,
+      featuredSuburb: topSuburb
+        ? {
+            salCode2021: topSuburb.id,
+            suburb: topSuburb.suburb,
+            medianPrice: topSuburb.medianPrice,
+            yoyChange: topSuburb.yoyChange,
+            seifaDecile: topSuburb.seifaDecile,
+            rank: 1,
+          }
+        : null,
+    };
+  });
+
+  return {
+    data: summaries,
+    macro,
+    meta: {
+      propertyType,
+      year,
+    },
+  };
 }
