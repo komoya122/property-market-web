@@ -50,9 +50,7 @@ const optionalStateSchema = z.preprocess(
   },
   z
     .enum(VALID_STATE_CODES, {
-      errorMap: () => ({
-        message: `State must be 'all' or one of: ${VALID_STATE_CODES.join(", ")}.`,
-      }),
+      error: `State must be 'all' or one of: ${VALID_STATE_CODES.join(", ")}.`,
     })
     .optional(),
 );
@@ -64,9 +62,7 @@ const optionalPropertyTypeSchema = z.preprocess(
     return typeof cleaned === "string" ? cleaned.toLowerCase() : cleaned;
   },
   z.enum(VALID_PROPERTY_TYPES, {
-    errorMap: () => ({
-      message: "property_type must be 'houses' or 'units'.",
-    }),
+    error: "property_type must be 'houses' or 'units'.",
   }),
 );
 
@@ -93,7 +89,7 @@ function parseStrictNumber(value: unknown): unknown {
 const optionalYearSchema = z.preprocess(
   parseStrictInt,
   z
-    .number({ invalid_type_error: "year must be an integer." })
+    .number({ error: "year must be an integer." })
     .int("year must be an integer.")
     .min(MIN_SUPPORTED_YEAR, `year must be between ${MIN_SUPPORTED_YEAR} and ${MAX_SUPPORTED_YEAR}.`)
     .max(MAX_SUPPORTED_YEAR, `year must be between ${MIN_SUPPORTED_YEAR} and ${MAX_SUPPORTED_YEAR}.`)
@@ -114,7 +110,7 @@ const optionalBooleanFlagSchema = z.preprocess(
   },
   z
     .boolean({
-      invalid_type_error: "Boolean flag must be 'true', 'false', '1', or '0'.",
+      error: "Boolean flag must be 'true', 'false', '1', or '0'.",
     })
     .optional(),
 );
@@ -163,9 +159,7 @@ export const leaderboardQuerySchema = z
         return typeof cleaned === "string" ? cleaned.toLowerCase() : cleaned;
       },
       z.enum(VALID_SORT_FIELDS, {
-        errorMap: () => ({
-          message: `sort_by must be one of: ${VALID_SORT_FIELDS.join(", ")}.`,
-        }),
+        error: `sort_by must be one of: ${VALID_SORT_FIELDS.join(", ")}.`,
       }),
     ),
     sort_order: z.preprocess(
@@ -175,9 +169,7 @@ export const leaderboardQuerySchema = z
         return typeof cleaned === "string" ? cleaned.toLowerCase() : cleaned;
       },
       z.enum(VALID_SORT_ORDERS, {
-        errorMap: () => ({
-          message: "sort_order must be 'asc' or 'desc'.",
-        }),
+        error: "sort_order must be 'asc' or 'desc'.",
       }),
     ),
     page: z.preprocess(
@@ -186,7 +178,7 @@ export const leaderboardQuerySchema = z
         return parsed === undefined ? 1 : parsed;
       },
       z
-        .number({ invalid_type_error: "page must be a positive integer." })
+        .number({ error: "page must be a positive integer." })
         .int("page must be a positive integer.")
         .min(1, "page must be at least 1."),
     ),
@@ -196,7 +188,7 @@ export const leaderboardQuerySchema = z
         return parsed === undefined ? 50 : parsed;
       },
       z
-        .number({ invalid_type_error: "limit must be an integer." })
+        .number({ error: "limit must be an integer." })
         .int("limit must be an integer.")
         .min(1, "limit must be at least 1.")
         .max(MAX_LEADERBOARD_LIMIT, `limit must not exceed ${MAX_LEADERBOARD_LIMIT}.`),
@@ -207,7 +199,7 @@ export const leaderboardQuerySchema = z
     max_price: z.preprocess(
       parseStrictNumber,
       z
-        .number({ invalid_type_error: "max_price must be a positive number." })
+        .number({ error: "max_price must be a positive number." })
         .positive("max_price must be greater than 0.")
         .max(100_000_000, "max_price is out of supported range.")
         .optional()
@@ -220,7 +212,7 @@ export const leaderboardQuerySchema = z
     min_seifa: z.preprocess(
       parseStrictInt,
       z
-        .number({ invalid_type_error: "min_seifa must be an integer between 1 and 10." })
+        .number({ error: "min_seifa must be an integer between 1 and 10." })
         .int("min_seifa must be an integer between 1 and 10.")
         .min(1, "min_seifa must be between 1 and 10.")
         .max(10, "min_seifa must be between 1 and 10.")
@@ -230,7 +222,7 @@ export const leaderboardQuerySchema = z
     min_inputs: z.preprocess(
       parseStrictInt,
       z
-        .number({ invalid_type_error: "min_inputs must be an integer between 0 and 5." })
+        .number({ error: "min_inputs must be an integer between 0 and 5." })
         .int("min_inputs must be an integer between 0 and 5.")
         .min(0, "min_inputs must be between 0 and 5.")
         .max(5, "min_inputs must be between 0 and 5.")
@@ -281,7 +273,7 @@ export const autocompleteQuerySchema = z
         return parsed === undefined ? 10 : parsed;
       },
       z
-        .number({ invalid_type_error: "limit must be an integer." })
+        .number({ error: "limit must be an integer." })
         .int("limit must be an integer.")
         .min(1, "limit must be between 1 and 20.")
         .max(20, "limit must be between 1 and 20."),
