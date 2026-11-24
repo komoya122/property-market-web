@@ -31,6 +31,7 @@ export interface QuickInspectData {
   schools: {
     totalSchools: number;
     averageIcseaScore: number | null;
+    nearestEliteSchool?: string | null;
   };
   disclaimer: string;
 }
@@ -531,7 +532,7 @@ export function PanelDrawerDetailSuburb({
   const ieoDecile = seifa?.ieoDecile ?? null;
 
   const averageIcsea = details?.schools.averageIcseaScore ?? null;
-  const nearestEliteSchool: string | null = null; // not yet available from API
+  const nearestEliteSchool = details?.schools.nearestEliteSchool ?? null;
   const disclaimerText =
     details?.disclaimer ??
     "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation).";
