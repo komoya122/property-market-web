@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
@@ -37,68 +38,77 @@ export default function HomePage() {
 
   return (
     <div
-      style={homeStyles.page}
-      className={layoutStyles.page}
-      data-node-id={dashboard.propertyType === "units" ? "188:3912" : "154:5891"}
-      data-name={dashboard.propertyType === "units" ? "Units Condition" : "Houses"}
-      data-property-type={dashboard.propertyType}
+      className={layoutStyles.pageContainer}
+      data-node-id="779:24285"
+      data-name="Frame 4643"
     >
-      {/* Top Navigation Bar */}
-      <HomeNavbar
-        propertyType={dashboard.propertyType}
-        onPropertyTypeChange={dashboard.setPropertyType}
-        selectedState={dashboard.selectedState}
-        onStateChange={dashboard.handleStateChange}
-        selectedYear={dashboard.selectedYear}
-        onYearChange={dashboard.setSelectedYear}
-        availableYears={availableYears}
-        searchQuery={dashboard.searchQuery}
-        onSearchChange={dashboard.setSearchQuery}
-        onSelectSuggestion={(suggestion) =>
-          dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
-        }
-        onResetView={() => dashboard.handleResetView(availableYears[0] ?? "2026")}
-      />
+      {/* Global Navigation Sidebar */}
+      <Sidebar activeItemId="market-explorer" />
 
-      {/* Main Grid: Map & Suburb Leaderboard */}
-      <main className={layoutStyles.mainGrid}>
-        {/* Left Card: Australia Interactive Map */}
-        <AustraliaMap
+      {/* Main Content Dashboard */}
+      <div
+        className={layoutStyles.contentWrapper}
+        data-node-id={dashboard.propertyType === "units" ? "188:3912" : "154:5891"}
+        data-name={dashboard.propertyType === "units" ? "Units Condition" : "Houses"}
+        data-property-type={dashboard.propertyType}
+      >
+        {/* Top Navigation Bar */}
+        <HomeNavbar
           propertyType={dashboard.propertyType}
+          onPropertyTypeChange={dashboard.setPropertyType}
           selectedState={dashboard.selectedState}
-          onStateSelect={dashboard.handleStateChange}
-          suburbs={rankedSuburbs}
-          selectedSuburb={dashboard.selectedSuburb}
-          hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
-          onSuburbSelect={dashboard.handleSuburbSelect}
-          resetToken={dashboard.resetToken}
-          scaleType={scaleType}
-          activeNationalState={dashboard.activeMapState}
-          onActiveNationalStateChange={dashboard.setActiveMapState}
-          stateStats={stateStats}
+          onStateChange={dashboard.handleStateChange}
           selectedYear={dashboard.selectedYear}
-          isDrawerOpen={dashboard.isDrawerOpen}
-          onDrawerOpenChange={dashboard.setIsDrawerOpen}
+          onYearChange={dashboard.setSelectedYear}
+          availableYears={availableYears}
+          searchQuery={dashboard.searchQuery}
+          onSearchChange={dashboard.setSearchQuery}
+          onSelectSuggestion={(suggestion) =>
+            dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
+          }
+          onResetView={() => dashboard.handleResetView(availableYears[0] ?? "2026")}
         />
 
-        {/* Right Card: Suburb Leaderboard Table */}
-        <SuburbLeaderboard
-          propertyType={dashboard.propertyType}
-          selectedState={dashboard.effectiveTableState}
-          onStateSelect={dashboard.handleStateSelectFromTable}
-          suburbs={filteredSuburbs}
-          allSuburbs={rankedSuburbs}
-          selectedSuburb={dashboard.selectedSuburb}
-          onSuburbSelect={dashboard.handleSuburbSelectFromTable}
-          onHoverStateChange={dashboard.setHoveredLeaderboardState}
-          errorMessage={apiError}
-          scaleType={scaleType}
-          qualityFilters={dashboard.qualityFilters}
-          onQualityFiltersChange={dashboard.handleQualityFiltersChange}
-          stateStats={stateStats}
-          selectedYear={dashboard.selectedYear}
-        />
-      </main>
+        {/* Main Grid: Map & Suburb Leaderboard */}
+        <main className={layoutStyles.mainGrid}>
+          {/* Left Card: Australia Interactive Map */}
+          <AustraliaMap
+            propertyType={dashboard.propertyType}
+            selectedState={dashboard.selectedState}
+            onStateSelect={dashboard.handleStateChange}
+            suburbs={rankedSuburbs}
+            selectedSuburb={dashboard.selectedSuburb}
+            hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
+            onSuburbSelect={dashboard.handleSuburbSelect}
+            resetToken={dashboard.resetToken}
+            scaleType={scaleType}
+            activeNationalState={dashboard.activeMapState}
+            onActiveNationalStateChange={dashboard.setActiveMapState}
+            stateStats={stateStats}
+            selectedYear={dashboard.selectedYear}
+            isDrawerOpen={dashboard.isDrawerOpen}
+            onDrawerOpenChange={dashboard.setIsDrawerOpen}
+          />
+
+          {/* Right Card: Suburb Leaderboard Table */}
+          <SuburbLeaderboard
+            propertyType={dashboard.propertyType}
+            selectedState={dashboard.effectiveTableState}
+            onStateSelect={dashboard.handleStateSelectFromTable}
+            suburbs={filteredSuburbs}
+            allSuburbs={rankedSuburbs}
+            selectedSuburb={dashboard.selectedSuburb}
+            onSuburbSelect={dashboard.handleSuburbSelectFromTable}
+            onHoverStateChange={dashboard.setHoveredLeaderboardState}
+            errorMessage={apiError}
+            scaleType={scaleType}
+            qualityFilters={dashboard.qualityFilters}
+            onQualityFiltersChange={dashboard.handleQualityFiltersChange}
+            stateStats={stateStats}
+            selectedYear={dashboard.selectedYear}
+          />
+        </main>
+      </div>
     </div>
   );
 }

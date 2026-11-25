@@ -13,7 +13,7 @@ const homeStyles = {
   },
   navbar: {
     position: "relative",
-    zIndex: token("z-tooltip"),
+    zIndex: token("z-sticky"),
     display: "flex",
     minHeight: 65,
     flexWrap: "wrap",
