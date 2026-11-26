@@ -120,9 +120,9 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
 
 1. **Build dan Jalankan Seluruh Container**:
    ```bash
-   docker compose up -d --build
+   docker compose --profile full up -d --build
    ```
-   *Perintah ini akan menyalakan container `db` (Postgres) dan container `web` (Next.js standalone build).*
+   *Perintah ini akan menyalakan container `db` (Postgres) dan container `web` (Next.js standalone build). Service `web` ada di profile `full`, jadi `docker compose up -d db` di Pilihan A tidak ikut membuild aplikasi.*
 
 2. **Inisialisasi Database (Jika volume baru pertama kali dibuat)**:
    Karena database awal masih kosong, lakukan sinkronisasi skema dari host:
@@ -146,7 +146,7 @@ Container Docker `web` sedang berjalan di latar belakang dan mengunci port 3000,
 Jika ingin koding lokal dengan hot-reload:
 ```bash
 # Matikan container web di Docker (biarkan container db tetap menyala)
-docker compose stop web
+docker compose --profile full stop web
 
 # Jalankan server lokal
 pnpm dev
@@ -166,7 +166,24 @@ Database menggunakan persistent volume Docker (`pgdata`). Seluruh skema tabel da
 
 ---
 
-### Q3: Error `ERR_PNPM_IGNORED_BUILDS` saat `docker compose build`?
+### Q3: Port 5432 sudah dipakai (`Bind for 0.0.0.0:5432 failed: port is already allocated`)?
+Ada Postgres lain yang memakai port 5432. Jalankan database di port lain, lalu samakan port di `DATABASE_URL` pada `.env.local`:
+```bash
+DB_PORT=5433 docker compose up -d db
+```
+Database hanya bisa diakses dari mesin sendiri (`127.0.0.1`), tidak dari jaringan.
+
+---
+
+### Q4: Volume lama dari image `postgis/postgis:16-3.4-alpine`?
+Image sekarang `16-3.5-alpine`. Versi mayor PostgreSQL sama, jadi volume `pgdata` tetap bisa dipakai. Setelah container jalan, perbarui extension PostGIS sekali:
+```bash
+docker compose exec db psql -U postgres -d property_market -c "ALTER EXTENSION postgis UPDATE;"
+```
+
+---
+
+### Q5: Error `ERR_PNPM_IGNORED_BUILDS` saat `docker compose build`?
 Pastikan Anda sudah menarik commit terbaru. Pengaturan `pnpm-workspace.yaml` telah menonaktifkan build scripts native yang tidak dibutuhkan di Docker (`better-sqlite3: false`, `msgpackr-extract: false`), dan `Dockerfile` telah dilengkapi opsi `--ignore-scripts`.
 
 ---

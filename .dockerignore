@@ -29,3 +29,5 @@ docs
 *.docx
 tests
 
+# Local tooling output
+graphify-out
