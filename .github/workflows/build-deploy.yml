@@ -1,0 +1,206 @@
+name: Build & Deploy Property Market
+
+# Same flow as Edugates: CI passes -> build & push image -> deploy on the
+# self-hosted runner on VPS 2. workflow_run only fires for workflows that exist
+# on the default branch.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["CI"]
+    branches: [develop, main]
+    types:
+      - completed
+
+env:
+  REGISTRY: registry.gitlab.com
+  IMAGE_NAME: registry.gitlab.com/interlaces-group/property-marketing/app
+
+jobs:
+  # ==========================================
+  # 1. BUILD, SMOKE TEST & PUSH DOCKER IMAGE
+  # ==========================================
+  build:
+    name: Build & Push Image
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      environment: ${{ steps.meta.outputs.environment }}
+      target_branch: ${{ steps.meta.outputs.target_branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Menentukan Tag & Target Environment
+        id: meta
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          TARGET_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+        run: |
+          SHORT_SHA="${TARGET_SHA:0:7}"
+          if [[ "${TARGET_BRANCH}" == "main" ]]; then
+            IMAGE_TAG="${SHORT_SHA}"; EXTRA_TAG="latest"; ENVIRONMENT="production"
+            echo "🚀 PRODUCTION build"
+          else
+            IMAGE_TAG="stg-${SHORT_SHA}"; EXTRA_TAG="staging"; ENVIRONMENT="staging"
+            echo "🧪 STAGING build"
+          fi
+          {
+            echo "target_branch=${TARGET_BRANCH}"
+            echo "image_tag=${IMAGE_TAG}"
+            echo "extra_tag=${EXTRA_TAG}"
+            echo "environment=${ENVIRONMENT}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Login ke GitLab Container Registry
+        env:
+          GL_REGISTRY_USER: ${{ secrets.GL_REGISTRY_USER }}
+          GL_REGISTRY_TOKEN: ${{ secrets.GL_REGISTRY_TOKEN }}
+        run: printf '%s' "${GL_REGISTRY_TOKEN}" | docker login "${REGISTRY}" -u "${GL_REGISTRY_USER}" --password-stdin
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Built and loaded locally first so the smoke test runs before anything is pushed.
+      - name: Build Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.image_tag }}
+            ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.extra_tag }}
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
+
+      - name: Smoke Test (PostGIS + migrate + app)
+        run: bash scripts/smoke-image.sh "${IMAGE_NAME}:${{ steps.meta.outputs.image_tag }}"
+
+      - name: Push Docker Image
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+          EXTRA_TAG: ${{ steps.meta.outputs.extra_tag }}
+        run: |
+          docker push "${IMAGE_NAME}:${IMAGE_TAG}"
+          docker push "${IMAGE_NAME}:${EXTRA_TAG}"
+
+      - name: Build Summary
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          TARGET_BRANCH: ${{ steps.meta.outputs.target_branch }}
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+          EXTRA_TAG: ${{ steps.meta.outputs.extra_tag }}
+        run: |
+          {
+            echo "### 🐳 Image pushed to GitLab Registry"
+            echo ""
+            echo "| Property | Value |"
+            echo "|----------|-------|"
+            echo "| **Image Name** | \`${IMAGE_NAME}\` |"
+            echo "| **Tag 1** | \`${IMAGE_NAME}:${IMAGE_TAG}\` |"
+            echo "| **Tag 2** | \`${IMAGE_NAME}:${EXTRA_TAG}\` |"
+            echo "| **Branch** | \`${TARGET_BRANCH}\` |"
+            echo "| **Commit** | \`${TARGET_SHA}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==========================================
+  # 2. DEPLOY KE VPS 2 (VIA SELF-HOSTED RUNNER)
+  # ==========================================
+  # Staging only: there is no production playbook for Property Market yet.
+  # Add the production branch here once deploy-property-market-production.yml exists.
+  deploy:
+    name: Deploy to Server
+    runs-on: self-hosted
+    needs: build
+    if: ${{ needs.build.outputs.environment == 'staging' }}
+    concurrency:
+      group: deploy-property-market-staging
+      cancel-in-progress: false
+    env:
+      TARGET: staging
+      DEPLOY_DIR: /opt/apps/property-market/staging
+      URL: https://property.interlacestudies.id/
+    steps:
+      - name: Eksekusi Deployment di Server
+        env:
+          ENV_FILE: ${{ secrets.STG_ENV_FILE }}
+          APP_IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.image_tag }}
+          GL_REGISTRY_USER: ${{ secrets.GL_REGISTRY_USER }}
+          GL_REGISTRY_TOKEN: ${{ secrets.GL_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "🚀 Memulai deployment ke: ${TARGET} (${DEPLOY_DIR})"
+          cd "${DEPLOY_DIR}"
+
+          # 1. Update file .env dari GitHub Secret
+          echo "=== 1/7 Injeksi file .env ==="
+          umask 077
+          printf '%s\n' "${ENV_FILE}" > .env
+          sed -i 's/^[[:space:]]*//' .env
+
+          # 2. Sinkronisasi tag image terbaru ke .env
+          echo "=== 2/7 Set Image Tag ke .env ==="
+          sed -i '/^APP_IMAGE=/d' .env
+          echo "APP_IMAGE=${APP_IMAGE}" >> .env
+
+          # 3. Login GitLab Registry di server
+          echo "=== 3/7 Login GitLab Registry di VPS ==="
+          printf '%s' "${GL_REGISTRY_TOKEN}" | docker login "${REGISTRY}" -u "${GL_REGISTRY_USER}" --password-stdin
+
+          # 4. Pull image terbaru
+          echo "=== 4/7 Pull Image ==="
+          docker compose pull
+
+          # 5. Migrate in a one-off container before touching the running app.
+          #    `up` alone would replace the old app container first, so a failed
+          #    migration would leave staging down.
+          echo "=== 5/7 Migrasi Database ==="
+          if ! docker compose run --rm migrate; then
+            echo "❌ Migrasi gagal; container app lama tetap berjalan"
+            exit 1
+          fi
+
+          # 6. Restart dengan image baru (migrate di sini no-op karena sudah diterapkan)
+          echo "=== 6/7 Restart Container ==="
+          docker compose up -d --remove-orphans
+
+          # 7. Tunggu container aplikasi berstatus healthy
+          echo "=== 7/7 Menunggu App Healthy ==="
+          CONTAINER_NAME="property-market-${TARGET}-app"
+          SECONDS_WAITED=0
+          MAX_WAIT=120
+          until docker inspect --format='{{.State.Health.Status}}' "${CONTAINER_NAME}" 2>/dev/null | grep -q "healthy"; do
+            if [ "${SECONDS_WAITED}" -ge "${MAX_WAIT}" ]; then
+              echo "❌ Healthcheck timeout setelah ${MAX_WAIT} detik"
+              docker compose logs --tail=30 app
+              exit 1
+            fi
+            echo "Menunggu healthcheck... (${SECONDS_WAITED}s)"
+            sleep 5
+            SECONDS_WAITED=$((SECONDS_WAITED + 5))
+          done
+          echo "✅ Container app healthy!"
+
+          echo "🎉 Deployment ke ${TARGET} selesai!"
+          docker compose ps
+
+      - name: Deployment Summary
+        env:
+          TARGET_BRANCH: ${{ needs.build.outputs.target_branch }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          {
+            echo "### 🚀 Deployed to ${TARGET}"
+            echo ""
+            echo "| Property | Value |"
+            echo "|----------|-------|"
+            echo "| **Target** | \`${TARGET}\` |"
+            echo "| **Branch** | \`${TARGET_BRANCH}\` |"
+            echo "| **Image Tag** | \`${IMAGE_TAG}\` |"
+            echo "| **Directory** | \`${DEPLOY_DIR}\` |"
+            echo "| **URL** | ${URL} |"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -135,6 +135,22 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
 
 ---
 
+## 🚢 Deployment (Staging)
+
+Alurnya sama dengan Edugates:
+
+1. Push ke `develop` → workflow **CI** jalan.
+2. CI sukses → **Build & Deploy Property Market** membuild image, menjalankan smoke test, lalu push ke `registry.gitlab.com/interlaces-group/property-marketing/app` dengan tag `stg-<sha>` dan `staging` (`main` → `<sha>` dan `latest`).
+3. Job deploy jalan di self-hosted runner VPS 2 (`/opt/apps/property-market/staging`): tulis `.env` dari secret, set `APP_IMAGE`, `docker compose pull`, migrasi lewat `docker compose run --rm migrate`, lalu `up -d` dan tunggu app healthy. Kalau migrasi gagal, container app lama tetap berjalan.
+
+**Rollback:** jalankan workflow **Rollback** secara manual dengan tag image sebelumnya (misalnya `stg-abc1234`). Migrasi database tidak di-rollback, jadi setiap migrasi harus tetap kompatibel dengan rilis sebelumnya.
+
+**Compose staging:** [`docker-compose.staging.yml`](./docker-compose.staging.yml) adalah cerminan `playbooks/deploy-property-market-staging.yml` di repo `ansible-interlace`. File di server dirender oleh Ansible, jadi ubah keduanya bersamaan.
+
+**Secret GitHub Actions** yang dibutuhkan: `GL_REGISTRY_USER`, `GL_REGISTRY_TOKEN` (akses registry GitLab), dan `STG_ENV_FILE` (isi lengkap `.env` staging).
+
+---
+
 ## ❓ FAQ & Troubleshooting
 
 ### Q1: Mengapa port 3000 menampilkan halaman welcome lama dan port 3001 menampilkan halaman slicing baru?
