@@ -92,8 +92,8 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
 
 2. **Inisialisasi Skema & Data Database (Hanya saat pertama kali / DB kosong)**:
    ```bash
-   # Buat tabel-tabel di database
-   pnpm db:push
+   # Buat tabel-tabel di database dari file migrasi di drizzle/
+   pnpm db:migrate
 
    # Isi data awal (Pilih salah satu):
    pnpm db:seed    # Opsi 1: Cepat (Mock data 5 suburb contoh, cocok untuk UI dev cepat)
@@ -122,12 +122,11 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
    ```bash
    docker compose --profile full up -d --build
    ```
-   *Perintah ini akan menyalakan container `db` (Postgres) dan container `web` (Next.js standalone build). Service `web` ada di profile `full`, jadi `docker compose up -d db` di Pilihan A tidak ikut membuild aplikasi.*
+   *Perintah ini akan menyalakan container `db` (Postgres), menjalankan container `migrate` sekali untuk menerapkan migrasi, lalu menyalakan container `web` (Next.js standalone build). Kalau migrasi gagal, `web` tidak dinyalakan; cek dengan `docker compose logs migrate`. Service `migrate` dan `web` ada di profile `full`, jadi `docker compose up -d db` di Pilihan A tidak ikut membuild aplikasi.*
 
-2. **Inisialisasi Database (Jika volume baru pertama kali dibuat)**:
-   Karena database awal masih kosong, lakukan sinkronisasi skema dari host:
+2. **Isi Data (Jika volume baru pertama kali dibuat)**:
+   Skema sudah dibuat oleh container `migrate`. Isi datanya dari host:
    ```bash
-   pnpm db:push
    pnpm db:seed    # atau pnpm db:ingest
    ```
 
@@ -159,10 +158,19 @@ Sekarang server lokal Anda akan kembali berjalan di **`http://localhost:3000`**.
 **TIDAK.**
 Database menggunakan persistent volume Docker (`pgdata`). Seluruh skema tabel dan data yang sudah diisi akan tersimpan permanen meskipun container di-stop atau laptop dimatikan.
 
-**Anda hanya perlu menjalankan `pnpm db:push` jika:**
+**Anda hanya perlu menjalankan `pnpm db:migrate` jika:**
 1. Baru pertama kali clone repo di perangkat baru.
 2. Volume Docker sengaja dihapus (`docker compose down -v`).
-3. Ada perubahan/penambahan kolom baru di [`src/lib/db/schema.ts`](./src/lib/db/schema.ts).
+3. Ada file migrasi baru di `drizzle/` setelah `git pull`.
+
+**Mengubah skema:** edit [`src/lib/db/schema.ts`](./src/lib/db/schema.ts), lalu buat file migrasi dan commit bersama perubahan skemanya:
+```bash
+pnpm db:generate --name <deskripsi_singkat>   # contoh: add_suburb_index
+pnpm db:migrate
+```
+Staging menjalankan file migrasi yang sama lewat container `migrate`. Jangan pakai `pnpm db:push` di database yang dikelola migrasi, karena hasilnya tidak tercatat dan migrasi berikutnya bisa gagal.
+
+**Database lama yang dibuat dengan `db:push`:** `pnpm db:migrate` akan gagal dengan error `already exists`. Kosongkan volume sekali (`docker compose down -v`, data lokal hilang), lalu jalankan migrasi dan seed ulang.
 
 ---
 
@@ -200,7 +208,10 @@ Pastikan Anda sudah menarik commit terbaru. Pengaturan `pnpm-workspace.yaml` tel
 | `pnpm test` | Menjalankan unit test dan contract test dengan Vitest |
 | `pnpm test:watch` | Menjalankan Vitest dalam mode interaktif *watch* |
 | `pnpm test:e2e` | Menjalankan pengujian end-to-end dengan Playwright |
-| **`pnpm db:push`** | Mendorong dan menyinkronkan skema Drizzle langsung ke PostgreSQL |
+| **`pnpm db:generate`** | Membuat file migrasi SQL baru di `drizzle/` dari perubahan `schema.ts` |
+| **`pnpm db:migrate`** | Menerapkan file migrasi di `drizzle/` ke database |
+| `pnpm db:push` | Menyinkronkan skema langsung tanpa file migrasi. Hanya untuk eksperimen di database sekali pakai |
+| `pnpm build:migrate` | Membundle `scripts/migrate.ts` menjadi `dist/migrate.mjs` (dipakai di image Docker) |
 | **`pnpm db:seed`** | Mengisi data dummy pengujian cepat (5 mock suburbs) |
 | **`pnpm db:ingest`** | Menjalankan ETL Ingestion lengkap (10.381 core residential suburbs dari dataset resmi) |
 | **`pnpm geo:build`** | Mengompilasi Shapefile ABS ke TopoJSON teroptimasi (`<= 6 MB`) di `public/data/geo/` |

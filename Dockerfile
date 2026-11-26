@@ -21,7 +21,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+RUN pnpm build && pnpm build:migrate
 
 FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
@@ -42,6 +42,10 @@ RUN apk upgrade --no-cache \
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+# One-shot migrator: `node migrate.mjs` applies drizzle/*.sql (seed.sql is excluded).
+COPY --from=builder /app/dist/migrate.mjs ./migrate.mjs
+COPY --from=builder /app/drizzle/meta ./drizzle/meta
+COPY --from=builder /app/drizzle/[0-9]*.sql ./drizzle/
 
 # Numeric uid of the image's `node` user, so Kubernetes runAsNonRoot can verify it.
 USER 1000:1000
