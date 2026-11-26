@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Google Fonts: Archivo (Display), IBM Plex Sans (Body), IBM Plex Mono (Code)
+   Google Fonts: Plus Jakarta Sans (Single Font Family per Figma Design)
    Preconnect untuk mengurangi CLS — font-display: swap
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @import "./tokens.css";
 
@@ -145,4 +145,90 @@ html.dark tr[data-leaderboard-row][aria-selected="true"] td {
   :root:not([data-theme="light"]) tr[data-leaderboard-row][aria-selected="true"] td {
     background-color: var(--color-table-row-selected, rgba(244, 101, 35, 0.25)) !important;
   }
+}
+
+/* Units specific leaderboard row hover & active overrides */
+[data-property-type="units"] tr[data-leaderboard-row]:hover td {
+  background-color: var(--color-secondary-50) !important;
+}
+
+[data-property-type="units"] tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: var(--color-secondary-50) !important;
+}
+
+:root[data-theme="dark"] [data-property-type="units"] tr[data-leaderboard-row]:hover td,
+html[data-theme="dark"] [data-property-type="units"] tr[data-leaderboard-row]:hover td,
+html.dark [data-property-type="units"] tr[data-leaderboard-row]:hover td {
+  background-color: rgba(1, 104, 75, 0.20) !important;
+}
+
+:root[data-theme="dark"] [data-property-type="units"] tr[data-leaderboard-row][aria-selected="true"] td,
+html[data-theme="dark"] [data-property-type="units"] tr[data-leaderboard-row][aria-selected="true"] td,
+html.dark [data-property-type="units"] tr[data-leaderboard-row][aria-selected="true"] td {
+  background-color: rgba(1, 104, 75, 0.35) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-property-type="units"] tr[data-leaderboard-row]:hover td {
+    background-color: rgba(1, 104, 75, 0.20) !important;
+  }
+  :root:not([data-theme="light"]) [data-property-type="units"] tr[data-leaderboard-row][aria-selected="true"] td {
+    background-color: rgba(1, 104, 75, 0.35) !important;
+  }
+}
+
+/* ===== FIGMA RANGE SLIDER: FilterQualityRisk (Node 375:36379) ===== */
+.figma-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 20px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.figma-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--color-primary-900);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 0.1s ease;
+}
+
+.figma-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.figma-range-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--color-primary-900);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 0.1s ease;
+}
+
+.figma-range-slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+}
+
+[data-property-type="units"] .figma-range-slider::-webkit-slider-thumb,
+.figma-range-slider[data-property-type="units"]::-webkit-slider-thumb {
+  border-color: var(--color-secondary-900);
+}
+
+[data-property-type="units"] .figma-range-slider::-moz-range-thumb,
+.figma-range-slider[data-property-type="units"]::-moz-range-thumb {
+  border-color: var(--color-secondary-900);
 }

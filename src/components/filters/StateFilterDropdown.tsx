@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AustraliaState } from "@/types/market";
-import homeStyles from "./homeStyles";
+import { AustraliaState, PropertyType } from "@/types/market";
+import homeStyles from "@/components/home/homeStyles";
 
 interface StateFilterDropdownProps {
   value: AustraliaState;
   onChange: (value: AustraliaState) => void;
+  propertyType?: PropertyType;
 }
 
 const STATES: AustraliaState[] = [
@@ -24,9 +25,15 @@ const STATE_NAMES: Record<AustraliaState, string> = {
   NT: "Northern Territory",
 };
 
-export function StateFilterDropdown({ value, onChange }: StateFilterDropdownProps) {
+export function StateFilterDropdown({
+  value,
+  onChange,
+  propertyType = "houses",
+}: StateFilterDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [hoveredState, setHoveredState] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const isUnits = propertyType === "units";
 
   useEffect(() => {
     if (!open) return;
@@ -114,25 +121,45 @@ export function StateFilterDropdown({ value, onChange }: StateFilterDropdownProp
       </button>
       {open && (
         <div style={homeStyles.selectMenu} role="listbox" aria-label="Select state">
-          {STATES.map((state) => (
-            <button
-              type="button"
-              key={state}
-              role="option"
-              aria-selected={value === state}
-              style={{
-                ...homeStyles.selectOption,
-                ...(value === state ? homeStyles.selectOptionActive : {}),
-              }}
-              onClick={() => {
-                onChange(state);
-                setOpen(false);
-              }}
-            >
-              <span>{STATE_NAMES[state]}</span>
-              {value === state && <span aria-hidden="true">✓</span>}
-            </button>
-          ))}
+          {STATES.map((state) => {
+            const isSelected = value === state;
+            const isHovered = hoveredState === state;
+            return (
+              <button
+                type="button"
+                key={state}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setHoveredState(state)}
+                onMouseLeave={() => setHoveredState(null)}
+                style={{
+                  ...homeStyles.selectOption,
+                  ...(isSelected
+                    ? {
+                        ...homeStyles.selectOptionActive,
+                        background: isUnits
+                          ? "var(--color-secondary-900)"
+                          : "var(--color-primary-900)",
+                        color: "#FFFFFF",
+                      }
+                    : isHovered
+                      ? {
+                          background: isUnits
+                            ? "var(--color-secondary-50)"
+                            : "var(--color-primary-50)",
+                        }
+                      : {}),
+                }}
+                onClick={() => {
+                  onChange(state);
+                  setOpen(false);
+                }}
+              >
+                <span>{STATE_NAMES[state]}</span>
+                {isSelected && <span aria-hidden="true">✓</span>}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

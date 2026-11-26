@@ -1,5 +1,5 @@
 import React from "react";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 
 interface EmptyStateProps {
   title?: string;

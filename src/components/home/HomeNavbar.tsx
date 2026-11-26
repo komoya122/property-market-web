@@ -4,10 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { AustraliaState, PropertyType } from "@/types/market";
 import homeStyles from "./homeStyles";
-import { PropertyTypeToggle } from "./PropertyTypeToggle";
-import { StateFilterDropdown } from "./StateFilterDropdown";
+import { PropertyTypeToggle } from "@/components/filters/PropertyTypeToggle";
+import { StateFilterDropdown } from "@/components/filters/StateFilterDropdown";
 import { SuburbSearchBox } from "./SuburbSearchBox";
-import { YearFilterDropdown } from "./YearFilterDropdown";
+import { YearFilterDropdown } from "@/components/filters/YearFilterDropdown";
 
 interface HomeNavbarProps {
   propertyType: PropertyType;
@@ -103,7 +103,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
 
     <div style={homeStyles.navControls} data-node-id="116:721" data-name="Controls">
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
-      <StateFilterDropdown value={selectedState} onChange={onStateChange} />
+      <StateFilterDropdown value={selectedState} onChange={onStateChange} propertyType={propertyType} />
       <YearFilterDropdown
         value={selectedYear}
         onChange={onYearChange ?? (() => {})}

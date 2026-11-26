@@ -9,6 +9,7 @@ interface MapSuburbInspectionCardProps {
   top: number;
   suburbLevel?: boolean;
   onOpenDetails: () => void;
+  onPointerEnter?: () => void;
 }
 
 function formatCurrency(value: number | null): string {
@@ -34,6 +35,7 @@ export function MapSuburbInspectionCard({
   top,
   suburbLevel = false,
   onOpenDetails,
+  onPointerEnter,
 }: MapSuburbInspectionCardProps) {
   const stateLabel = postcode ? `${item.state} ${postcode}` : item.state;
   const isCoogee = item.suburb.toLowerCase() === "coogee";
@@ -59,6 +61,7 @@ export function MapSuburbInspectionCard({
       type="button"
       aria-label={`Open detailed market profile for ${item.suburb}`}
       onClick={onOpenDetails}
+      onPointerEnter={onPointerEnter}
       data-node-id="602:16756"
       data-name="Tooltip"
       style={{
@@ -208,7 +211,7 @@ export function MapSuburbInspectionCard({
           }}
         >
           <span style={{ fontWeight: "var(--font-weight-medium, 500)" }}>
-            Rank #{item.rank > 0 ? item.rank : "1"} ·{" "}
+            Rank #{item.rank > 0 ? item.rank : "—"} ·{" "}
           </span>
           <span style={{ fontWeight: "var(--font-weight-bold, 700)" }}>
             {suburbLevel ? irsadLabel : `IRSAD ${item.seifaDecile ?? "—"}`}

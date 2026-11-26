@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { PropertyType } from "@/types/market";
-import homeStyles from "./homeStyles";
+import homeStyles from "@/components/home/homeStyles";
 
 interface YearFilterDropdownProps {
   value: string;
@@ -18,7 +18,6 @@ const DEFAULT_AVAILABLE_YEARS = [
   "2023",
   "2022",
   "2021",
-  "2020",
 ];
 
 export function YearFilterDropdown({
@@ -29,7 +28,11 @@ export function YearFilterDropdown({
 }: YearFilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const availableYears = years && years.length > 0 ? years : DEFAULT_AVAILABLE_YEARS;
+  const rawYears = years && years.length > 0 ? years : DEFAULT_AVAILABLE_YEARS;
+  const availableYears = rawYears.filter((y) => {
+    const num = parseInt(y, 10);
+    return num >= 2021 && num <= 2026;
+  });
 
   useEffect(() => {
     if (!open) return;

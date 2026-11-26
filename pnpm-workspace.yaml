@@ -3,3 +3,8 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: false
   sharp: true
+
+overrides:
+  postcss: ">=8.5.18"
+  tinypool: ">=2.1.2"
+  zod: ">=4.6.6"

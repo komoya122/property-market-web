@@ -50,8 +50,6 @@ export const STATE_RANK_HEAT_COLORS_UNITS: Record<number, string> = {
   8: "var(--color-secondary-200)",
 };
 
-const RANK_HEAT_COLORS = STATE_RANK_HEAT_COLORS;
-
 function formatStatePrice(value?: number | null): string {
   if (value == null || !Number.isFinite(value) || value <= 0) return "";
   return new Intl.NumberFormat("en-AU", {

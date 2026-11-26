@@ -22,7 +22,8 @@
     "db:push": "drizzle-kit push",
     "db:seed": "node --experimental-strip-types src/lib/db/seed.ts",
     "db:ingest": "node --experimental-strip-types scripts/ingest-pipeline.ts",
-    "geo:build": "node --experimental-strip-types scripts/generate-topojson.ts"
+    "geo:build": "node --experimental-strip-types scripts/generate-topojson.ts",
+    "build:migrate": "esbuild scripts/migrate.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/migrate.mjs"
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
@@ -32,7 +33,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "topojson-client": "^3.1.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.0",
@@ -45,17 +46,12 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "drizzle-kit": "^0.30.5",
+    "esbuild": "^0.28.2",
     "eslint": "^9.21.0",
     "eslint-config-next": "^15.3.0",
     "mapshaper": "^0.7.101",
     "openapi-typescript": "^7.6.1",
     "typescript": "^5.8.2",
     "vitest": "^3.0.7"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp"
-    ]
   }
 }

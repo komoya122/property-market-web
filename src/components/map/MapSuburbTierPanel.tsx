@@ -97,8 +97,8 @@ export function MapSuburbTierPanel({
   const design = TIER_STYLES[propertyType];
   const title = `${propertyType === "houses" ? "Greater " : ""}${capitalName} ${design.titleSuffix}`;
 
-  // Urutkan suburbs dari Tier 1 (harga termurah/warna paling muda di baris 1 kolom 1)
-  // hingga Tier 6 (harga termahal/warna paling tua di baris 2 kolom 3) sesuai desain Figma 188:2587
+  // Sort suburbs from Tier 1 (lowest price / lightest color in row 1 column 1)
+  // to Tier 6 (highest price / darkest color in row 2 column 3) matching Figma 188:2587 specification
   const orderedSuburbs = React.useMemo(() => {
     const valid = suburbs.filter(
       (s) => s.dataStatus !== "not_published" && s.medianPrice != null && s.medianPrice > 0,
@@ -263,20 +263,24 @@ export function MapSuburbTierPanel({
           style={{ color: "var(--color-text)", fontSize: 10, fontWeight: 500 }}
           data-node-id="188:2614"
         >
-          {formatCompactPrice(stateMedianPrice ?? 1_240_000)}
+          {formatCompactPrice(stateMedianPrice)}
         </span>
         <span
           style={{
             color:
-              stateYoyChange == null || stateYoyChange >= 0
-                ? "var(--color-secondary-900)"
-                : "var(--color-danger-900)",
+              stateYoyChange == null
+                ? "var(--color-text-muted)"
+                : stateYoyChange >= 0
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-danger-900)",
             fontSize: 10,
             fontWeight: 700,
           }}
           data-node-id="602:16667"
         >
-          ▲ {stateYoyChange != null ? `${stateYoyChange > 0 ? "+" : ""}${stateYoyChange}%` : "+3.2%"} YoY
+          {stateYoyChange != null
+            ? `${stateYoyChange >= 0 ? "▲ " : "▼ "}${stateYoyChange > 0 ? "+" : ""}${stateYoyChange}% YoY`
+            : "— YoY"}
         </span>
       </div>
     </aside>

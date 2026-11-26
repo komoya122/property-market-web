@@ -1,0 +1,111 @@
+# Staging Property Market (VPS 2, /opt/apps/property-market/staging).
+#
+# Cerminan dari playbooks/deploy-property-market-staging.yml di repo
+# ansible-interlace. File di server dirender oleh Ansible, bukan disalin dari
+# sini, jadi setiap perubahan harus dibuat di kedua tempat (pola yang sama
+# dengan docker-compose.staging.yml di Edugates).
+name: property-market-staging
+
+services:
+  app:
+    image: ${APP_IMAGE:?set APP_IMAGE}
+    container_name: property-market-staging-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+          pids: 512
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => { if (r.status >= 500) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Sekali jalan: menerapkan migrasi drizzle/*.sql dari image yang sama dengan app.
+  migrate:
+    image: ${APP_IMAGE:?set APP_IMAGE}
+    container_name: property-market-staging-migrate
+    restart: "no"
+    env_file: .env
+    command: ["node", "migrate.mjs"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: postgis/postgis:16-3.5-alpine
+    container_name: property-market-staging-db
+    restart: unless-stopped
+    # Kredensial hanya diteruskan ke db, bukan seluruh .env aplikasi.
+    environment:
+      POSTGRES_DB: property_market_staging
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    shm_size: 256mb
+    networks:
+      - internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+        reservations:
+          memory: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+      start_interval: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  db-data:
+    name: property-market-staging-db-data
+
+networks:
+  internal:
+    name: property-market-staging-network
+    driver: bridge

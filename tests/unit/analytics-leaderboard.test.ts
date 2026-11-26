@@ -72,10 +72,11 @@ describe("Analytics Engine - Leaderboard", () => {
     const years = await getAvailableYears();
     expect(Array.isArray(years)).toBe(true);
     expect(years.length).toBeGreaterThan(0);
-    expect(years[0]).toBeGreaterThanOrEqual(2020);
+    expect(years[0]).toBeGreaterThanOrEqual(2021);
+    expect(years[years.length - 1]).toBeGreaterThanOrEqual(2021);
     // Verifikasi urutan menurun (descending)
     for (let i = 0; i < years.length - 1; i++) {
-      expect(years[i]).toBeGreaterThanOrEqual(years[i + 1]);
+      expect(years[i]).toBeGreaterThanOrEqual(years[i + 1] ?? Number.NEGATIVE_INFINITY);
     }
   });
 

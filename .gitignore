@@ -7,6 +7,7 @@ node_modules/
 .next/
 out/
 build/
+dist/
 
 # Testing & coverage
 coverage/
@@ -18,7 +19,6 @@ blob-report/
 .env
 .env.*
 !.env.example
-pnpm-lock.yaml
 pnpm-debug.log*
 
 # Raw data or model artifacts (never commit per AGENTS.md)
@@ -40,3 +40,6 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 
+
+# Graphify knowledge graph output (local, regenerated via `graphify update .`)
+graphify-out/

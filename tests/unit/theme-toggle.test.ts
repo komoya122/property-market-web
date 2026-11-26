@@ -1,8 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ThemeToggle } from "@/components/home/ThemeToggle";
-import { HomeNavbar } from "@/components/home/HomeNavbar";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 describe("ThemeToggle Component", () => {
   it("renders light and dark toggle buttons with accessible attributes", () => {

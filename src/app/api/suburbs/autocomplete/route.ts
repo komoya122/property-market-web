@@ -1,23 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchSuburbsAutocomplete } from "@/lib/db/queries/analytics";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import {
+  autocompleteQuerySchema,
+  formatZodValidationError,
+  searchParamsToObject,
+} from "@/lib/validators/market-explorer";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  const { headers: rateHeaders, blockedResponse } = enforceRateLimit(request);
+  if (blockedResponse) return blockedResponse;
+
   try {
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q") || "";
-    const limit = Math.min(20, Math.max(1, parseInt(searchParams.get("limit") || "10", 10)));
+    const parsed = autocompleteQuerySchema.safeParse(
+      searchParamsToObject(searchParams),
+    );
+
+    if (!parsed.success) {
+      return NextResponse.json(formatZodValidationError(parsed.error), {
+        status: 400,
+        headers: rateHeaders,
+      });
+    }
 
     const startTime = performance.now();
-    const results = await searchSuburbsAutocomplete(query, limit);
+    const results = await searchSuburbsAutocomplete(
+      parsed.data.query,
+      parsed.data.limit,
+      parsed.data.state,
+    );
     const durationMs = Math.round(performance.now() - startTime);
 
     return NextResponse.json(
       {
         data: results,
         meta: {
-          query,
+          query: parsed.data.query,
           count: results.length,
           durationMs,
         },
@@ -25,17 +46,17 @@ export async function GET(request: NextRequest) {
       {
         status: 200,
         headers: {
+          ...rateHeaders,
           "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
           "Server-Timing": `search;dur=${durationMs}`,
         },
       },
     );
   } catch (error) {
-    console.error("Error pada endpoint autocomplete:", error);
+    console.error("Error on autocomplete endpoint:", error);
     return NextResponse.json(
-      { error: "Gagal memproses pencarian autocomplete." },
-      { status: 500 },
+      { error: "Failed to process autocomplete search." },
+      { status: 500, headers: rateHeaders },
     );
   }
 }
-

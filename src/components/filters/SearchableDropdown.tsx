@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { PropertyType } from "@/types/market";
 
 export interface DropdownOption {
   value: string;
@@ -25,6 +26,35 @@ export interface SearchableDropdownProps {
   dataNodeId?: string;
   dataName?: string;
   id?: string;
+  propertyType?: PropertyType;
+}
+
+export function getInitialOrderedOptions(
+  options: DropdownOption[],
+  selectedValues: string[],
+): DropdownOption[] {
+  const selectedSet = new Set(selectedValues.filter(Boolean));
+  if (selectedSet.size === 0) return options;
+
+  const allOption = options.find((opt) => opt.value === "");
+  const otherOptions = options.filter((opt) => opt.value !== "");
+
+  const selectedList: DropdownOption[] = [];
+  const unselectedList: DropdownOption[] = [];
+
+  for (const opt of otherOptions) {
+    if (selectedSet.has(opt.value)) {
+      selectedList.push(opt);
+    } else {
+      unselectedList.push(opt);
+    }
+  }
+
+  return [
+    ...(allOption ? [allOption] : []),
+    ...selectedList,
+    ...unselectedList,
+  ];
 }
 
 export function SearchableDropdown({
@@ -45,11 +75,26 @@ export function SearchableDropdown({
   dataNodeId,
   dataName,
   id,
+  propertyType = "houses",
 }: SearchableDropdownProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [hoveredOpt, setHoveredOpt] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const isUnits = propertyType === "units";
+
+  const currentValues = useMemo(() => {
+    if (multiSelect) {
+      if (values !== undefined) return values;
+      return value ? [value] : [];
+    }
+    return value ? [value] : [];
+  }, [multiSelect, value, values]);
+
+  const [orderedOptions, setOrderedOptions] = useState<DropdownOption[]>(() =>
+    getInitialOrderedOptions(options, currentValues),
+  );
 
   // Close on outside click or Escape key
   useEffect(() => {
@@ -73,23 +118,33 @@ export function SearchableDropdown({
     };
   }, [open]);
 
-  // Focus search input when opened
+  // When dropdown opens, freeze/snapshot the option order with selected items at top
+  const prevOpenRef = useRef(open);
   useEffect(() => {
-    if (open) {
+    if (open && !prevOpenRef.current) {
       setSearchTerm("");
+      setHoveredOpt(null);
       requestAnimationFrame(() => {
         searchInputRef.current?.focus();
       });
-    }
-  }, [open]);
 
-  const currentValues = useMemo(() => {
-    if (multiSelect) {
-      if (values !== undefined) return values;
-      return value ? [value] : [];
+      const currentlySelected = multiSelect
+        ? values ?? (value ? [value] : [])
+        : value ? [value] : [];
+      setOrderedOptions(getInitialOrderedOptions(options, currentlySelected));
     }
-    return value ? [value] : [];
-  }, [multiSelect, value, values]);
+    prevOpenRef.current = open;
+  }, [open, options, multiSelect, value, values]);
+
+  // When closed, keep orderedOptions updated with options and current selections
+  useEffect(() => {
+    if (!open) {
+      const currentlySelected = multiSelect
+        ? values ?? (value ? [value] : [])
+        : value ? [value] : [];
+      setOrderedOptions(getInitialOrderedOptions(options, currentlySelected));
+    }
+  }, [options, open, multiSelect, value, values]);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value),
@@ -105,20 +160,23 @@ export function SearchableDropdown({
       }
       return `${currentValues.length} suburbs selected`;
     }
+    if (value === "All Australia" && placeholder === "All States") {
+      return "All States";
+    }
     return selectedOption?.label || placeholder;
-  }, [multiSelect, currentValues, options, placeholder, selectedOption]);
+  }, [multiSelect, currentValues, options, placeholder, selectedOption, value]);
 
   const hasSelection = multiSelect ? currentValues.length > 0 : Boolean(value);
 
   const filteredOptions = useMemo(() => {
     const trimmed = searchTerm.trim().toLowerCase();
-    if (!trimmed) return options;
-    return options.filter(
+    if (!trimmed) return orderedOptions;
+    return orderedOptions.filter(
       (opt) =>
         opt.label.toLowerCase().includes(trimmed) ||
         opt.value.toLowerCase().includes(trimmed),
     );
-  }, [options, searchTerm]);
+  }, [orderedOptions, searchTerm]);
 
   const handleOptionClick = (optValue: string) => {
     if (!multiSelect) {
@@ -129,7 +187,7 @@ export function SearchableDropdown({
 
     // In multi-select mode:
     if (optValue === "") {
-      // "All Suburbs" option clears specific suburbs
+      // "All Suburb" option clears specific suburbs
       onValuesChange?.([]);
       return;
     }
@@ -156,32 +214,33 @@ export function SearchableDropdown({
       id={id}
       style={{
         position: "relative",
+        zIndex: open ? 10 : undefined,
         width,
         boxSizing: "border-box",
       }}
       data-node-id={dataNodeId}
       data-name={dataName}
     >
-      {/* Trigger Button */}
+      {/* Trigger Button (Figma 375:36379 & 596:25717) */}
       <button
         type="button"
         disabled={disabled}
         style={{
           display: "flex",
           width: "100%",
-          height: 36,
+          height: 32,
           alignItems: "center",
           justifyContent: "space-between",
           gap: 8,
-          padding: "0 10px",
-          border: "1px solid var(--color-border)",
+          padding: "0 12px",
+          border: "1px solid var(--color-border, #E9E9E9)",
           borderRadius: 8,
-          background: disabled ? "var(--color-neutral-50, #F4F5FA)" : "var(--color-bg)",
-          color: disabled ? "var(--color-text-muted)" : "var(--color-text)",
+          background: disabled ? "var(--color-neutral-50, #F4F5FA)" : "var(--color-bg, #FFFFFF)",
+          color: disabled ? "var(--color-text-muted, #909090)" : "var(--color-text, #212121)",
           cursor: disabled ? "not-allowed" : "pointer",
-          opacity: disabled ? 0.6 : 1,
+          opacity: disabled ? 0.7 : 1,
           fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: 500,
           outline: "none",
           boxSizing: "border-box",
@@ -220,9 +279,9 @@ export function SearchableDropdown({
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 500,
-              color: hasSelection ? "var(--color-text)" : "var(--color-text-muted)",
+              color: hasSelection && !disabled ? "var(--color-text, #212121)" : "var(--color-text-muted, #909090)",
             }}
           >
             {displayLabel}
@@ -235,8 +294,12 @@ export function SearchableDropdown({
                 justifyContent: "center",
                 padding: "1px 6px",
                 borderRadius: 10,
-                background: "var(--color-primary-50, #FEF0E9)",
-                color: "var(--color-primary-900, #F46523)",
+                background: isUnits
+                  ? "var(--color-secondary-50)"
+                  : "var(--color-primary-50)",
+                color: isUnits
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)",
                 fontSize: 11,
                 fontWeight: 700,
                 lineHeight: "14px",
@@ -248,27 +311,31 @@ export function SearchableDropdown({
           )}
         </div>
 
-        <span
+        <div
           style={{
+            width: 16,
+            height: 16,
             display: "flex",
             alignItems: "center",
+            justifyContent: "center",
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
             transition: "transform var(--transition-fast)",
-            color: "var(--color-text-muted)",
+            color: "var(--color-text-muted, #909090)",
           }}
+          data-name="icon/chevron-down"
           aria-hidden="true"
         >
           <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
             <path
               d="M1 1L5 5L9 1"
-              stroke="currentColor"
+              stroke="#212121"
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
-        </span>
+        </div>
       </button>
 
       {/* Dropdown Menu (Figma 599:31145 & 599:41722) */}
@@ -276,7 +343,7 @@ export function SearchableDropdown({
         <div
           style={{
             position: "absolute",
-            zIndex: 150,
+            zIndex: "var(--z-tooltip, 700)",
             top: "calc(100% + 4px)",
             left: 0,
             width: "100%",
@@ -284,14 +351,16 @@ export function SearchableDropdown({
             padding: 4,
             border: "1px solid #E9E9E9",
             borderRadius: 8,
-            background: "var(--color-bg, #FFFFFF)",
-            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+            background: "#FFFFFF",
+            boxShadow: "0px 4px 6.1px 0px rgba(0, 0, 0, 0.09)",
             boxSizing: "border-box",
             display: "flex",
             flexDirection: "column",
-            gap: 4,
+            gap: 0,
           }}
           role="listbox"
+          data-node-id={dataNodeId}
+          data-name={dataName}
         >
           {/* Search Bar (Figma 116:94) */}
           <div
@@ -300,30 +369,35 @@ export function SearchableDropdown({
               alignItems: "center",
               gap: 8,
               height: 32,
-              padding: "0 10px",
+              padding: "0 12px",
               border: "1px solid #E9E9E9",
               borderRadius: 8,
-              background: "var(--color-bg, #FFFFFF)",
+              background: "#FFFFFF",
               boxSizing: "border-box",
               flexShrink: 0,
+              marginBottom: 4,
             }}
+            data-node-id="116:94"
+            data-name="Search Bar"
           >
-            {/* Search Icon */}
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#909090"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ flexShrink: 0 }}
-              aria-hidden="true"
+            {/* Search Icon (Figma 116:95) */}
+            <div
+              style={{
+                width: 16,
+                height: 16,
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              data-node-id="116:95"
+              data-name="icon/search"
             >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="7" cy="7" r="4.5" stroke="#909090" strokeWidth="1.5" />
+                <path d="M10.5 10.5L14 14" stroke="#909090" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </div>
 
             <input
               ref={searchInputRef}
@@ -337,12 +411,14 @@ export function SearchableDropdown({
                 border: "none",
                 background: "transparent",
                 outline: "none",
-                fontSize: 13,
+                fontSize: 14,
+                lineHeight: "20px",
                 fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
-                color: "var(--color-text, #212121)",
+                color: "#212121",
                 padding: 0,
               }}
               aria-label={searchPlaceholder}
+              data-node-id="116:99"
             />
 
             {searchTerm && (
@@ -371,61 +447,6 @@ export function SearchableDropdown({
             )}
           </div>
 
-          {/* Multi-select Header Toolbar */}
-          {multiSelect && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "4px 8px",
-                borderBottom: "1px solid var(--color-border, #E9E9E9)",
-                fontSize: 11,
-                color: "var(--color-text-muted)",
-              }}
-            >
-              <span>
-                {currentValues.length === 0
-                  ? "All suburbs included"
-                  : `${currentValues.length} selected`}
-              </span>
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                {currentValues.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onValuesChange?.([])}
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--color-danger-900, #D93333)",
-                      fontSize: 11,
-                      cursor: "pointer",
-                      padding: 0,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Clear
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    color: "var(--color-primary-900, #F46523)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                    padding: 0,
-                    fontWeight: 600,
-                  }}
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Options List */}
           <div
             style={{
@@ -433,15 +454,17 @@ export function SearchableDropdown({
               overflowY: "auto",
               display: "flex",
               flexDirection: "column",
-              gap: 1,
+              gap: 0,
             }}
           >
             {filteredOptions.length === 0 ? (
               <div
                 style={{
                   padding: "16px 12px",
-                  fontSize: 13,
-                  color: "var(--color-text-muted, #909090)",
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  color: "#909090",
                   textAlign: "center",
                 }}
               >
@@ -450,6 +473,8 @@ export function SearchableDropdown({
             ) : (
               filteredOptions.map((opt) => {
                 const isSelected = isOptionSelected(opt.value);
+                const isHovered = hoveredOpt === opt.value;
+
                 return (
                   <button
                     key={opt.value}
@@ -457,108 +482,80 @@ export function SearchableDropdown({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => handleOptionClick(opt.value)}
+                    onMouseEnter={() => setHoveredOpt(opt.value)}
+                    onMouseLeave={() => setHoveredOpt(null)}
                     style={{
                       display: "flex",
                       width: "100%",
-                      minHeight: 34,
                       alignItems: "center",
                       justifyContent: "space-between",
-                      gap: 8,
-                      padding: "7px 10px",
+                      gap: 12,
+                      padding: "8px 12px",
                       border: "none",
                       borderRadius: 4,
-                      background: isSelected ? "var(--color-primary-50, #FEF0E9)" : "transparent",
-                      color: isSelected ? "var(--color-primary-900, #F46523)" : "var(--color-text, #212121)",
+                      background: isHovered
+                        ? (isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)")
+                        : "transparent",
+                      color: isHovered ? "#FFFFFF" : "#212121",
                       fontWeight: isSelected ? 600 : 400,
-                      fontSize: 13,
+                      fontSize: 14,
+                      lineHeight: "20px",
                       fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
                       cursor: "pointer",
                       textAlign: "left",
                       boxSizing: "border-box",
-                      transition: "background-color var(--transition-fast)",
+                      transition: "background-color 120ms ease, color 120ms ease",
                     }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) {
-                        e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.04)";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }
-                    }}
+                    data-name="Dropdown / Option"
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                      {/* Checkbox indicator for multi-select */}
-                      {multiSelect && opt.value !== "" && (
-                        <div
-                          style={{
-                            width: 14,
-                            height: 14,
-                            borderRadius: 3,
-                            border: isSelected
-                              ? "1.5px solid var(--color-primary-900, #F46523)"
-                              : "1.5px solid #D1D5DB",
-                            background: isSelected ? "var(--color-primary-900, #F46523)" : "transparent",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            boxSizing: "border-box",
-                          }}
-                        >
-                          {isSelected && (
-                            <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                              <path
-                                d="M1 3.5L3.2 5.5L8 1"
-                                stroke="#FFFFFF"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                      )}
-                      <span
-                        style={{
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {opt.label}
-                      </span>
-                    </div>
+                    <span
+                      style={{
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        flex: 1,
+                      }}
+                    >
+                      {opt.label}
+                    </span>
 
-                    {/* Checkmark icon for single-select (Figma 116:65) */}
-                    {!multiSelect && isSelected && (
-                      <span
+                    {/* Checkmark icon for selected option matching Figma 599:31145 & 599:41722 */}
+                    {isSelected && (
+                      <div
                         style={{
+                          width: 16,
+                          height: 16,
+                          flexShrink: 0,
                           display: "flex",
                           alignItems: "center",
-                          color: "var(--color-primary-900, #F46523)",
-                          flexShrink: 0,
+                          justifyContent: "center",
                         }}
-                        aria-hidden="true"
                         data-name="check"
+                        aria-hidden="true"
                       >
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                           <path
                             d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                            stroke="currentColor"
-                            strokeWidth="2"
+                            stroke={
+                              isHovered
+                                ? "#FFFFFF"
+                                : (isUnits
+                                    ? "var(--color-secondary-900)"
+                                    : "var(--color-primary-900)")
+                            }
+                            strokeWidth="1.75"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                         </svg>
-                      </span>
+                      </div>
                     )}
                   </button>
                 );
               })
             )}
           </div>
+
         </div>
       )}
     </div>

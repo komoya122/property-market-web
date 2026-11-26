@@ -1,33 +1,58 @@
-# Dokumentasi API Endpoints — Analytics Engine (Task BE 04)
+# Analytics Engine API Endpoints Documentation (BE 04 & BE 05)
 
-Dokumentasi ini mencakup rincian REST API endpoints untuk melayani antarmuka **Leaderboard**, **Quick-Inspect Drawer**, dan **Pencarian Autocomplete** pada aplikasi `property-market-web`.
+This document details the REST API endpoints that power the **Market Explorer** (`Leaderboard`, `State Summaries + RBA Macro`, `Quick-Inspect Drawer`, `Autocomplete Search`, and `Available Years`) in `property-market-web`.
 
 ---
 
-## 1. Endpoint Leaderboard Suburb
+## Global Validation & Rate Limiting
 
-Mengambil daftar peringkat suburb terurut berdasarkan metrik harga median, pertumbuhan YoY %, volume penjualan, atau desil SEIFA.
+All `/api/suburbs/*` endpoints apply:
+1. **Zod Parameter Validation (`src/lib/validators/market-explorer.ts`)**: Invalid query or path parameters return `400 Bad Request`:
+   ```json
+   {
+     "error": "Invalid request parameters.",
+     "details": [
+       { "field": "year", "message": "year must be between 2021 and 2026." }
+     ]
+   }
+   ```
+2. **Sliding-Window Rate Limiting (`src/lib/rate-limit.ts`)**: Default quota is **120 requests / 60 seconds** per client IP (`x-forwarded-for` / `x-real-ip`).
+   - All responses include: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`.
+   - Exceeding the quota returns `429 Too Many Requests` with a `Retry-After` header.
+
+---
+
+## 1. Suburb Leaderboard Endpoint
+
+Retrieves a sorted and quality-filtered leaderboard list of suburbs based on median price, YoY % change, sales volume, gross yield, SEIFA decile, or composite feasibility score.
 
 - **URL**: `/api/suburbs/leaderboard`
-- **Metode**: `GET`
+- **Method**: `GET`
 - **Cache-Control**: `public, s-maxage=60, stale-while-revalidate=300`
 
-### Parameter Query:
-| Parameter | Tipe | Default | Keterangan |
+### Query Parameters:
+| Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `state` | string | `all` | Kode negara bagian Australia (contoh: `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`). |
-| `property_type`| string | `houses` | Tipe properti: `houses` atau `units`. |
-| `sort_by` | string | `median_price`| Metrik pengurutan: `median_price`, `yoy_change`, `sales_volume`, `seifa_decile`, `gross_yield`. |
-| `sort_order` | string | `desc` | Arah pengurutan: `desc` (tertinggi) atau `asc` (terendah). |
-| `page` | integer | `1` | Nomor halaman (mulai dari 1). |
-| `limit` | integer | `50` | Jumlah baris per halaman (maksimal 100). |
+| `state` | string | `all` | Australian state/territory code (`NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`) or `all` / `All Australia`. |
+| `property_type` | string | `houses` | Property type: `houses` or `units`. |
+| `year` | integer | latest | Transaction year (`2021`–`2026`). |
+| `sort_by` | string | `median_price` | Sort metric: `median_price`, `yoy_change`, `sales_volume`, `seifa_decile`, `gross_yield`, or `composite_score`. |
+| `sort_order` | string | `desc` | Sort direction: `desc` or `asc`. |
+| `page` | integer | `1` | Page number ($\ge 1$). |
+| `limit` | integer | `50` | Number of rows per page ($1$–`10000`, supporting full-map choropleth hydration). |
+| `q` / `suburb` | string | — | Search filter by suburb name, postcode, or 5-digit `sal_code_2021`. |
+| `suburbs` | string | — | Comma-separated list of suburb names or SAL codes (up to 50). |
+| `max_price` | number | — | Maximum median price filter (`<= 50` interpreted as millions AUD, e.g. `3.5` = `$3,500,000`; `> 50` as AUD). |
+| `min_seifa` | integer | — | Minimum SEIFA IRSAD decile (`1`–`10`). |
+| `observed_only` | boolean | `false` | When `true` or `1`, returns only suburbs with `data_status = 'published'`. |
+| `min_inputs` | integer | `0` | Minimum count of available core inputs (`0`–`5`). |
 
-### Contoh Permintaan:
+### Example Request:
 ```http
-GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price&limit=20
+GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=composite_score&observed_only=true&limit=20
 ```
 
-### Contoh Respons:
+### Example Response:
 ```json
 {
   "data": [
@@ -36,6 +61,7 @@ GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price
       "salCode2021": "13156",
       "suburb": "Parramatta",
       "state": "NSW",
+      "postcode": "2150",
       "propertyType": "Houses",
       "medianPrice": 1185000,
       "medianRent": 750,
@@ -43,7 +69,14 @@ GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price
       "yoyChange": 5.4,
       "salesVolume": 642,
       "seifaDecile": 8,
+      "compositeScore": 84.5,
       "dataStatus": "published",
+      "dataQuality": {
+        "level": "complete",
+        "label": "Lengkap",
+        "availableInputs": 5,
+        "totalInputs": 5
+      },
       "colorHex": "#FDBA74",
       "coordinates": {
         "lat": -33.815,
@@ -64,21 +97,87 @@ GET /api/suburbs/leaderboard?state=NSW&property_type=houses&sort_by=median_price
 
 ---
 
-## 2. Endpoint Quick-Inspect Suburb
+## 2. State Market Summaries & RBA Macro Endpoint
 
-Mengambil profil terpadu untuk satu suburb mencakup profil transaksi, sensus demografi ABS, skor SEIFA, sekolah sekitar ACARA, dan konteks kriminalitas.
+Retrieves aggregated market summaries across all 8 Australian states and territories—including composite ranking, coverage quality, top featured suburb, and the latest RBA macro cash rate & mortgage lending rates (`fact_macro_cash_rate`).
 
-- **URL**: `/api/suburbs/:code/quick-inspect`
-- **Metode**: `GET`
+- **URL**: `/api/suburbs/states`
+- **Method**: `GET`
 - **Cache-Control**: `public, s-maxage=120, stale-while-revalidate=600`
 
-### Parameter Path:
-- `:code` *(wajib)*: Kode 5-digit ABS ASGS 2021 (`sal_code_2021`), misalnya `13156`.
+### Query Parameters:
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `property_type` | string | `houses` | Property type: `houses` or `units`. |
+| `year` | integer | latest | Transaction year (`2021`–`2026`). |
 
-### Penanganan Missing Data (AC-4):
-Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan sebagai `null` secara konsisten tanpa menimbulkan *null reference error*.
+### Example Request:
+```http
+GET /api/suburbs/states?property_type=houses&year=2026
+```
 
-### Contoh Respons:
+### Example Response:
+```json
+{
+  "data": [
+    {
+      "code": "NSW",
+      "name": "New South Wales",
+      "rank": 1,
+      "compositeScore": 82.4,
+      "medianPrice": 1185000,
+      "yoyChange": 5.4,
+      "irsadDecile": 8,
+      "suburbCount": 2100,
+      "totalSuburbs": 2400,
+      "notPublishedCount": 300,
+      "dataQuality": "complete",
+      "featuredSuburb": {
+        "salCode2021": "13156",
+        "suburb": "Parramatta",
+        "medianPrice": 1185000,
+        "yoyChange": 5.4,
+        "seifaDecile": 8,
+        "rank": 1
+      }
+    }
+  ],
+  "macro": {
+    "yearMonth": "2026-10",
+    "cashRateTarget": 4.1,
+    "mortgageOwnerVariableNew": 6.22,
+    "mortgageOwnerFixedNew": 5.8,
+    "mortgageInvestorVariableNew": 6.48,
+    "bankLendingSpread": 2.12
+  },
+  "meta": {
+    "propertyType": "houses",
+    "year": 2026
+  }
+}
+```
+
+---
+
+## 3. Suburb Quick-Inspect Endpoint
+
+Retrieves an integrated profile for a single suburb, covering transaction metrics, ABS demographic census, SEIFA index scores, nearby ACARA schools (`nearestEliteSchool`), normalized crime context (`ratePer1kPop` and `ratePer100kPop`), and `dataQuality`.
+
+- **URL**: `/api/suburbs/:code/quick-inspect`
+- **Method**: `GET`
+- **Cache-Control**: `public, s-maxage=120, stale-while-revalidate=600`
+
+### Path Parameters:
+- `:code` *(required)*: 5-digit ABS ASGS 2021 code (`sal_code_2021`), e.g., `13156`. Non-5-digit values return `400 Bad Request`.
+
+### Query Parameters:
+- `property_type` *(optional)*: `houses` or `units` (defaults to `houses`).
+- `year` *(optional)*: Specific transaction year (`2021`–`2026`).
+
+### Missing Data Handling (AC-4):
+If a suburb has data status `'not_published'`, financial metrics are returned as `null` and `dataQuality.level` is marked `'limited'` (`'Terbatas'`) without synthetic imputation or runtime errors.
+
+### Example Response:
 ```json
 {
   "data": {
@@ -98,6 +197,7 @@ Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan seb
     "marketProfile": {
       "propertyType": "Houses",
       "medianPrice": 1185000,
+      "secondaryMedianPrice": 620000,
       "medianRent": 750,
       "grossYield": 3.45,
       "salesVolume": 642,
@@ -137,6 +237,7 @@ Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan seb
     "schools": {
       "totalSchools": 4,
       "averageIcseaScore": 1085,
+      "nearestEliteSchool": "Parramatta High School",
       "items": [
         {
           "schoolId": "SCH-13156-01",
@@ -152,36 +253,44 @@ Jika suburb berstatus `'not_published'`, nilai metrik finansial dikembalikan seb
       "financialYear": "2025-26",
       "incidentCount": 420,
       "ratePer1kPop": 14.7,
+      "ratePer100kPop": 1470,
       "policeAgency": "NSW Police",
       "offenceGroup": "Theft and Property"
     },
-    "disclaimer": "Informasi analitik pasar properti ini disajikan untuk tujuan riset umum dan tidak dapat dianggap sebagai rekomendasi finansial, hukum, atau investasi properti individual."
+    "dataQuality": {
+      "level": "complete",
+      "label": "Lengkap",
+      "availableInputs": 5,
+      "totalInputs": 5
+    },
+    "disclaimer": "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data."
   }
 }
 ```
 
 ---
 
-## 3. Endpoint Autocomplete Search
+## 4. Autocomplete Search Endpoint
 
-Pencarian instan berkinerja tinggi (*latensi < 100ms*) berdasarkan nama suburb, kode pos (*postcode*), atau kode SAL.
+High-performance instant search (latency < 100ms) by suburb name, postcode, or SAL code, ranked by exact/prefix relevance.
 
 - **URL**: `/api/suburbs/autocomplete`
-- **Metode**: `GET`
+- **Method**: `GET`
 - **Header**: `Server-Timing: search;dur=...`
 
-### Parameter Query:
-| Parameter | Tipe | Default | Keterangan |
+### Query Parameters:
+| Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `q` | string | `""` | Kata kunci pencarian (misal: `Parra`, `Richmond`, `2150`). |
-| `limit` | integer | `10` | Batas maksimum hasil (maksimal 20). |
+| `q` | string | `""` | Search query term (e.g., `Parra`, `Richmond`, `2150`). Max 100 chars. |
+| `state` | string | `all` | Optional state code filter (`NSW`–`NT` or `all`). |
+| `limit` | integer | `10` | Maximum number of results returned (`1`–`20`). |
 
-### Contoh Permintaan:
+### Example Request:
 ```http
 GET /api/suburbs/autocomplete?q=Rich&limit=5
 ```
 
-### Contoh Respons:
+### Example Response:
 ```json
 {
   "data": [
@@ -212,3 +321,9 @@ GET /api/suburbs/autocomplete?q=Rich&limit=5
 }
 ```
 
+---
+
+## 5. Available Years & Health Endpoints
+
+- **`GET /api/suburbs/years`**: Returns `{ "data": [2026, 2025, 2024, 2023, 2022, 2021] }` (queried dynamically from `fact_property_sales` within `2021`–`2026`, with static fallback on DB failure).
+- **`GET /api/health`**: Returns `{ "status": "ok" }`.

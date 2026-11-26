@@ -388,6 +388,8 @@ const homeStyles = {
   },
   tableHeader: {
     display: "flex",
+    position: "relative",
+    zIndex: token("z-fixed"),
     flexWrap: "wrap",
     alignItems: "flex-start",
     justifyContent: "space-between",
@@ -414,6 +416,7 @@ const homeStyles = {
   },
   filterControl: {
     position: "relative",
+    zIndex: token("z-popover"),
     flex: "0 0 auto",
   },
   filterButton: {
