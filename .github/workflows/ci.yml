@@ -83,3 +83,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level=high
+
+  docker-image:
+    name: Docker image
+    # Pushes are built by "Build & Deploy Property Market" after CI passes;
+    # PRs build the same image here, without pushing, to catch Docker regressions.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: property-market-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test (PostGIS + migrate + app)
+        run: bash scripts/smoke-image.sh property-market-web:ci

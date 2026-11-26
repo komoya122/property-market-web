@@ -13,6 +13,7 @@ node_modules
 .next
 out
 build
+dist
 coverage
 playwright-report
 test-results
@@ -29,3 +30,5 @@ docs
 *.docx
 tests
 
+# Local tooling output
+graphify-out

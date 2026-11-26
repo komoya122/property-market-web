@@ -1,23 +1,64 @@
 services:
   db:
-    image: postgis/postgis:16-3.4-alpine
-    # Image resmi postgis/postgis hanya dipublikasikan untuk linux/amd64;
-    # deklarasi platform ini memastikan container berjalan mulus di Apple Silicon (macOS ARM64) & Windows/Linux.
+    # Tag 16-3.4-* sudah tidak dibuild ulang sejak 2024-10; 16-3.5-* masih menerima patch.
+    image: postgis/postgis:16-3.5-alpine
+    # Image resmi postgis/postgis hanya tersedia untuk linux/amd64.
+    # Di Apple Silicon container berjalan lewat emulasi: berfungsi, tapi lebih lambat.
     platform: linux/amd64
     restart: unless-stopped
     environment:
       POSTGRES_DB: property_market
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: local_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_password}
     ports:
-      - "5432:5432"
+      # Hanya localhost. Set DB_PORT kalau 5432 sudah dipakai proses lain.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    # Default 64 MB terlalu kecil untuk query paralel di data hasil db:ingest.
+    shm_size: 256mb
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d property_market"]
+      # -h memaksa cek lewat TCP. Saat init pertama, server sementara hanya
+      # mendengarkan unix socket, sehingga cek tanpa -h bisa lolos terlalu cepat.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d property_market"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 20s
+
+  # Mode full container, meniru staging. Jalankan dengan: docker compose --profile full up -d --build
+  # Menerapkan migrasi drizzle/*.sql sekali, lalu berhenti. web baru start kalau ini sukses.
+  migrate:
+    profiles: ["full"]
+    build: .
+    image: property-market-web:local
+    command: ["node", "migrate.mjs"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-local_dev_password}@db:5432/property_market
+
+  web:
+    profiles: ["full"]
+    build: .
+    image: property-market-web:local
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-local_dev_password}@db:5432/property_market
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => { if (r.status >= 500) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
 volumes:
   pgdata:

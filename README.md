@@ -92,8 +92,8 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
 
 2. **Inisialisasi Skema & Data Database (Hanya saat pertama kali / DB kosong)**:
    ```bash
-   # Buat tabel-tabel di database
-   pnpm db:push
+   # Buat tabel-tabel di database dari file migrasi di drizzle/
+   pnpm db:migrate
 
    # Isi data awal (Pilih salah satu):
    pnpm db:seed    # Opsi 1: Cepat (Mock data 5 suburb contoh, cocok untuk UI dev cepat)
@@ -120,19 +120,34 @@ Terdapat dua cara untuk menjalankan aplikasi. **Pilih sesuai kebutuhan Anda:**
 
 1. **Build dan Jalankan Seluruh Container**:
    ```bash
-   docker compose up -d --build
+   docker compose --profile full up -d --build
    ```
-   *Perintah ini akan menyalakan container `db` (Postgres) dan container `web` (Next.js standalone build).*
+   *Perintah ini akan menyalakan container `db` (Postgres), menjalankan container `migrate` sekali untuk menerapkan migrasi, lalu menyalakan container `web` (Next.js standalone build). Kalau migrasi gagal, `web` tidak dinyalakan; cek dengan `docker compose logs migrate`. Service `migrate` dan `web` ada di profile `full`, jadi `docker compose up -d db` di Pilihan A tidak ikut membuild aplikasi.*
 
-2. **Inisialisasi Database (Jika volume baru pertama kali dibuat)**:
-   Karena database awal masih kosong, lakukan sinkronisasi skema dari host:
+2. **Isi Data (Jika volume baru pertama kali dibuat)**:
+   Skema sudah dibuat oleh container `migrate`. Isi datanya dari host:
    ```bash
-   pnpm db:push
    pnpm db:seed    # atau pnpm db:ingest
    ```
 
 3. **Akses Aplikasi**:
    Aplikasi container dapat diakses langsung di: **[http://localhost:3000](http://localhost:3000)**.
+
+---
+
+## 🚢 Deployment (Staging)
+
+Alurnya sama dengan Edugates:
+
+1. Push ke `develop` → workflow **CI** jalan.
+2. CI sukses → **Build & Deploy Property Market** membuild image, menjalankan smoke test, lalu push ke `registry.gitlab.com/interlaces-group/property-marketing/app` dengan tag `stg-<sha>` dan `staging` (`main` → `<sha>` dan `latest`).
+3. Job deploy jalan di self-hosted runner VPS 2 (`/opt/apps/property-market/staging`): tulis `.env` dari secret, set `APP_IMAGE`, `docker compose pull`, migrasi lewat `docker compose run --rm migrate`, lalu `up -d` dan tunggu app healthy. Kalau migrasi gagal, container app lama tetap berjalan.
+
+**Rollback:** jalankan workflow **Rollback** secara manual dengan tag image sebelumnya (misalnya `stg-abc1234`). Migrasi database tidak di-rollback, jadi setiap migrasi harus tetap kompatibel dengan rilis sebelumnya.
+
+**Compose staging:** [`docker-compose.staging.yml`](./docker-compose.staging.yml) adalah cerminan `playbooks/deploy-property-market-staging.yml` di repo `ansible-interlace`. File di server dirender oleh Ansible, jadi ubah keduanya bersamaan.
+
+**Secret GitHub Actions** yang dibutuhkan: `GL_REGISTRY_USER`, `GL_REGISTRY_TOKEN` (akses registry GitLab), dan `STG_ENV_FILE` (isi lengkap `.env` staging).
 
 ---
 
@@ -146,7 +161,7 @@ Container Docker `web` sedang berjalan di latar belakang dan mengunci port 3000,
 Jika ingin koding lokal dengan hot-reload:
 ```bash
 # Matikan container web di Docker (biarkan container db tetap menyala)
-docker compose stop web
+docker compose --profile full stop web
 
 # Jalankan server lokal
 pnpm dev
@@ -159,14 +174,45 @@ Sekarang server lokal Anda akan kembali berjalan di **`http://localhost:3000`**.
 **TIDAK.**
 Database menggunakan persistent volume Docker (`pgdata`). Seluruh skema tabel dan data yang sudah diisi akan tersimpan permanen meskipun container di-stop atau laptop dimatikan.
 
-**Anda hanya perlu menjalankan `pnpm db:push` jika:**
+**Anda hanya perlu menjalankan `pnpm db:migrate` jika:**
 1. Baru pertama kali clone repo di perangkat baru.
 2. Volume Docker sengaja dihapus (`docker compose down -v`).
-3. Ada perubahan/penambahan kolom baru di [`src/lib/db/schema.ts`](./src/lib/db/schema.ts).
+3. Ada file migrasi baru di `drizzle/` setelah `git pull`.
+
+**Mengubah skema:** edit [`src/lib/db/schema.ts`](./src/lib/db/schema.ts), lalu buat file migrasi dan commit bersama perubahan skemanya:
+```bash
+pnpm db:generate --name <deskripsi_singkat>   # contoh: add_suburb_index
+pnpm db:migrate
+```
+Staging menjalankan file migrasi yang sama lewat container `migrate`. Jangan pakai `pnpm db:push` di database yang dikelola migrasi, karena hasilnya tidak tercatat dan migrasi berikutnya bisa gagal.
+
+**Database lama yang dibuat dengan `db:push`:** `pnpm db:migrate` akan gagal dengan error `already exists`. Kosongkan volume sekali (`docker compose down -v`, data lokal hilang), lalu jalankan migrasi dan seed ulang.
 
 ---
 
-### Q3: Error `ERR_PNPM_IGNORED_BUILDS` saat `docker compose build`?
+### Q3: Port 5432 sudah dipakai (`Bind for 0.0.0.0:5432 failed: port is already allocated`)?
+Ada Postgres lain yang memakai port 5432. Jalankan database di port lain, lalu samakan port di `DATABASE_URL` pada `.env.local`:
+```bash
+DB_PORT=5433 docker compose up -d db
+```
+`.env.local` hanya dibaca oleh Next.js. Perintah database dari host (`pnpm db:migrate`, `db:seed`, `db:ingest`) membaca environment shell, jadi export URL-nya dulu di terminal yang sama:
+```bash
+export DATABASE_URL=postgresql://postgres:local_dev_password@localhost:5433/property_market
+pnpm db:migrate
+```
+Database hanya bisa diakses dari mesin sendiri (`127.0.0.1`), tidak dari jaringan.
+
+---
+
+### Q4: Volume lama dari image `postgis/postgis:16-3.4-alpine`?
+Image sekarang `16-3.5-alpine`. Versi mayor PostgreSQL sama, jadi volume `pgdata` tetap bisa dipakai. Setelah container jalan, perbarui extension PostGIS sekali:
+```bash
+docker compose exec db psql -U postgres -d property_market -c "ALTER EXTENSION postgis UPDATE;"
+```
+
+---
+
+### Q5: Error `ERR_PNPM_IGNORED_BUILDS` saat `docker compose build`?
 Pastikan Anda sudah menarik commit terbaru. Pengaturan `pnpm-workspace.yaml` telah menonaktifkan build scripts native yang tidak dibutuhkan di Docker (`better-sqlite3: false`, `msgpackr-extract: false`), dan `Dockerfile` telah dilengkapi opsi `--ignore-scripts`.
 
 ---
@@ -183,7 +229,10 @@ Pastikan Anda sudah menarik commit terbaru. Pengaturan `pnpm-workspace.yaml` tel
 | `pnpm test` | Menjalankan unit test dan contract test dengan Vitest |
 | `pnpm test:watch` | Menjalankan Vitest dalam mode interaktif *watch* |
 | `pnpm test:e2e` | Menjalankan pengujian end-to-end dengan Playwright |
-| **`pnpm db:push`** | Mendorong dan menyinkronkan skema Drizzle langsung ke PostgreSQL |
+| **`pnpm db:generate`** | Membuat file migrasi SQL baru di `drizzle/` dari perubahan `schema.ts` |
+| **`pnpm db:migrate`** | Menerapkan file migrasi di `drizzle/` ke database |
+| `pnpm db:push` | Menyinkronkan skema langsung tanpa file migrasi. Hanya untuk eksperimen di database sekali pakai |
+| `pnpm build:migrate` | Membundle `scripts/migrate.ts` menjadi `dist/migrate.mjs` (dipakai di image Docker) |
 | **`pnpm db:seed`** | Mengisi data dummy pengujian cepat (5 mock suburbs) |
 | **`pnpm db:ingest`** | Menjalankan ETL Ingestion lengkap (10.381 core residential suburbs dari dataset resmi) |
 | **`pnpm geo:build`** | Mengompilasi Shapefile ABS ke TopoJSON teroptimasi (`<= 6 MB`) di `public/data/geo/` |
