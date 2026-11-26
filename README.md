@@ -195,6 +195,11 @@ Ada Postgres lain yang memakai port 5432. Jalankan database di port lain, lalu s
 ```bash
 DB_PORT=5433 docker compose up -d db
 ```
+`.env.local` hanya dibaca oleh Next.js. Perintah database dari host (`pnpm db:migrate`, `db:seed`, `db:ingest`) membaca environment shell, jadi export URL-nya dulu di terminal yang sama:
+```bash
+export DATABASE_URL=postgresql://postgres:local_dev_password@localhost:5433/property_market
+pnpm db:migrate
+```
 Database hanya bisa diakses dari mesin sendiri (`127.0.0.1`), tidak dari jaringan.
 
 ---
