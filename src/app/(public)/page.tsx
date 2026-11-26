@@ -43,7 +43,7 @@ export default function HomePage() {
       data-name="Frame 4643"
     >
       {/* Global Navigation Sidebar */}
-      <Sidebar activeItemId="market-explorer" />
+      <Sidebar activeItemId="dashboard" />
 
       {/* Main Content Dashboard */}
       <div

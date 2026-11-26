@@ -7,7 +7,6 @@ describe("Sidebar Navigation Component [FE 08]", () => {
   it("renders collapsed rail by default with accessible navigation landmarks", () => {
     const markup = renderToStaticMarkup(
       React.createElement(Sidebar, {
-        activeItemId: "market-explorer",
         defaultExpanded: false,
       })
     );
@@ -19,17 +18,17 @@ describe("Sidebar Navigation Component [FE 08]", () => {
     expect(markup).toContain('data-name="List Menu Sidebar"');
   });
 
-  it("renders all 4 navigation items with Market Explorer active", () => {
+  it("renders all 4 navigation items with Dashboard active by default", () => {
     const markup = renderToStaticMarkup(
       React.createElement(Sidebar, {
-        activeItemId: "market-explorer",
         defaultExpanded: false,
       })
     );
 
     expect(markup).toContain('aria-current="page"');
-    expect(markup).toContain("Market Explorer");
+    expect(markup).toContain('aria-label="Dashboard"');
     expect(markup).toContain("Dashboard");
+    expect(markup).toContain("Market Explorer");
     expect(markup).toContain("Suburb Profile");
     expect(markup).toContain("Data Map");
   });

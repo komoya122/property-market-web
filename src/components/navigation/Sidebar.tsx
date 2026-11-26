@@ -25,16 +25,16 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
   {
     id: "dashboard",
     label: "Dashboard",
-    href: "#",
+    href: "/",
     icon: "dashboard",
-    isActive: false,
+    isActive: true,
   },
   {
     id: "market-explorer",
     label: "Market Explorer",
-    href: "/",
+    href: "#",
     icon: "map",
-    isActive: true,
+    isActive: false,
   },
   {
     id: "suburb-profile",
@@ -118,7 +118,7 @@ function ChevronLeftIcon({ className }: { className?: string }) {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  activeItemId = "market-explorer",
+  activeItemId = "dashboard",
   onNavigate,
   defaultExpanded = false,
   userName = "Adi",
