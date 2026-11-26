@@ -11,6 +11,12 @@ on:
     types:
       - completed
 
+# One run per branch at a time. A newer pending run replaces an older pending
+# one, so an older build cannot deploy over a newer release.
+concurrency:
+  group: build-deploy-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
 env:
   REGISTRY: registry.gitlab.com
   IMAGE_NAME: registry.gitlab.com/interlaces-group/property-marketing/app
@@ -21,7 +27,19 @@ jobs:
   # ==========================================
   build:
     name: Build & Push Image
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    # CI also runs on pull requests, and the branches filter only matches the
+    # head branch name (a fork can name its branch "develop"). Only a successful
+    # CI run for a push to this repository, or a manual run on develop/main,
+    # may use the registry and deploy secrets.
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch'
+          && (github.ref_name == 'develop' || github.ref_name == 'main'))
+        || (github.event_name == 'workflow_run'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.head_repository.full_name == github.repository)
+      }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -173,7 +191,7 @@ jobs:
           CONTAINER_NAME="property-market-${TARGET}-app"
           SECONDS_WAITED=0
           MAX_WAIT=120
-          until docker inspect --format='{{.State.Health.Status}}' "${CONTAINER_NAME}" 2>/dev/null | grep -q "healthy"; do
+          until [ "$(docker inspect --format='{{.State.Health.Status}}' "${CONTAINER_NAME}" 2>/dev/null)" = "healthy" ]; do
             if [ "${SECONDS_WAITED}" -ge "${MAX_WAIT}" ]; then
               echo "❌ Healthcheck timeout setelah ${MAX_WAIT} detik"
               docker compose logs --tail=30 app

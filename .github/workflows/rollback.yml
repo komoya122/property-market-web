@@ -82,7 +82,7 @@ jobs:
           CONTAINER_NAME="property-market-${TARGET}-app"
           SECONDS_WAITED=0
           MAX_WAIT=120
-          until docker inspect --format='{{.State.Health.Status}}' "${CONTAINER_NAME}" 2>/dev/null | grep -q "healthy"; do
+          until [ "$(docker inspect --format='{{.State.Health.Status}}' "${CONTAINER_NAME}" 2>/dev/null)" = "healthy" ]; do
             if [ "${SECONDS_WAITED}" -ge "${MAX_WAIT}" ]; then
               echo "❌ Health check timed out after ${MAX_WAIT}s"
               docker compose logs --tail=30 app
