@@ -1,7 +1,7 @@
 name: Image
 
 # Builds the app image, smoke-tests it (PostGIS + migrate + app), and on
-# main/develop pushes it to the team's GitLab registry for Ansible to deploy.
+# main/develop pushes it to the GitLab registry of interlaces-group/property-marketing.
 on:
   push:
     branches: [main, develop]
@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: registry.gitlab.com/dev.interlacestudies/interlace-docker-registry/property-market-web
+  IMAGE: registry.gitlab.com/interlaces-group/property-marketing/app
 
 jobs:
   image:
