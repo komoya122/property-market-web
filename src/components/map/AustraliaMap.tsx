@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SuburbLeaderboardItem } from "@/types/market";
 import { getChoroplethColor, NO_DATA_COLOR } from "@/lib/geo/choropleth";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
@@ -20,6 +20,7 @@ import { StateLocator } from "./StateLocator";
 import { MapSuburbInspectionCard } from "./MapSuburbInspectionCard";
 import { MapStateInspectionCard } from "./MapStateInspectionCard";
 import { MapSuburbTierPanel } from "./MapSuburbTierPanel";
+import { MapTrendChartView } from "./MapTrendChartView";
 
 // Hooks
 import { useMapData } from "./hooks/useMapData";
@@ -53,6 +54,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 }) => {
   // ── Data & Canvas ────────────────────────────────────────────
   const { mapData, mapError, canvasSize, canvasRef } = useMapData();
+  const [panelViewMode, setPanelViewMode] = useState<"state" | "trend">("state");
 
   // ── Drawer & Quick-Inspect ───────────────────────────────────
   const targetSuburbForInspect = useMemo(() => {
@@ -474,19 +476,93 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             </div>
           )}
         </div>
-        <MapFloatingControls
-          onZoomIn={() => handleZoom(1.35)}
-          onZoomOut={() => handleZoom(1 / 1.35)}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-12)" }}>
+          {/* Segmented Toggle: By State vs Trend (Figma node 873:39617) */}
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              height: 32,
+              padding: 4,
+              background: "var(--color-bg)",
+              border: "1px solid var(--color-neutral-50)",
+              borderRadius: "var(--radius-input)",
+              gap: 2,
+            }}
+            role="group"
+            aria-label="Map panel view mode"
+            data-node-id="873:39617"
+            data-name="Segmented Toggle"
+          >
+            {(
+              [
+                { id: "state", label: "By State" },
+                { id: "trend", label: "Trend" },
+              ] as const
+            ).map((option) => {
+              const isSelected = panelViewMode === option.id;
+              const activeBg =
+                propertyType === "units"
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)";
+
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setPanelViewMode(option.id)}
+                  aria-pressed={isSelected}
+                  style={{
+                    height: 24,
+                    padding: "0 12px",
+                    border: "none",
+                    borderRadius: 4,
+                    background: isSelected ? activeBg : "transparent",
+                    color: isSelected
+                      ? "var(--color-primary-contrast)"
+                      : "var(--color-neutral-500)",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "var(--font-size-12)",
+                    fontWeight: isSelected
+                      ? "var(--font-weight-semibold)"
+                      : "var(--font-weight-medium)",
+                    letterSpacing: isSelected ? "0.4px" : "0px",
+                    cursor: "pointer",
+                    transition: "all var(--transition-fast)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {panelViewMode === "state" && (
+            <MapFloatingControls
+              onZoomIn={() => handleZoom(1.35)}
+              onZoomOut={() => handleZoom(1 / 1.35)}
+            />
+          )}
+        </div>
       </header>
 
-      {/* Map Canvas */}
-      <div
-        style={{
-          ...homeStyles.mapCanvas,
-          margin: "16px 20px 0",
-          ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
-        }}
+      {panelViewMode === "trend" ? (
+        <MapTrendChartView
+          propertyType={propertyType}
+          selectedYear={selectedYear}
+          stateStats={stateStats}
+        />
+      ) : (
+        <>
+          {/* Map Canvas */}
+          <div
+            className="animate-panel-fade"
+            style={{
+              ...homeStyles.mapCanvas,
+              margin: "16px 20px 0",
+              ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
+            }}
         ref={canvasRef}
         onPointerLeave={() => setHoveredFeature(null)}
         onClick={(event) => {
@@ -722,6 +798,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
         viewportCount={viewportSuburbCount}
         propertyType={propertyType}
       />
+        </>
+      )}
     </section>
   );
 };

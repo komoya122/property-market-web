@@ -1207,3 +1207,97 @@ export async function getStateMarketSummaries(params?: {
     },
   };
 }
+
+export interface StateHistoricalTrendItem {
+  periodYear: number;
+  label: string;
+  states: Record<string, { medianPrice: number; avgPrice: number }>;
+  national: { medianPrice: number; avgPrice: number };
+}
+
+/**
+ * Mengambil tren harga properti historis (2021–2026) per state dan rata-rata nasional
+ * dari fact_property_sales untuk tampilan Chart View (Trend).
+ */
+export async function getStateHistoricalTrends(params?: {
+  propertyType?: "houses" | "units";
+}): Promise<StateHistoricalTrendItem[]> {
+  const normalizedPropertyType =
+    params?.propertyType?.toLowerCase() === "units" ? "Units" : "Houses";
+
+  try {
+    const [rows, nationalRows] = await Promise.all([
+      db
+        .select({
+          stateCode: dimSuburb.stateCode,
+          periodYear: factPropertySales.periodYear,
+          medianPrice: sql<number>`ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST(${factPropertySales.medianPrice} AS numeric))::numeric, 0)`,
+          avgPrice: sql<number>`ROUND(AVG(CAST(${factPropertySales.medianPrice} AS numeric)), 0)`,
+        })
+        .from(factPropertySales)
+        .innerJoin(
+          dimSuburb,
+          eq(factPropertySales.salCode2021, dimSuburb.salCode2021),
+        )
+        .where(
+          and(
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+            eq(factPropertySales.dataStatus, "published"),
+            gte(factPropertySales.periodYear, 2021),
+            lte(factPropertySales.periodYear, 2026),
+          ),
+        )
+        .groupBy(dimSuburb.stateCode, factPropertySales.periodYear)
+        .orderBy(asc(factPropertySales.periodYear)),
+
+      db
+        .select({
+          periodYear: factPropertySales.periodYear,
+          medianPrice: sql<number>`ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST(${factPropertySales.medianPrice} AS numeric))::numeric, 0)`,
+          avgPrice: sql<number>`ROUND(AVG(CAST(${factPropertySales.medianPrice} AS numeric)), 0)`,
+        })
+        .from(factPropertySales)
+        .where(
+          and(
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+            eq(factPropertySales.dataStatus, "published"),
+            gte(factPropertySales.periodYear, 2021),
+            lte(factPropertySales.periodYear, 2026),
+          ),
+        )
+        .groupBy(factPropertySales.periodYear)
+        .orderBy(asc(factPropertySales.periodYear)),
+    ]);
+
+    const nationalMap = new Map(
+      nationalRows.map((n) => [
+        Number(n.periodYear),
+        { medianPrice: Number(n.medianPrice), avgPrice: Number(n.avgPrice) },
+      ]),
+    );
+
+    const yearMap = new Map<
+      number,
+      Record<string, { medianPrice: number; avgPrice: number }>
+    >();
+    for (const r of rows) {
+      const yr = Number(r.periodYear);
+      if (!yearMap.has(yr)) yearMap.set(yr, {});
+      yearMap.get(yr)![r.stateCode] = {
+        medianPrice: Number(r.medianPrice),
+        avgPrice: Number(r.avgPrice),
+      };
+    }
+
+    const years = [2021, 2022, 2023, 2024, 2025, 2026];
+    return years.map((yr) => ({
+      periodYear: yr,
+      label: String(yr),
+      states: yearMap.get(yr) ?? {},
+      national: nationalMap.get(yr) ?? { medianPrice: 0, avgPrice: 0 },
+    }));
+  } catch (err) {
+    console.error("Error calculating state historical trends:", err);
+    return [];
+  }
+}
