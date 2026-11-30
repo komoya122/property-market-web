@@ -1,3 +1,5 @@
+import React from "react";
+import { LandingPage } from "@/components/landing/LandingPage";
 "use client";
 
 import React, { useEffect } from "react";
@@ -11,6 +13,7 @@ import homeStyles from "@/components/home/homeStyles";
 import layoutStyles from "@/components/home/dashboardLayout.module.css";
 
 export default function HomePage() {
+  return <LandingPage />;
   const scaleType: "log" | "linear" = "log";
   const dashboard = useDashboardState();
 

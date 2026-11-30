@@ -39,6 +39,7 @@ data/**
 next-env.d.ts
 .DS_Store
 Thumbs.db
+pnpm-lock.yaml
 
 
 # Graphify knowledge graph output (local, regenerated via `graphify update .`)

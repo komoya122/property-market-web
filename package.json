@@ -2,7 +2,7 @@
   "name": "property-market-web",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.23.0",
   "description": "Australian property market analytics web platform (Next.js App Router)",
   "engines": {
     "node": ">=20.0.0"
