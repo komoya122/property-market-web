@@ -537,13 +537,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               );
             })}
           </div>
-
-          {panelViewMode === "state" && (
-            <MapFloatingControls
-              onZoomIn={() => handleZoom(1.35)}
-              onZoomOut={() => handleZoom(1 / 1.35)}
-            />
-          )}
         </div>
       </header>
 
@@ -576,6 +569,19 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           }
         }}
       >
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            zIndex: 10,
+          }}
+        >
+          <MapFloatingControls
+            onZoomIn={() => handleZoom(1.35)}
+            onZoomOut={() => handleZoom(1 / 1.35)}
+          />
+        </div>
         {mapError ? (
           <div style={homeStyles.mapMessage} role="alert">{mapError}</div>
         ) : !mapData ? (

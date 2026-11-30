@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LandingPage } from "@/components/landing/LandingPage";
+import HomePage from "@/app/(public)/page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -9,9 +9,9 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-describe("LandingPage Component [FE 09]", () => {
+describe("Landing Page (public)/page.tsx [FE 09]", () => {
   it("renders Hero section with badge, headline, and interactive search bar", () => {
-    const markup = renderToStaticMarkup(React.createElement(LandingPage));
+    const markup = renderToStaticMarkup(React.createElement(HomePage));
 
     expect(markup).toContain('data-node-id="983:18086"');
     expect(markup).toContain("Australian Property Market Intelligence");
@@ -22,7 +22,7 @@ describe("LandingPage Component [FE 09]", () => {
   });
 
   it("renders Intro and 3 Advantages Cards (Interactive map, Market movement, Scorecards)", () => {
-    const markup = renderToStaticMarkup(React.createElement(LandingPage));
+    const markup = renderToStaticMarkup(React.createElement(HomePage));
 
     expect(markup).toContain("Property intelligence,");
     expect(markup).toContain("01 · Interactive map");
@@ -36,7 +36,7 @@ describe("LandingPage Component [FE 09]", () => {
   });
 
   it("renders About, Stats, Advantages List, CTA Banner, and Footer", () => {
-    const markup = renderToStaticMarkup(React.createElement(LandingPage));
+    const markup = renderToStaticMarkup(React.createElement(HomePage));
 
     expect(markup).toContain("About PropMark");
     expect(markup).toContain("1,300+");
