@@ -1103,6 +1103,133 @@ export async function getLatestMacroCashRate(): Promise<MacroCashRateDto | null>
   }
 }
 
+export interface SuburbPreviewDto {
+  identity: {
+    salCode2021: string;
+    suburbName: string;
+    stateCode: string;
+    stateName: string;
+    postcode: string | null;
+  };
+  marketPreview: {
+    propertyType: string;
+    medianPrice: number | null;
+    priceChange12mPct: number | null;
+    dataStatus: string;
+  };
+  seifaPreview: {
+    irsadDecile: number | null;
+  };
+  dataQuality: DataQualityInfo;
+  requiresAuthForFullDetails: true;
+  disclaimer: string;
+}
+
+export async function getSuburbPreview(
+  salCode2021: string,
+  params?: QuickInspectParams,
+): Promise<SuburbPreviewDto | null> {
+  try {
+    const suburbRows = await db
+      .select({
+        salCode2021: dimSuburb.salCode2021,
+        suburbName: dimSuburb.suburbName,
+        stateCode: dimSuburb.stateCode,
+        stateName: dimSuburb.stateName,
+        postcode: dimSuburb.postcode,
+      })
+      .from(dimSuburb)
+      .where(eq(dimSuburb.salCode2021, salCode2021))
+      .limit(1);
+
+    const suburb = suburbRows[0];
+    if (!suburb) return null;
+
+    const salesConditions = [eq(factPropertySales.salCode2021, salCode2021)];
+    if (params?.propertyType) {
+      salesConditions.push(
+        sql`lower(${factPropertySales.propertyType}) = ${params.propertyType.toLowerCase()}`,
+      );
+    }
+    if (params?.year) {
+      salesConditions.push(eq(factPropertySales.periodYear, params.year));
+    }
+
+    const [salesRows, seifaRows] = await Promise.all([
+      db
+        .select({
+          propertyType: factPropertySales.propertyType,
+          medianPrice: factPropertySales.medianPrice,
+          medianRent: factPropertySales.medianRent,
+          grossYield: factPropertySales.grossYield,
+          salesVolume: factPropertySales.salesVolume,
+          priceChange12mPct: factPropertySales.priceChange12mPct,
+          dataStatus: factPropertySales.dataStatus,
+        })
+        .from(factPropertySales)
+        .where(and(...salesConditions))
+        .orderBy(desc(factPropertySales.periodYear))
+        .limit(1),
+      db
+        .select({ irsadDecile: factSeifaIndexes.irsadDecile })
+        .from(factSeifaIndexes)
+        .where(eq(factSeifaIndexes.salCode2021, salCode2021))
+        .limit(1),
+    ]);
+
+    const sales = salesRows[0];
+    const dataStatus = sales?.dataStatus ?? "not_published";
+    const isNotPublished = !sales || dataStatus === "not_published";
+
+    const medianPrice =
+      isNotPublished || sales.medianPrice == null
+        ? null
+        : Number(sales.medianPrice);
+    const priceChange12mPct =
+      isNotPublished || sales.priceChange12mPct == null
+        ? null
+        : Number(sales.priceChange12mPct);
+    const grossYield =
+      isNotPublished || sales.grossYield == null
+        ? null
+        : Number(sales.grossYield);
+    const salesVolume = isNotPublished ? null : (sales.salesVolume ?? null);
+    const irsadDecile = seifaRows[0]?.irsadDecile ?? null;
+
+    return {
+      identity: {
+        salCode2021: suburb.salCode2021,
+        suburbName: suburb.suburbName,
+        stateCode: suburb.stateCode,
+        stateName: suburb.stateName,
+        postcode: suburb.postcode ?? null,
+      },
+      marketPreview: {
+        propertyType: sales?.propertyType ?? (params?.propertyType || "Houses"),
+        medianPrice,
+        priceChange12mPct,
+        dataStatus,
+      },
+      seifaPreview: {
+        irsadDecile,
+      },
+      dataQuality: evaluateSuburbDataQuality({
+        dataStatus,
+        medianPrice,
+        grossYield,
+        yoyChange: priceChange12mPct,
+        salesVolume,
+        seifaDecile: irsadDecile,
+      }),
+      requiresAuthForFullDetails: true,
+      disclaimer: STATUTORY_DISCLAIMER,
+    };
+  } catch (err) {
+    console.error("❌ DB Suburb Preview query failed:", err);
+    return null;
+  }
+}
+
 export async function getStateMarketSummaries(params?: {
   propertyType?: "houses" | "units";
   year?: number;
