@@ -21,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "node --experimental-strip-types src/lib/db/seed.ts",
+    "db:seed-admin": "node --experimental-strip-types src/lib/db/seed-admin.ts",
     "db:ingest": "node --experimental-strip-types scripts/ingest-pipeline.ts",
     "geo:build": "node --experimental-strip-types scripts/generate-topojson.ts",
     "build:migrate": "esbuild scripts/migrate.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/migrate.mjs"
