@@ -1,20 +1,68 @@
 import {
   bigint,
+  boolean,
   decimal,
+  index,
   integer,
   pgSchema,
   pgTable,
   text,
+  timestamp,
+  uniqueIndex,
+  uuid,
   varchar,
 } from "drizzle-orm/pg-core";
 
 /**
  * -----------------------------------------------------------------------------
  * 1. Schema Aplikasi (app)
- * Digunakan untuk manajemen pengguna, preferensi, dan watchlist aplikasi web.
+ * Digunakan untuk manajemen pengguna, sesi login, preferensi, dan watchlist.
  * -----------------------------------------------------------------------------
  */
 export const appSchema = pgSchema("app");
+
+export const appUsers = appSchema.table("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  username: varchar("username", { length: 50 }).notNull().unique(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 100 }).notNull(),
+  passwordHash: text("password_hash").notNull(),
+  role: varchar("role", { length: 20 }).notNull().default("user"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const appSessions = appSchema.table(
+  "sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    userAgent: varchar("user_agent", { length: 255 }),
+    ipAddress: varchar("ip_address", { length: 45 }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_app_sessions_user_id").on(table.userId),
+    index("idx_app_sessions_expires_at").on(table.expiresAt),
+  ],
+);
+
+export const appPreferences = appSchema.table("preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => appUsers.id, { onDelete: "cascade" }),
+  defaultState: varchar("default_state", { length: 3 }),
+  defaultPropertyType: varchar("default_property_type", { length: 10 })
+    .notNull()
+    .default("houses"),
+  theme: varchar("theme", { length: 10 }).notNull().default("light"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * -----------------------------------------------------------------------------
@@ -130,3 +178,22 @@ export const factMacroCashRate = pgTable("fact_macro_cash_rate", {
   mortgageInvestorVariableNew: decimal("mortgage_investor_variable_new", { precision: 5, scale: 2 }),
   bankLendingSpread: decimal("bank_lending_spread", { precision: 5, scale: 2 }),
 });
+
+export const appWatchlistSuburbs = appSchema.table(
+  "watchlist_suburbs",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    salCode2021: varchar("sal_code_2021", { length: 5 })
+      .notNull()
+      .references(() => dimSuburb.salCode2021, { onDelete: "restrict" }),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_app_watchlist_user_sal").on(table.userId, table.salCode2021),
+    index("idx_app_watchlist_user_id").on(table.userId),
+  ],
+);

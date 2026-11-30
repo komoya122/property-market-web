@@ -1,0 +1,1024 @@
+{
+  "id": "5e912a28-8b38-488f-a92b-2d9a1131bd1f",
+  "prevId": "20b758fe-bf0e-4d71-b407-bb92c6223777",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "app.preferences": {
+      "name": "preferences",
+      "schema": "app",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "default_state": {
+          "name": "default_state",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "default_property_type": {
+          "name": "default_property_type",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'houses'"
+        },
+        "theme": {
+          "name": "theme",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'light'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preferences_user_id_users_id_fk": {
+          "name": "preferences_user_id_users_id_fk",
+          "tableFrom": "preferences",
+          "tableTo": "users",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.sessions": {
+      "name": "sessions",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "varchar(45)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_app_sessions_user_id": {
+          "name": "idx_app_sessions_user_id",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_app_sessions_expires_at": {
+          "name": "idx_app_sessions_expires_at",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sessions_user_id_users_id_fk": {
+          "name": "sessions_user_id_users_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "users",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sessions_token_hash_unique": {
+          "name": "sessions_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.users": {
+      "name": "users",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "username": {
+          "name": "username",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_username_unique": {
+          "name": "users_username_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "username"
+          ]
+        },
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "app.watchlist_suburbs": {
+      "name": "watchlist_suburbs",
+      "schema": "app",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "watchlist_suburbs_id_seq",
+            "schema": "app",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "uq_app_watchlist_user_sal": {
+          "name": "uq_app_watchlist_user_sal",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sal_code_2021",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_app_watchlist_user_id": {
+          "name": "idx_app_watchlist_user_id",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "watchlist_suburbs_user_id_users_id_fk": {
+          "name": "watchlist_suburbs_user_id_users_id_fk",
+          "tableFrom": "watchlist_suburbs",
+          "tableTo": "users",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "watchlist_suburbs_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "watchlist_suburbs_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "watchlist_suburbs",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dim_suburb": {
+      "name": "dim_suburb",
+      "schema": "",
+      "columns": {
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "suburb_name": {
+          "name": "suburb_name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state_code": {
+          "name": "state_code",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state_name": {
+          "name": "state_name",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "postcode": {
+          "name": "postcode",
+          "type": "varchar(4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "area_sqkm": {
+          "name": "area_sqkm",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "centroid_lat": {
+          "name": "centroid_lat",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "centroid_lon": {
+          "name": "centroid_lon",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_census_demographics": {
+      "name": "fact_census_demographics",
+      "schema": "",
+      "columns": {
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "usual_resident_pop": {
+          "name": "usual_resident_pop",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_age": {
+          "name": "median_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_tot_hhd_inc_weekly": {
+          "name": "median_tot_hhd_inc_weekly",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_mortgage_repay_monthly": {
+          "name": "median_mortgage_repay_monthly",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_rent_weekly": {
+          "name": "median_rent_weekly",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avg_household_size": {
+          "name": "avg_household_size",
+          "type": "numeric(3, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_separate_house": {
+          "name": "pct_separate_house",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_townhouse": {
+          "name": "pct_townhouse",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_apartment": {
+          "name": "pct_apartment",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_owned_outright": {
+          "name": "pct_owned_outright",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_mortgaged": {
+          "name": "pct_mortgaged",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_rented": {
+          "name": "pct_rented",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pct_families_with_children": {
+          "name": "pct_families_with_children",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fact_census_demographics_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "fact_census_demographics_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "fact_census_demographics",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_crime_stats": {
+      "name": "fact_crime_stats",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "fact_crime_stats_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "financial_year": {
+          "name": "financial_year",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "offence_group": {
+          "name": "offence_group",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "incident_count": {
+          "name": "incident_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rate_per_1k_pop": {
+          "name": "rate_per_1k_pop",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "police_agency": {
+          "name": "police_agency",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fact_crime_stats_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "fact_crime_stats_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "fact_crime_stats",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_macro_cash_rate": {
+      "name": "fact_macro_cash_rate",
+      "schema": "",
+      "columns": {
+        "year_month": {
+          "name": "year_month",
+          "type": "varchar(7)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cash_rate_target": {
+          "name": "cash_rate_target",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mortgage_owner_variable_new": {
+          "name": "mortgage_owner_variable_new",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mortgage_owner_fixed_new": {
+          "name": "mortgage_owner_fixed_new",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mortgage_investor_variable_new": {
+          "name": "mortgage_investor_variable_new",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bank_lending_spread": {
+          "name": "bank_lending_spread",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_property_sales": {
+      "name": "fact_property_sales",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "fact_property_sales_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "property_type": {
+          "name": "property_type",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_year": {
+          "name": "period_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gross_yield": {
+          "name": "gross_yield",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_price": {
+          "name": "median_price",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "median_rent": {
+          "name": "median_rent",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sales_volume": {
+          "name": "sales_volume",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price_change_12m_pct": {
+          "name": "price_change_12m_pct",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vacancy_rate": {
+          "name": "vacancy_rate",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_source": {
+          "name": "data_source",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_status": {
+          "name": "data_status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fact_property_sales_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "fact_property_sales_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "fact_property_sales",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_schools_acara": {
+      "name": "fact_schools_acara",
+      "schema": "",
+      "columns": {
+        "school_id": {
+          "name": "school_id",
+          "type": "varchar(20)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "school_name": {
+          "name": "school_name",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "school_sector": {
+          "name": "school_sector",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "school_type": {
+          "name": "school_type",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icsea_score": {
+          "name": "icsea_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icsea_percentile": {
+          "name": "icsea_percentile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_enrolments": {
+          "name": "total_enrolments",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fact_schools_acara_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "fact_schools_acara_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "fact_schools_acara",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fact_seifa_indexes": {
+      "name": "fact_seifa_indexes",
+      "schema": "",
+      "columns": {
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "irsad_score": {
+          "name": "irsad_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "irsad_decile": {
+          "name": "irsad_decile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "irsd_score": {
+          "name": "irsd_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "irsd_decile": {
+          "name": "irsd_decile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ier_score": {
+          "name": "ier_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ier_decile": {
+          "name": "ier_decile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ieo_score": {
+          "name": "ieo_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ieo_decile": {
+          "name": "ieo_decile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fact_seifa_indexes_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "fact_seifa_indexes_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "fact_seifa_indexes",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.geo_suburb_polygon": {
+      "name": "geo_suburb_polygon",
+      "schema": "",
+      "columns": {
+        "sal_code_2021": {
+          "name": "sal_code_2021",
+          "type": "varchar(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "geojson_geometry": {
+          "name": "geojson_geometry",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bounding_box": {
+          "name": "bounding_box",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "geo_suburb_polygon_sal_code_2021_dim_suburb_sal_code_2021_fk": {
+          "name": "geo_suburb_polygon_sal_code_2021_dim_suburb_sal_code_2021_fk",
+          "tableFrom": "geo_suburb_polygon",
+          "tableTo": "dim_suburb",
+          "columnsFrom": [
+            "sal_code_2021"
+          ],
+          "columnsTo": [
+            "sal_code_2021"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "app": "app"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

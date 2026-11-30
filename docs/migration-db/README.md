@@ -31,6 +31,8 @@ property-market-web/
 
 ## 2. Daftar Tabel yang Dikelola
 
+Dokumentasi lengkap **ERD, kamus kolom per tabel, constraint, indeks, dan rancangan tabel pengguna (`app.users`, `app.sessions`, `app.watchlist_suburbs`, `app.preferences`)** tersedia di [**Desain Struktur Database (`schema-design.md`)**](./schema-design.md).
+
 Seluruh tabel berikut telah didefinisikan di [`src/lib/db/schema.ts`](../../src/lib/db/schema.ts):
 
 | Nama Tabel | Tipe | Kunci Utama (PK) | Relasi / FK | Deskripsi |
@@ -43,6 +45,10 @@ Seluruh tabel berikut telah didefinisikan di [`src/lib/db/schema.ts`](../../src/
 | `fact_schools_acara` | Fact Table | `school_id` (varchar 20) | `dim_suburb` | Direktori sekolah nasional, sektor, enrolments, skor ICSEA |
 | `fact_crime_stats` | Fact Table | `id` (bigint identity) | `dim_suburb` | Statistik kriminalitas harmonisasi 8 state per 1.000 penduduk |
 | `fact_macro_cash_rate` | Fact Table | `year_month` (varchar 7) | - | Time-series suku bunga acuan RBA dan bunga kredit KPR bank |
+| `app.users` | App User | `id` (uuid) | - | Akun pengguna (`username`, `email`, `password_hash`, `role`, `is_active`) |
+| `app.sessions` | App Session | `id` (uuid) | `app.users` | Sesi login server-side (`token_hash`, `expires_at`) |
+| `app.watchlist_suburbs` | App Feature | `id` (bigint identity) | `app.users`, `dim_suburb` | Daftar pantauan suburb pilihan pengguna |
+| `app.preferences` | App Feature | `user_id` (uuid) | `app.users` | Preferensi tampilan default pengguna |
 
 ---
 
@@ -62,6 +68,9 @@ pnpm db:push
 
 # 4. Jalankan pengisian data awal (seeding)
 pnpm db:seed
+
+# 5. (Opsional) Buat / perbarui akun admin awal dari env ADMIN_USERNAME, ADMIN_EMAIL, ADMIN_PASSWORD
+pnpm db:seed-admin
 ```
 
 ---
