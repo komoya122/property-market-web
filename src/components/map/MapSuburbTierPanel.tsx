@@ -132,7 +132,7 @@ export function MapSuburbTierPanel({
         borderRadius: 10,
         background: "var(--color-bg)",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
       }}
     >
       <header

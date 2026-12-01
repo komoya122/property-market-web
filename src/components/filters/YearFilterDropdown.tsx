@@ -81,7 +81,7 @@ export function YearFilterDropdown({
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
-              fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              fontFamily: 'var(--font-body), sans-serif',
               fontSize: 14,
               fontWeight: 500,
               lineHeight: "20px",

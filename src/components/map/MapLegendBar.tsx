@@ -50,7 +50,7 @@ export function MapLegendBar({
         flexShrink: 0,
         alignItems: "center",
         margin: "16px 20px 20px",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
       }}
       data-node-id="621:22902"
       data-name="Legend"
