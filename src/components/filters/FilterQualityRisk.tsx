@@ -235,7 +235,7 @@ export function FilterQualityRisk({
             display: "flex",
             flexDirection: "column",
             gap: 12,
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-body), sans-serif',
           }}
           aria-label="Quality and risk filters"
           data-node-id="375:36379"
@@ -261,7 +261,7 @@ export function FilterQualityRisk({
                 fontWeight: 600,
                 lineHeight: "20px",
                 color: "#212121",
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
               }}
               data-node-id="I375:36379;375:36315"
             >
@@ -326,7 +326,7 @@ export function FilterQualityRisk({
                   fontWeight: 400,
                   lineHeight: "18px",
                   color: "#000000",
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                 }}
                 data-node-id="I375:36379;596:25716"
               >
@@ -360,7 +360,7 @@ export function FilterQualityRisk({
                   fontWeight: 400,
                   lineHeight: "18px",
                   color: "#000000",
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                 }}
                 data-node-id="I375:36379;596:25652"
               >
@@ -409,7 +409,7 @@ export function FilterQualityRisk({
                     fontSize: 12,
                     lineHeight: "18px",
                     width: "100%",
-                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                    fontFamily: 'var(--font-body), sans-serif',
                   }}
                   data-node-id="I375:36379;375:36333"
                 >
@@ -471,7 +471,7 @@ export function FilterQualityRisk({
                     fontSize: 12,
                     lineHeight: "18px",
                     width: "100%",
-                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                    fontFamily: 'var(--font-body), sans-serif',
                   }}
                   data-node-id="I375:36379;375:36342"
                 >
@@ -544,7 +544,7 @@ export function FilterQualityRisk({
                 lineHeight: "16px",
                 cursor: "pointer",
                 padding: 0,
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
               }}
               data-node-id="I375:36379;375:36360"
             >
@@ -572,7 +572,7 @@ export function FilterQualityRisk({
                 fontWeight: 500,
                 lineHeight: "16px",
                 cursor: "pointer",
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
               }}
               data-node-id="I375:36379;375:36361"
               data-name="Button"

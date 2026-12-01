@@ -96,7 +96,7 @@ export function MapStateInspectionCard({
         borderRadius: 8,
         background: "var(--color-bg)",
         boxShadow: "var(--shadow-floating)",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
         cursor: onExploreSuburbs ? "pointer" : "default",
         textAlign: "left",
       }}

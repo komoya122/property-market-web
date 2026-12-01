@@ -66,7 +66,7 @@ export function HoverTooltipCard({
         borderRadius: 8,
         background: "var(--color-bg)",
         boxShadow: "var(--shadow-floating)",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
         pointerEvents: "none",
         textAlign: "left",
       }}
