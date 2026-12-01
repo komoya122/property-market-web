@@ -36,7 +36,7 @@ Dokumen ini menjadi acuan desain tunggal di `property-market-web`. Seluruh kompo
 
 | Token | Nilai | Pemakaian |
 | --- | --- | --- |
-| `--font-sans` | `"Plus Jakarta Sans", system-ui, sans-serif` | Font tunggal seluruh UI (sesuai desain Figma) |
+| `--font-sans` | `var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, ...` | Font tunggal seluruh UI (sesuai desain Figma) |
 | `--font-family-base` | `var(--font-sans)` | Alias base font komponen |
 | `--font-display` | `var(--font-sans)` | Judul, heading besar |
 | `--font-body` | `var(--font-sans)` | Body text, paragraf |
@@ -78,7 +78,7 @@ Dokumen ini menjadi acuan desain tunggal di `property-market-web`. Seluruh kompo
 
 #### Web Fonts Loading
 
-- Plus Jakarta Sans (weights `400;500;600;700`) di-load dari Google Fonts dengan `display=swap` di `src/styles/globals.css`.
+- Plus Jakarta Sans (weights `400;500;600;700`) di-load via `next/font/google` (`Plus_Jakarta_Sans` dengan CSS variable `--font-plus-jakarta` dan `display: "swap"`) di `src/app/layout.tsx`, sehingga file `.woff2` di-self-host otomatis saat `next build`.
 - Angka statistik dan tabel menggunakan `font-variant-numeric: tabular-nums` agar kolom sejajar rapi.
 - Semua font menggunakan `antialiased` rendering untuk kualitas tampilan di Windows.
 

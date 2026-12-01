@@ -1,9 +1,7 @@
 /* ==========================================================================
-   Google Fonts: Plus Jakarta Sans (Single Font Family per Figma Design)
-   Preconnect untuk mengurangi CLS — font-display: swap
+   Plus Jakarta Sans (Single Font Family per Figma Design)
+   Self-hosted via next/font/google (--font-plus-jakarta) in src/app/layout.tsx
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 @import "./tokens.css";
 
 :root {

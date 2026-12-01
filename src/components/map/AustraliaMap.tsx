@@ -415,7 +415,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             <h2
               style={{
                 ...homeStyles.cardTitle,
-                fontFamily: '"Plus Jakarta Sans", var(--font-display)',
+                fontFamily: 'var(--font-display)',
                 fontSize: 18,
                 fontWeight: 700,
                 lineHeight: "23px",
@@ -431,7 +431,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                 ...homeStyles.cardSubtitle,
                 margin: "4px 0 0",
                 color: "var(--color-text-muted)",
-                fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                fontFamily: 'var(--font-body)',
                 fontSize: 12,
                 lineHeight: "16px",
               }}
@@ -459,7 +459,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             >
               <span
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                  fontFamily: 'var(--font-body)',
                   fontWeight: 600,
                   fontSize: 14,
                   lineHeight: "20px",

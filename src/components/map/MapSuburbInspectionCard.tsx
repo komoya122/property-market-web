@@ -83,7 +83,7 @@ export function MapSuburbInspectionCard({
         boxShadow: "var(--shadow-floating)",
         color: "var(--color-neutral-900)",
         cursor: "pointer",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
         textAlign: "left",
       }}
     >

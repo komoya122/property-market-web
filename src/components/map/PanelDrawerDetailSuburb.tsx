@@ -185,7 +185,7 @@ export function SeifaDecileTooltip({
         background: "var(--color-bg)",
         color: "var(--color-text)",
         boxShadow: "0 8px 24px rgba(0, 0, 0, 0.14)",
-        fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+        fontFamily: 'var(--font-body), sans-serif',
         fontSize: 11,
         lineHeight: "15px",
         textAlign: "left",
@@ -413,7 +413,7 @@ function SeifaDonut({
         <span
           style={{
             position: "absolute",
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-body), sans-serif',
             fontSize: 14,
             fontWeight: 600,
             lineHeight: "18px",
@@ -434,7 +434,7 @@ function SeifaDonut({
       >
         <span
           style={{
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-body), sans-serif',
             fontSize: 12,
             fontWeight: 600,
             lineHeight: "16px",
@@ -446,7 +446,7 @@ function SeifaDonut({
         </span>
         <span
           style={{
-            fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+            fontFamily: 'var(--font-body), sans-serif',
             fontSize: 10,
             fontWeight: 400,
             lineHeight: "15px",
@@ -593,7 +593,7 @@ export function PanelDrawerDetailSuburb({
             data-node-id="328:13159"
             style={{
               margin: 0,
-              fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              fontFamily: 'var(--font-body), sans-serif',
               fontSize: 16,
               fontWeight: 700,
               lineHeight: "24px",
@@ -679,7 +679,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13161"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 500,
                 lineHeight: "16px",
@@ -706,7 +706,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13173"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 500,
                 lineHeight: "16px",
@@ -733,7 +733,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13175"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 500,
                 lineHeight: "16px",
@@ -784,7 +784,7 @@ export function PanelDrawerDetailSuburb({
           <span
             data-node-id="328:13179"
             style={{
-              fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              fontFamily: 'var(--font-body), sans-serif',
               fontSize: 12,
               fontWeight: 600,
               lineHeight: "16px",
@@ -815,7 +815,7 @@ export function PanelDrawerDetailSuburb({
               <span
                 data-node-id="328:13180"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                   fontSize: 12,
                   fontWeight: 400,
                   lineHeight: "16px",
@@ -827,7 +827,7 @@ export function PanelDrawerDetailSuburb({
               <span
                 data-node-id="328:13181"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                   fontSize: 20,
                   fontWeight: 700,
                   lineHeight: "1.2",
@@ -901,7 +901,7 @@ export function PanelDrawerDetailSuburb({
               <span
                 data-node-id="328:13183"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                   fontSize: 12,
                   fontWeight: 600,
                   lineHeight: "16px",
@@ -977,7 +977,7 @@ export function PanelDrawerDetailSuburb({
               <span
                 data-node-id="328:13193"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                   fontSize: 12,
                   fontWeight: 500,
                   lineHeight: "18px",
@@ -991,7 +991,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13195"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 12,
                 fontWeight: 700,
                 lineHeight: "18px",
@@ -1036,7 +1036,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13201"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 9.5,
                 fontWeight: 500,
                 lineHeight: "15px",
@@ -1050,7 +1050,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13241"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
                 lineHeight: "20px",
@@ -1062,7 +1062,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13242"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 500,
                 lineHeight: "15px",
@@ -1095,7 +1095,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13246"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 9.5,
                 fontWeight: 500,
                 lineHeight: "15px",
@@ -1109,7 +1109,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13247"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
                 lineHeight: "20px",
@@ -1121,7 +1121,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13248"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
                 lineHeight: "15px",
@@ -1154,7 +1154,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13252"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 9.5,
                 fontWeight: 500,
                 lineHeight: "15px",
@@ -1168,7 +1168,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13253"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 16,
                 fontWeight: 700,
                 lineHeight: "20px",
@@ -1182,7 +1182,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13254"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
                 lineHeight: "15px",
@@ -1271,7 +1271,7 @@ export function PanelDrawerDetailSuburb({
               <span
                 data-node-id="328:13263"
                 style={{
-                  fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                  fontFamily: 'var(--font-body), sans-serif',
                   fontSize: 11.5,
                   fontWeight: 600,
                   lineHeight: "16px",
@@ -1299,7 +1299,7 @@ export function PanelDrawerDetailSuburb({
                 <span
                   data-node-id="328:13265"
                   style={{
-                    fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                    fontFamily: 'var(--font-body), sans-serif',
                     fontSize: 10,
                     fontWeight: 600,
                     lineHeight: "15px",
@@ -1430,7 +1430,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13414"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 12,
                 fontWeight: 400,
                 lineHeight: "16px",
@@ -1444,7 +1444,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13416"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
                 lineHeight: "14px",
@@ -1456,7 +1456,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13417"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 17,
                 fontWeight: 700,
                 lineHeight: "24px",
@@ -1535,7 +1535,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13424"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 12,
                 fontWeight: 400,
                 lineHeight: "16px",
@@ -1549,7 +1549,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13426"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 10,
                 fontWeight: 400,
                 lineHeight: "14px",
@@ -1561,7 +1561,7 @@ export function PanelDrawerDetailSuburb({
             <span
               data-node-id="328:13427"
               style={{
-                fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+                fontFamily: 'var(--font-body), sans-serif',
                 fontSize: 17,
                 fontWeight: 700,
                 lineHeight: "24px",
@@ -1632,7 +1632,7 @@ export function PanelDrawerDetailSuburb({
             style={{
               margin: 0,
               flex: 1,
-              fontFamily: '"Plus Jakarta Sans", var(--font-body), sans-serif',
+              fontFamily: 'var(--font-body), sans-serif',
               fontSize: 9.5,
               fontWeight: 400,
               lineHeight: "14px",

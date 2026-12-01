@@ -528,7 +528,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               >
                 <span
                   style={{
-                    fontFamily: '"Plus Jakarta Sans", var(--font-body)',
+                    fontFamily: 'var(--font-body)',
                     fontWeight: 600,
                     fontSize: 12,
                     lineHeight: "16px",
