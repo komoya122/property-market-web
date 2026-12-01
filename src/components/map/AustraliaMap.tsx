@@ -98,6 +98,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     resetToken,
     mapData,
     isDrawerOpen,
+    panelViewMode,
+    canvasRef,
   });
 
   // ── State Stats ──────────────────────────────────────────────
@@ -282,10 +284,10 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   // ── Misc Derived ─────────────────────────────────────────────
   const inspectionCardPosition = useMemo(() => {
-    const width = 239;
+    const width = 312;
     return {
-      left: Math.min(24, Math.max(8, canvasSize.width - width - 8)),
-      top: 24,
+      left: Math.max(8, canvasSize.width - width - 56),
+      top: 16,
     };
   }, [canvasSize.width]);
 
@@ -377,9 +379,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       lastClickedFromMapRef.current = feature.id;
       lastAutoZoomedSuburbRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature) as SuburbLeaderboardItem);
-      setIsDrawerOpen(true);
+      setIsDrawerOpen(false);
       setHoveredFeature(null);
-      zoomToSuburb(feature, true);
+      zoomToSuburb(feature, false);
     } else {
       if (
         !target.closest("button") &&
@@ -594,6 +596,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             style={{
               ...homeStyles.mapSvg,
               minHeight: 0,
+              overflow: "hidden",
               cursor: isDragging ? "grabbing" : "grab",
             }}
             aria-label="Interactive choropleth map of Australian property prices"
@@ -745,7 +748,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
         )}
 
         {/* ── Suburb View Overlays ── */}
-        {isStateSelected && featuredSuburb && (
+        {isStateSelected && featuredSuburb && !isDrawerOpen && (
           <MapSuburbInspectionCard
             item={featuredSuburb}
             postcode={quickInspect?.identity.postcode ?? null}
@@ -754,6 +757,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             top={inspectionCardPosition.top}
             suburbLevel={true}
             onOpenDetails={() => setIsDrawerOpen(true)}
+            onClose={() => onSuburbSelect(null)}
             onPointerEnter={() => setHoveredFeature(null)}
           />
         )}

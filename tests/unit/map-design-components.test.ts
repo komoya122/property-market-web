@@ -138,9 +138,11 @@ describe("Figma map detail components", () => {
     expect(cardMarkup).toContain("NSW 2034");
     expect(cardMarkup).toContain("left:350px");
     expect(cardMarkup).toContain("top:210px");
-    expect(cardMarkup).toContain("MEDIAN HOUSE SALE PRICE");
-    expect(cardMarkup).toContain("width:239px");
-    expect(cardMarkup).toContain("height:118px");
+    expect(cardMarkup).toContain("Median");
+    expect(cardMarkup).toContain("YoY");
+    expect(cardMarkup).toContain("IRSAD");
+    expect(cardMarkup).toContain("View Suburb Profile");
+    expect(cardMarkup).toContain("width:312px");
   });
 
   it("does not render capital bubbles in the national map layer", () => {
@@ -216,8 +218,11 @@ describe("Figma map detail components", () => {
     const markup = renderMap("NSW", coogee);
 
     expect(markup).toContain("Coogee");
-    expect(markup).toContain("MEDIAN HOUSE SALE PRICE");
+    expect(markup).toContain("Median");
+    expect(markup).toContain("YoY");
+    expect(markup).toContain("IRSAD");
     expect(markup).toContain("$3,403,000");
+    expect(markup).toContain("View Suburb Profile");
     // Ensure 6-suburb tier panel remains absent in state view
     expect(markup).not.toContain("Suburb Tiers");
     expect(markup).not.toContain("Choropleth Tiers");
@@ -324,11 +329,14 @@ describe("Figma map detail components", () => {
 
     expect(markup).toContain("Ascot");
     expect(markup).toContain("QLD");
-    expect(markup).toContain("MEDIAN HOUSE PRICE");
+    expect(markup).toContain("Median");
     expect(markup).toContain("$2,718,000");
     expect(markup).toContain("Rank #1");
-    expect(markup).toContain("IRSAD 10");
-    expect(markup).toContain("▲ +1.1% YoY");
+    expect(markup).toContain("IRSAD");
+    expect(markup).toContain("Decile 10 / 10");
+    expect(markup).toContain("+1.1%");
+    expect(markup).toContain("High quality");
+    expect(markup).toContain("View Suburb Profile");
     expect(markup).not.toContain("Rank #16");
   });
 

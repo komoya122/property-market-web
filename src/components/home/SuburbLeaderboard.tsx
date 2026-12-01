@@ -34,9 +34,19 @@ interface SuburbLeaderboardProps {
   onQualityFiltersChange?: (filters: QualityFilters) => void;
   stateStats?: AustralianStateStat[];
   selectedYear?: string;
+  viewVariant?: "top-suburbs" | "state-summary";
+  externalSortField?: "rank" | "medianPrice" | "yoyChange" | "grossYield";
 }
 
-type SortField = "rank" | "suburb" | "state" | "medianPrice" | "yoyChange" | "seifaDecile";
+type SortField =
+  | "rank"
+  | "suburb"
+  | "state"
+  | "score"
+  | "medianPrice"
+  | "yoyChange"
+  | "grossYield"
+  | "seifaDecile";
 type SortDirection = "asc" | "desc";
 
 
@@ -309,12 +319,29 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
   onQualityFiltersChange,
   stateStats: stateStatsProp,
   selectedYear,
+  viewVariant = "state-summary",
+  externalSortField,
 }) => {
   const [sortField, setSortField] = useState<SortField>("rank");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const [internalFilters, setInternalFilters] = useState(DEFAULT_QUALITY_FILTERS);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
+
+  const isTopSuburbsMode = viewVariant === "top-suburbs";
+
+  useEffect(() => {
+    if (!externalSortField) return;
+    if (externalSortField === "rank") {
+      setSortField("rank");
+      setSortDirection("asc");
+    } else {
+      setSortField(externalSortField);
+      setSortDirection("desc");
+    }
+    setCurrentPage(1);
+  }, [externalSortField]);
 
   const filters = qualityFilters ?? internalFilters;
   const setFilters = onQualityFiltersChange ?? setInternalFilters;
@@ -347,8 +374,15 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
       if (sortField === "suburb") {
         return 0;
       }
-      const left = sortField === "seifaDecile" ? a.irsadDecile : a[sortField];
-      const right = sortField === "seifaDecile" ? b.irsadDecile : b[sortField];
+      const getStatVal = (row: (typeof mapped)[number]) => {
+        if (sortField === "seifaDecile") return row.irsadDecile;
+        if (sortField === "score") return row.compositeScore ?? null;
+        if (sortField === "medianPrice") return row.medianPrice;
+        if (sortField === "yoyChange") return row.yoyChange;
+        return null;
+      };
+      const left = getStatVal(a);
+      const right = getStatVal(b);
       if (left == null) return right == null ? 0 : 1;
       if (right == null) return -1;
       return sortDirection === "asc" ? Number(left) - Number(right) : Number(right) - Number(left);
@@ -395,6 +429,16 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
     });
   }, [filters, selectedState, suburbs]);
 
+  const scoreById = useMemo(() => {
+    const scoreMap = calculateCompositeScores(filteredSuburbs);
+    return new Map(
+      filteredSuburbs.map((item) => {
+        const raw = scoreMap.get(item);
+        return [item.id, raw != null && raw >= 0 ? Math.round(raw) : null];
+      }),
+    );
+  }, [filteredSuburbs]);
+
   // Suburb ranking: Composite Score (40% YoY Growth, 30% SEIFA IRSAD, 30% Median Price)
   const rankById = useMemo(() => {
     // If suburbs already have valid distinct ranks assigned, preserve them
@@ -426,6 +470,11 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
         const bRank = rankById.get(b.id) ?? b.rank;
         return sortDirection === "asc" ? aRank - bRank : bRank - aRank;
       }
+      if (sortField === "score") {
+        const aScore = scoreById.get(a.id) ?? -1;
+        const bScore = scoreById.get(b.id) ?? -1;
+        return sortDirection === "asc" ? aScore - bScore : bScore - aScore;
+      }
       const left = a[sortField];
       const right = b[sortField];
       if (left == null) return right == null ? 0 : 1;
@@ -436,7 +485,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
           : Number(left) - Number(right);
       return sortDirection === "asc" ? compared : -compared;
     });
-  }, [filteredSuburbs, rankById, sortDirection, sortField]);
+  }, [filteredSuburbs, rankById, scoreById, sortDirection, sortField]);
 
   const prices = useMemo(
     () =>
@@ -501,14 +550,18 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
           position: "relative",
           zIndex: "var(--z-fixed, 300)",
         }}
-        data-node-id="366:21650"
+        data-node-id={isTopSuburbsMode ? "858:28141" : "366:21650"}
       >
         <div data-node-id="366:21651" data-name="Frame">
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }} data-node-id="621:22874">
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }} data-node-id="621:22874">
             <h2 style={homeStyles.boardTitle} data-node-id="366:21652">
               {isNationalView
-                ? "State leaderboard · Australia"
-                : `Suburb leaderboard · ${selectedState}`}
+                ? isTopSuburbsMode
+                  ? "Top states"
+                  : "State leaderboard · Australia"
+                : isTopSuburbsMode
+                  ? `Top suburbs · ${selectedState}`
+                  : `Suburb leaderboard · ${selectedState}`}
             </h2>
             {selectedYear && (
               <div
@@ -528,7 +581,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               >
                 <span
                   style={{
-                    fontFamily: 'var(--font-body)',
+                    fontFamily: "var(--font-body)",
                     fontWeight: 600,
                     fontSize: 12,
                     lineHeight: "16px",
@@ -545,31 +598,85 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
               </div>
             )}
           </div>
-          <p style={homeStyles.boardSubtitle} data-node-id="366:21653">
-            {propertyType === "houses" ? "Houses" : "Units"}, ranked by Feasibility Composite Score. Click a row to fly to the {isNationalView ? "state" : "suburb"} on the map.
-          </p>
+          {!isTopSuburbsMode && (
+            <p style={homeStyles.boardSubtitle} data-node-id="366:21653">
+              {propertyType === "houses" ? "Houses" : "Units"}, ranked by Feasibility Composite Score. Click a row to fly to the {isNationalView ? "state" : "suburb"} on the map.
+            </p>
+          )}
         </div>
-        <FilterQualityRisk
-          filters={filters}
-          availableSuburbs={availableSuburbNames}
-          allSuburbs={allSuburbs ?? suburbs}
-          selectedState={selectedState}
-          propertyType={propertyType}
-          onApply={(next) => {
-            if (next.state !== selectedState && onStateSelect) {
-              onStateSelect(next.state);
-            }
-            setFilters(next);
-            setCurrentPage(1);
-          }}
-          onReset={() => {
-            setFilters({
-              ...DEFAULT_QUALITY_FILTERS,
-              state: selectedState,
-            });
-            setCurrentPage(1);
-          }}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <FilterQualityRisk
+            filters={filters}
+            availableSuburbs={availableSuburbNames}
+            allSuburbs={allSuburbs ?? suburbs}
+            selectedState={selectedState}
+            propertyType={propertyType}
+            onApply={(next) => {
+              if (next.state !== selectedState && onStateSelect) {
+                onStateSelect(next.state);
+              }
+              setFilters(next);
+              setCurrentPage(1);
+            }}
+            onReset={() => {
+              setFilters({
+                ...DEFAULT_QUALITY_FILTERS,
+                state: selectedState,
+              });
+              setCurrentPage(1);
+            }}
+          />
+          {isTopSuburbsMode && (
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => setScoreInfoOpen((prev) => !prev)}
+                aria-label="Composite score methodology info"
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--color-neutral-500)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: 2,
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d="M10 6.5V10.5M10 13.5H10.01"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+              {scoreInfoOpen && (
+                <div
+                  role="tooltip"
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: 28,
+                    width: 240,
+                    padding: "10px 12px",
+                    borderRadius: "var(--radius-card)",
+                    background: "var(--color-neutral-900)",
+                    color: "var(--color-primary-contrast)",
+                    fontSize: "var(--font-size-12)",
+                    lineHeight: "var(--line-height-18)",
+                    boxShadow: "var(--shadow-floating)",
+                    zIndex: "var(--z-popover)",
+                  }}
+                >
+                  Ranked by Composite Feasibility Score: 40% YoY Growth, 30% IRSAD Decile, and 30% Median Price.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
       {/* VIEW 1: STATE LEADERBOARD (When All Australia is selected) */}

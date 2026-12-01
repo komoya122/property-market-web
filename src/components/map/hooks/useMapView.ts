@@ -17,6 +17,8 @@ interface UseMapViewOptions {
   resetToken: number;
   mapData: { states: { id: string; bounds: [[number, number], [number, number]] }[] } | null;
   isDrawerOpen: boolean;
+  panelViewMode?: "state" | "trend";
+  canvasRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 interface UseMapViewResult {
@@ -43,6 +45,8 @@ export function useMapView({
   resetToken,
   mapData,
   isDrawerOpen,
+  panelViewMode = "state",
+  canvasRef,
 }: UseMapViewOptions): UseMapViewResult {
   const [view, setView] = useState<ViewTransform>(INITIAL_VIEW);
   const [isDragging, setIsDragging] = useState(false);
@@ -151,17 +155,20 @@ export function useMapView({
     if (feature) zoomToBounds(feature.bounds);
   }, [mapData, resetToken, resetView, selectedState, selectedSuburb, zoomTo, zoomToBounds]);
 
-  // Attach wheel event listener
+  // Attach wheel event listener on the map container/SVG and re-attach when returning from Trend view
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      handleZoomRef.current(event.deltaY < 0 ? 1.12 : 1 / 1.12);
+    if (panelViewMode === "trend") return;
+    const targetEl = canvasRef?.current ?? svgRef.current;
+    if (!targetEl) return;
+    const onWheel = (event: Event) => {
+      const wheelEvent = event as WheelEvent;
+      wheelEvent.preventDefault();
+      wheelEvent.stopPropagation();
+      handleZoomRef.current(wheelEvent.deltaY < 0 ? 1.12 : 1 / 1.12);
     };
-    svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => svg.removeEventListener("wheel", onWheel);
-  }, [mapData]);
+    targetEl.addEventListener("wheel", onWheel, { passive: false });
+    return () => targetEl.removeEventListener("wheel", onWheel);
+  }, [mapData, panelViewMode, canvasRef]);
 
   const handleZoom = (factor: number) => {
     const previous = view;

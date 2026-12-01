@@ -9,6 +9,7 @@ interface MapSuburbInspectionCardProps {
   top: number;
   suburbLevel?: boolean;
   onOpenDetails: () => void;
+  onClose?: () => void;
   onPointerEnter?: () => void;
 }
 
@@ -21,10 +22,61 @@ function formatCurrency(value: number | null): string {
   }).format(value);
 }
 
-function formatChange(value: number | null): string {
+function formatPercent(value: number | null): string {
   if (value == null || !Number.isFinite(value)) return "—";
-  const arrow = value < 0 ? "▼ " : value > 0 ? "▲ " : "";
-  return `${arrow}${value > 0 ? "+" : ""}${value.toFixed(1)}% YoY`;
+  return `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+}
+
+function SparklinePreview({
+  yoyChange,
+  accentColor,
+}: {
+  yoyChange: number | null;
+  accentColor: string;
+}) {
+  const isNegative = yoyChange != null && yoyChange < 0;
+  const strokeColor = isNegative ? "var(--color-danger-900)" : accentColor;
+  const linePath = isNegative
+    ? "M 2 14 C 48 12, 82 22, 130 28 C 178 34, 218 44, 268 48"
+    : "M 2 48 C 36 38, 62 46, 98 38 C 148 26, 206 10, 246 8 C 256 8, 263 11, 268 13";
+  const areaPath = `${linePath} L 268 58 L 2 58 Z`;
+  const gradientId = isNegative ? "suburb-spark-neg" : "suburb-spark-pos";
+
+  return (
+    <div
+      data-node-id="870:39021"
+      data-name="Price Trend Sparkline"
+      style={{
+        width: "100%",
+        paddingTop: 4,
+      }}
+    >
+      <svg
+        width="100%"
+        height="60"
+        viewBox="0 0 270 60"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        style={{ display: "block" }}
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={areaPath} fill={`url(#${gradientId})`} />
+        <path
+          d={linePath}
+          stroke={strokeColor}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
 }
 
 export function MapSuburbInspectionCard({
@@ -35,189 +87,368 @@ export function MapSuburbInspectionCard({
   top,
   suburbLevel = false,
   onOpenDetails,
+  onClose,
   onPointerEnter,
 }: MapSuburbInspectionCardProps) {
+  const accentColor =
+    propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const stateLabel = postcode ? `${item.state} ${postcode}` : item.state;
   const isCoogee = item.suburb.toLowerCase() === "coogee";
   const regionLabel = isCoogee ? "Eastern Suburbs" : null;
-  const badgeLabel = suburbLevel
-    ? `${item.state} ${postcode ?? (isCoogee ? "2034" : "")}${regionLabel ? ` · ${regionLabel}` : ""}`.trim()
-    : stateLabel;
-  const metricLabel =
-    propertyType === "houses" ? "MEDIAN HOUSE PRICE" : "MEDIAN UNIT PRICE";
-  const irsadLabel =
-    item.seifaDecile != null
-      ? `IRSAD ${item.seifaDecile}`
-      : "IRSAD 10";
+  const locationParts = [
+    suburbLevel
+      ? `${item.state} ${postcode ?? (isCoogee ? "2034" : "")}${regionLabel ? ` · ${regionLabel}` : ""}`.trim()
+      : stateLabel,
+    item.rank > 0 ? `Rank #${item.rank}` : null,
+  ].filter(Boolean);
+  const subtitleLabel = locationParts.join(" · ");
+
   const isNegative = item.yoyChange != null && item.yoyChange < 0;
+  const isPositive = item.yoyChange != null && item.yoyChange > 0;
   const changeColor = isNegative
     ? "var(--color-danger-900)"
-    : item.yoyChange != null && item.yoyChange > 0
+    : isPositive
       ? "var(--color-success-900)"
       : "var(--color-text-muted)";
 
+  const isNotPublished = item.dataStatus === "not_published";
+  const qualityPillBg = isNotPublished
+    ? "var(--color-surface-subtle, #f6f6f7)"
+    : "var(--color-success-50, #e8f2ec)";
+  const qualityPillColor = isNotPublished
+    ? "var(--color-neutral-500)"
+    : "var(--color-success-900)";
+  const qualityPillText = isNotPublished ? "Limited data" : "High quality";
+
   return (
-    <button
-      type="button"
-      aria-label={`Open detailed market profile for ${item.suburb}`}
-      onClick={onOpenDetails}
+    <div
+      role="region"
+      aria-label={`Suburb detail card for ${item.suburb}`}
       onPointerEnter={onPointerEnter}
-      data-node-id="602:16756"
-      data-name="Tooltip"
+      data-node-id="870:38988"
+      data-name="detail"
       style={{
         position: "absolute",
         zIndex: 5,
         left,
         top,
         display: "flex",
-        width: suburbLevel ? 239 : 297,
-        height: suburbLevel ? 118 : 128,
+        width: 312,
         flexDirection: "column",
-        gap: 8,
-        overflow: "hidden",
+        gap: 16,
         boxSizing: "border-box",
-        padding: "12px 14px",
+        padding: 21,
         border: "1px solid var(--color-neutral-50)",
-        borderRadius: 8,
+        borderRadius: 16,
         background: "var(--color-bg)",
-        boxShadow: "var(--shadow-floating)",
+        boxShadow: "0px 8px 14px rgba(33, 33, 33, 0.08)",
         color: "var(--color-neutral-900)",
-        cursor: "pointer",
-        fontFamily: 'var(--font-body), sans-serif',
+        fontFamily: "var(--font-body), sans-serif",
         textAlign: "left",
       }}
     >
-      <span
-        data-node-id="I602:16756;612:16821"
+      {/* Header */}
+      <div
+        data-node-id="870:38989"
         data-name="Header"
         style={{
           display: "flex",
           width: "100%",
-          flexShrink: 0,
-          alignItems: "center",
+          alignItems: "flex-start",
           justifyContent: "space-between",
-          gap: 8,
-          lineHeight: "normal",
+          gap: 12,
         }}
       >
-        <strong
-          data-node-id="I602:16756;612:16822"
+        <div
+          data-node-id="870:38990"
           style={{
-            overflow: "hidden",
-            fontSize: 14,
-            fontWeight: "var(--font-weight-bold, 700)",
-            color: "var(--color-neutral-900)",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            minWidth: 0,
+            flex: 1,
           }}
         >
-          {item.suburb}
-        </strong>
-        <span
-          data-node-id="I602:16756;612:16823"
-          data-name="State Badge"
+          <h3
+            data-node-id="870:38992"
+            style={{
+              margin: 0,
+              fontSize: 20,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: "var(--color-neutral-900)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+            title={item.suburb}
+          >
+            {item.suburb}
+          </h3>
+          <p
+            data-node-id="870:38994"
+            style={{
+              margin: 0,
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "18px",
+              color: "var(--color-neutral-500)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {subtitleLabel}
+          </p>
+        </div>
+
+        {onClose && (
+          <button
+            type="button"
+            aria-label={`Close ${item.suburb} detail`}
+            onClick={onClose}
+            data-node-id="870:38995"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 4,
+              borderRadius: 8,
+              border: "none",
+              background: "var(--color-neutral-50)",
+              color: "var(--color-neutral-700, #4a4a4a)",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6L6 18" />
+              <path d="M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* Metric Tiles: Median, YoY, IRSAD */}
+      <div
+        data-node-id="870:38997"
+        data-name="Metric Tiles"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 12,
+          width: "100%",
+        }}
+      >
+        <div
+          data-node-id="870:38998"
+          style={{
+            background: "var(--color-surface-subtle, #f6f6f7)",
+            borderRadius: 10,
+            padding: "12px 14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "18px",
+              color: "var(--color-neutral-500)",
+            }}
+          >
+            Median
+          </span>
+          <strong
+            style={{
+              fontSize: 18,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: "var(--color-neutral-900)",
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {formatCurrency(item.medianPrice)}
+          </strong>
+        </div>
+
+        <div
+          data-node-id="870:39003"
+          style={{
+            background: "var(--color-surface-subtle, #f6f6f7)",
+            borderRadius: 10,
+            padding: "12px 14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "18px",
+              color: "var(--color-neutral-500)",
+            }}
+          >
+            YoY
+          </span>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              fontSize: 18,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: changeColor,
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {isPositive && (
+              <span aria-hidden="true" style={{ fontSize: 11 }}>
+                ▲
+              </span>
+            )}
+            {isNegative && (
+              <span aria-hidden="true" style={{ fontSize: 11 }}>
+                ▼
+              </span>
+            )}
+            <span>{formatPercent(item.yoyChange)}</span>
+          </div>
+        </div>
+
+        <div
+          data-node-id="870:39011"
+          style={{
+            gridColumn: "1 / -1",
+            background: "var(--color-surface-subtle, #f6f6f7)",
+            borderRadius: 10,
+            padding: "12px 14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "18px",
+              color: "var(--color-neutral-500)",
+            }}
+          >
+            IRSAD
+          </span>
+          <strong
+            style={{
+              fontSize: 18,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: "var(--color-neutral-900)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {item.seifaDecile != null ? `Decile ${item.seifaDecile} / 10` : "—"}
+          </strong>
+        </div>
+      </div>
+
+      <SparklinePreview yoyChange={item.yoyChange} accentColor={accentColor} />
+
+      {/* Data Quality Pill */}
+      <div data-node-id="870:39025" style={{ display: "flex", alignItems: "center" }}>
+        <div
+          data-node-id="870:39026"
           style={{
             display: "inline-flex",
-            flexShrink: 0,
             alignItems: "center",
-            padding: "2px 6px",
-            borderRadius: 4,
-            border: `1px solid ${propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)"}`,
-            background: "var(--color-bg)",
-            color: propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)",
-            fontSize: 10,
-            fontWeight: "var(--font-weight-bold, 700)",
-            lineHeight: "normal",
-            textAlign: "center",
-            whiteSpace: "nowrap",
+            gap: 8,
+            padding: "4px 12px",
+            borderRadius: 9999,
+            background: qualityPillBg,
           }}
         >
-          {badgeLabel}
-        </span>
-      </span>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: 9999,
+              background: qualityPillColor,
+              flexShrink: 0,
+            }}
+          />
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "18px",
+              color: qualityPillColor,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {qualityPillText}
+          </span>
+        </div>
+      </div>
 
-      <span
-        data-node-id="I602:16756;612:16825"
-        data-name="Price Section"
+      {/* Primary CTA Button */}
+      <button
+        type="button"
+        aria-label={`View Suburb Profile for ${item.suburb}`}
+        onClick={onOpenDetails}
+        data-node-id="870:39030"
         style={{
           display: "flex",
-          flexShrink: 0,
-          flexDirection: "column",
-          gap: 2,
-          whiteSpace: "nowrap",
-        }}
-      >
-        <span
-          data-node-id="I602:16756;612:16826"
-          style={{
-            color: "var(--color-neutral-500)",
-            fontSize: 10,
-            fontWeight: "var(--font-weight-medium, 500)",
-            lineHeight: "16px",
-          }}
-        >
-          {suburbLevel
-            ? `${propertyType === "houses" ? "MEDIAN HOUSE" : "MEDIAN UNIT"} SALE PRICE`
-            : metricLabel}
-        </span>
-        <strong
-          data-node-id="I602:16756;612:16827"
-          style={{
-            color: "var(--color-neutral-900)",
-            fontSize: 18,
-            fontWeight: "var(--font-weight-bold, 700)",
-            lineHeight: 1.3,
-          }}
-        >
-          {formatCurrency(item.medianPrice)}
-        </strong>
-      </span>
-
-      <span
-        data-node-id="I602:16756;612:16828"
-        data-name="Stats Row"
-        style={{
-          display: "flex",
-          height: 14,
-          flexShrink: 0,
           alignItems: "center",
-          gap: 10,
-          overflow: "hidden",
-          lineHeight: "14px",
-          whiteSpace: "nowrap",
-          fontSize: 11,
+          justifyContent: "center",
+          gap: 8,
+          width: "100%",
+          minHeight: 36,
+          padding: "8px 16px",
+          borderRadius: 8,
+          border: "none",
+          background: accentColor,
+          color: "#fafafa",
+          fontFamily: "var(--font-body), sans-serif",
+          fontSize: 14,
+          fontWeight: 500,
+          lineHeight: "20px",
+          cursor: "pointer",
         }}
       >
-        <span
-          data-node-id="I602:16756;612:16829"
-          style={{ color: changeColor, fontSize: 11, fontWeight: "var(--font-weight-bold, 700)" }}
-        >
-          {formatChange(item.yoyChange)}
-        </span>
-        <span
-          data-node-id="I602:16756;612:16830"
+        <span>View Suburb Profile</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           aria-hidden="true"
-          style={{ color: "var(--color-neutral-50)", fontSize: 10 }}
         >
-          •
-        </span>
-        <span
-          data-node-id="I602:16756;612:16831"
-          style={{
-            overflow: "hidden",
-            color: "var(--color-neutral-900)",
-            fontSize: 11,
-            textOverflow: "ellipsis",
-          }}
-        >
-          <span style={{ fontWeight: "var(--font-weight-medium, 500)" }}>
-            Rank #{item.rank > 0 ? item.rank : "—"} ·{" "}
-          </span>
-          <span style={{ fontWeight: "var(--font-weight-bold, 700)" }}>
-            {suburbLevel ? irsadLabel : `IRSAD ${item.seifaDecile ?? "—"}`}
-          </span>
-        </span>
-      </span>
-    </button>
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+    </div>
   );
 }

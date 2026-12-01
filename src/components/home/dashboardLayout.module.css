@@ -33,10 +33,11 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: minmax(0, 3.25fr) minmax(0, 1.75fr);
+  grid-template-columns: minmax(0, 1.39fr) minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
-  height: calc(100vh - 129px);
+  height: clamp(620px, calc(100vh - 280px), 760px);
+  min-height: 620px;
   margin-top: 16px;
 }
 

@@ -147,7 +147,7 @@ export function useDashboardState() {
         setIsDrawerOpen(false);
         return;
       }
-      setIsDrawerOpen(true);
+      setIsDrawerOpen(false);
       if (suburb.state && suburb.state !== selectedState) {
         setSelectedState(suburb.state);
         setActiveMapState(suburb.state);
@@ -165,7 +165,6 @@ export function useDashboardState() {
   const handleSuburbSelectFromTable = useCallback(
     (suburb: SuburbLeaderboardItem) => {
       handleSuburbSelect(suburb);
-      setIsDrawerOpen(true);
     },
     [handleSuburbSelect],
   );

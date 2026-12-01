@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
+import { MarketSummaryCards, type MarketSortOption } from "@/components/home/MarketSummaryCards";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
 import { useDashboardData } from "@/components/home/hooks/useDashboardData";
@@ -15,6 +16,7 @@ const STATE_CODES = new Set<string>(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "AC
 export default function MarketExplorerPage() {
   const scaleType: "log" | "linear" = "log";
   const dashboard = useDashboardState();
+  const [sortBy, setSortBy] = useState<MarketSortOption>("rank");
   const initialQueryAppliedRef = useRef(false);
   const pendingLandingRef = useRef<{
     q: string;
@@ -123,17 +125,17 @@ export default function MarketExplorerPage() {
   return (
     <div
       className={layoutStyles.pageContainer}
-      data-node-id="779:24285"
-      data-name="Frame 4643"
+      data-node-id="858:27990"
+      data-name="Market Explorer"
     >
-      {/* Global Navigation Sidebar */}
-      <Sidebar activeItemId="dashboard" />
+      {/* Global Navigation Sidebar (Market Explorer active) */}
+      <Sidebar activeItemId="market-explorer" />
 
-      {/* Main Content Dashboard */}
+      {/* Main Content */}
       <div
         className={layoutStyles.contentWrapper}
-        data-node-id={dashboard.propertyType === "units" ? "188:3912" : "154:5891"}
-        data-name={dashboard.propertyType === "units" ? "Units Condition" : "Houses"}
+        data-node-id={dashboard.propertyType === "units" ? "855:27460" : "858:27990"}
+        data-name={dashboard.propertyType === "units" ? "Market Explorer - Units" : "Market Explorer - Houses"}
         data-property-type={dashboard.propertyType}
       >
         {/* Top Navigation Bar */}
@@ -150,10 +152,29 @@ export default function MarketExplorerPage() {
           onSelectSuggestion={(suggestion) =>
             dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
           }
-          onResetView={() => dashboard.handleResetView(availableYears[0] ?? "2026")}
+          onResetView={() => {
+            setSortBy("rank");
+            dashboard.handleResetView(availableYears[0] ?? "2026");
+          }}
         />
 
-        {/* Main Grid: Map & Suburb Leaderboard */}
+        {/* Market Explorer Title + 4 Average/Coverage KPI Cards */}
+        <MarketSummaryCards
+          propertyType={dashboard.propertyType}
+          selectedState={dashboard.selectedState}
+          suburbs={filteredSuburbs}
+          allSuburbs={rankedSuburbs}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          qualityFilters={dashboard.qualityFilters}
+          onQualityFiltersChange={dashboard.handleQualityFiltersChange}
+          onReset={() => {
+            setSortBy("rank");
+            dashboard.handleResetView(availableYears[0] ?? "2026");
+          }}
+        />
+
+        {/* Main Grid: Map (Left) & Top Suburbs Leaderboard (Right) */}
         <main className={layoutStyles.mainGrid}>
           {/* Left Card: Australia Interactive Map */}
           <AustraliaMap
@@ -174,7 +195,7 @@ export default function MarketExplorerPage() {
             onDrawerOpenChange={dashboard.setIsDrawerOpen}
           />
 
-          {/* Right Card: Suburb Leaderboard Table */}
+          {/* Right Card: Top Suburbs Ranked Leaderboard */}
           <SuburbLeaderboard
             propertyType={dashboard.propertyType}
             selectedState={dashboard.effectiveTableState}
@@ -190,6 +211,8 @@ export default function MarketExplorerPage() {
             onQualityFiltersChange={dashboard.handleQualityFiltersChange}
             stateStats={stateStats}
             selectedYear={dashboard.selectedYear}
+            viewVariant="top-suburbs"
+            externalSortField={sortBy}
           />
         </main>
       </div>

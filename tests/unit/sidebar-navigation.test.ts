@@ -18,7 +18,7 @@ describe("Sidebar Navigation Component [FE 08]", () => {
     expect(markup).toContain('data-name="List Menu Sidebar"');
   });
 
-  it("renders all 4 navigation items with Dashboard active by default", () => {
+  it("renders navigation items without Dashboard and with Market Explorer active by default", () => {
     const markup = renderToStaticMarkup(
       React.createElement(Sidebar, {
         defaultExpanded: false,
@@ -26,8 +26,8 @@ describe("Sidebar Navigation Component [FE 08]", () => {
     );
 
     expect(markup).toContain('aria-current="page"');
-    expect(markup).toContain('aria-label="Dashboard"');
-    expect(markup).toContain("Dashboard");
+    expect(markup).toContain('aria-label="Market Explorer"');
+    expect(markup).not.toContain('aria-label="Dashboard"');
     expect(markup).toContain("Market Explorer");
     expect(markup).toContain("Suburb Profile");
     expect(markup).toContain("Data Map");
