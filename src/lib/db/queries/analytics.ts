@@ -8,6 +8,7 @@ import {
   gte,
   lte,
   isNull,
+  isNotNull,
   asc,
   type SQL,
 } from "drizzle-orm";
@@ -785,11 +786,42 @@ export async function getQuickInspect(
     }
 
     let nearestEliteSchool: string | null = topLocalSchool?.name ?? null;
-    if (!nearestEliteSchool) {
+    const subLat = suburb.centroidLat ? Number(suburb.centroidLat) : null;
+    const subLon = suburb.centroidLon ? Number(suburb.centroidLon) : null;
+
+    const localSchoolIds = new Set(schoolsRows.map((s) => s.schoolId));
+    const nearbySchoolsWithDistance = schoolsRows.map((s) => {
+      const dist =
+        subLat != null && subLon != null && s.latitude != null && s.longitude != null
+          ? Number(
+              haversineDistanceKm(
+                subLat,
+                subLon,
+                Number(s.latitude),
+                Number(s.longitude),
+              ).toFixed(1),
+            )
+          : null;
+      return {
+        schoolId: s.schoolId,
+        schoolName: s.schoolName,
+        schoolSector: s.schoolSector ?? null,
+        schoolType: s.schoolType ?? null,
+        icseaScore: s.icseaScore ?? null,
+        totalEnrolments: s.totalEnrolments ?? null,
+        distanceKm: dist,
+      };
+    });
+
+    if (nearbySchoolsWithDistance.length < 4) {
       const stateSchools = await db
         .select({
+          schoolId: factSchoolsAcara.schoolId,
           schoolName: factSchoolsAcara.schoolName,
+          schoolSector: factSchoolsAcara.schoolSector,
+          schoolType: factSchoolsAcara.schoolType,
           icseaScore: factSchoolsAcara.icseaScore,
+          totalEnrolments: factSchoolsAcara.totalEnrolments,
           latitude: factSchoolsAcara.latitude,
           longitude: factSchoolsAcara.longitude,
         })
@@ -801,36 +833,60 @@ export async function getQuickInspect(
         .where(
           and(
             eq(dimSuburb.stateCode, suburb.stateCode),
-            gte(factSchoolsAcara.icseaScore, 1000),
+            isNotNull(factSchoolsAcara.icseaScore),
           ),
         )
-        .orderBy(desc(factSchoolsAcara.icseaScore))
-        .limit(100);
+        .orderBy(
+          subLat != null && subLon != null
+            ? sql`(POWER((${factSchoolsAcara.latitude}::float - ${subLat}), 2) + POWER((${factSchoolsAcara.longitude}::float - ${subLon}), 2)) ASC`
+            : desc(factSchoolsAcara.icseaScore),
+        )
+        .limit(12);
 
-      const subLat = suburb.centroidLat ? Number(suburb.centroidLat) : null;
-      const subLon = suburb.centroidLon ? Number(suburb.centroidLon) : null;
+      const candidates = stateSchools
+        .filter((candidate) => !localSchoolIds.has(candidate.schoolId))
+        .map((candidate) => {
+          const dist =
+            subLat != null &&
+            subLon != null &&
+            candidate.latitude != null &&
+            candidate.longitude != null
+              ? haversineDistanceKm(
+                  subLat,
+                  subLon,
+                  Number(candidate.latitude),
+                  Number(candidate.longitude),
+                )
+              : Number.POSITIVE_INFINITY;
+          return { candidate, dist };
+        })
+        .sort((a, b) => a.dist - b.dist);
 
-      if (subLat != null && subLon != null) {
-        let bestDist = Number.POSITIVE_INFINITY;
-        for (const candidate of stateSchools) {
-          if (candidate.latitude && candidate.longitude) {
-            const dist = haversineDistanceKm(
-              subLat,
-              subLon,
-              Number(candidate.latitude),
-              Number(candidate.longitude),
-            );
-            if (dist < bestDist) {
-              bestDist = dist;
-              nearestEliteSchool = candidate.schoolName;
-            }
-          }
+      for (const { candidate, dist } of candidates) {
+        if (nearbySchoolsWithDistance.length >= 4) break;
+        nearbySchoolsWithDistance.push({
+          schoolId: candidate.schoolId,
+          schoolName: candidate.schoolName,
+          schoolSector: candidate.schoolSector ?? null,
+          schoolType: candidate.schoolType ?? null,
+          icseaScore: candidate.icseaScore ?? null,
+          totalEnrolments: candidate.totalEnrolments ?? null,
+          distanceKm: Number.isFinite(dist) ? Number(dist.toFixed(1)) : null,
+        });
+        if (!nearestEliteSchool && (candidate.icseaScore ?? 0) >= 1000) {
+          nearestEliteSchool = candidate.schoolName;
         }
       }
-      if (!nearestEliteSchool && stateSchools[0]) {
-        nearestEliteSchool = stateSchools[0].schoolName;
+      if (!nearestEliteSchool && candidates[0]) {
+        nearestEliteSchool = candidates[0].candidate.schoolName;
       }
     }
+
+    nearbySchoolsWithDistance.sort((a, b) => {
+      const da = a.distanceKm ?? Number.POSITIVE_INFINITY;
+      const dbDist = b.distanceKm ?? Number.POSITIVE_INFINITY;
+      return da - dbDist;
+    });
 
     const avgIcsea =
       validIcseaCount > 0 ? Math.round(totalIcsea / validIcseaCount) : null;
@@ -954,14 +1010,7 @@ export async function getQuickInspect(
         totalSchools: schoolsRows.length,
         averageIcseaScore: avgIcsea,
         nearestEliteSchool,
-        items: schoolsRows.map((s) => ({
-          schoolId: s.schoolId,
-          schoolName: s.schoolName,
-          schoolSector: s.schoolSector ?? null,
-          schoolType: s.schoolType ?? null,
-          icseaScore: s.icseaScore ?? null,
-          totalEnrolments: s.totalEnrolments ?? null,
-        })),
+        items: nearbySchoolsWithDistance,
       },
       crime: crime
         ? {

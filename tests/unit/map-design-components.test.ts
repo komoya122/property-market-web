@@ -213,7 +213,7 @@ describe("Figma map detail components", () => {
     expect(markup).not.toContain("Suburb Tiers");
   });
 
-  it("shows inspection card in Suburb View when a suburb is selected (Figma 212:39060)", () => {
+  it("shows inspection card in Suburb View when a suburb is selected (Figma 870:38988)", () => {
     const coogee = sampleSuburbs[0];
     const markup = renderMap("NSW", coogee);
 
@@ -223,7 +223,7 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("IRSAD");
     expect(markup).toContain("$3,403,000");
     expect(markup).toContain("View Suburb Profile");
-    // Ensure 6-suburb tier panel remains absent in state view
+    expect(markup).not.toContain("Market Liquidity");
     expect(markup).not.toContain("Suburb Tiers");
     expect(markup).not.toContain("Choropleth Tiers");
   });
@@ -335,8 +335,8 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("IRSAD");
     expect(markup).toContain("Decile 10 / 10");
     expect(markup).toContain("+1.1%");
-    expect(markup).toContain("High quality");
     expect(markup).toContain("View Suburb Profile");
+    expect(markup).not.toContain("High quality");
     expect(markup).not.toContain("Rank #16");
   });
 
@@ -1076,9 +1076,10 @@ describe("Figma map detail components", () => {
     const coogee = sampleSuburbs[0];
     const mapMarkup = renderMap("NSW", coogee);
 
-    // Map inspection card must display Rank #1
+    // Map inspection card must display Rank #1 and View Suburb Profile
     expect(mapMarkup).toContain("Rank #1");
     expect(mapMarkup).toContain("Coogee");
+    expect(mapMarkup).toContain("View Suburb Profile");
 
     // Leaderboard table must display Rank 1 for Coogee
     const tableMarkup = renderToStaticMarkup(
@@ -1421,28 +1422,18 @@ describe("Figma map detail components", () => {
         }),
       );
 
-    // 1. Initial selection opens drawer
+    // Inline drawer is removed in favor of dedicated /suburbs/[code] page
     const openedFirst = renderMap(firstSuburb, true);
-    expect(openedFirst).toContain("Market Liquidity");
-    expect(openedFirst).toContain("Sample ID");
-    expect(openedFirst).toContain("Coogee");
+    expect(openedFirst).not.toContain("Market Liquidity");
+    expect(openedFirst).not.toContain("Sample ID");
 
-    // 2. Closing drawer hides PanelDrawerDetailSuburb while keeping suburb selected
     const closedMarkup = renderMap(firstSuburb, false);
     expect(closedMarkup).not.toContain("Market Liquidity");
     expect(closedMarkup).not.toContain("Sample ID");
 
-    // 3. Reopening on the same suburb displays drawer again
-    const reopenedSame = renderMap(firstSuburb, true);
-    expect(reopenedSame).toContain("Market Liquidity");
-    expect(reopenedSame).toContain("Sample ID");
-    expect(reopenedSame).toContain("Coogee");
-
-    // 4. Selecting another suburb displays its detail drawer
     const reopenedOther = renderMap(secondSuburb, true);
-    expect(reopenedOther).toContain("Market Liquidity");
-    expect(reopenedOther).toContain("Sample ID");
-    expect(reopenedOther).toContain("Paddington");
+    expect(reopenedOther).not.toContain("Market Liquidity");
+    expect(reopenedOther).not.toContain("Sample ID");
   });
 
   it("renders SEIFA Decile explanation tooltip with all 10 decile definitions", () => {

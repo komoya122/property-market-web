@@ -11,7 +11,6 @@ import homeStyles from "../home/homeStyles";
 import { HoverTooltipCard } from "./HoverTooltipCard";
 import { MapLegendBar } from "./MapLegendBar";
 import { MapStateLayer } from "./MapStateLayer";
-import { PanelDrawerDetailSuburb } from "./PanelDrawerDetailSuburb";
 import { MarketDataNotice } from "./MarketDataNotice";
 import { MapFloatingControls } from "./MapFloatingControls";
 import { NationalMapLayer } from "./NationalMapLayer";
@@ -51,6 +50,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   selectedYear,
   isDrawerOpen: isDrawerOpenProp,
   onDrawerOpenChange,
+  onViewSuburbProfile,
 }) => {
   // ── Data & Canvas ────────────────────────────────────────────
   const { mapData, mapError, canvasSize, canvasRef } = useMapData();
@@ -66,8 +66,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     isDrawerOpen,
     setIsDrawerOpen,
     quickInspect,
-    quickInspectError,
-    isQuickInspectLoading,
     lastClickedFromMapRef,
     lastAutoZoomedSuburbRef,
   } = useSuburbSelection({
@@ -338,7 +336,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     ? mapFeatureByCode.get(hoveredFeature.id) ?? null
     : null;
   const hoveredItem = hoveredSuburb ? itemForFeature(hoveredSuburb) : null;
-  const selectedDetail = featuredSuburb;
   const selectedStateHasPublishedData = suburbs.some(
     (item) => item.dataStatus !== "not_published" && item.medianPrice != null,
   );
@@ -748,7 +745,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
         )}
 
         {/* ── Suburb View Overlays ── */}
-        {isStateSelected && featuredSuburb && !isDrawerOpen && (
+        {isStateSelected && featuredSuburb && (
           <MapSuburbInspectionCard
             item={featuredSuburb}
             postcode={quickInspect?.identity.postcode ?? null}
@@ -756,7 +753,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             left={inspectionCardPosition.left}
             top={inspectionCardPosition.top}
             suburbLevel={true}
-            onOpenDetails={() => setIsDrawerOpen(true)}
+            onOpenDetails={() => {
+              if (onViewSuburbProfile) {
+                onViewSuburbProfile(featuredSuburb);
+              }
+            }}
             onClose={() => onSuburbSelect(null)}
             onPointerEnter={() => setHoveredFeature(null)}
           />
@@ -787,18 +788,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           <div style={{ position: "absolute", bottom: "var(--space-12)", left: "var(--space-12)" }}>
             <MarketDataNotice state={selectedState} />
           </div>
-        )}
-
-        {isDrawerOpen && (selectedDetail || selectedSuburb) && (
-          <PanelDrawerDetailSuburb
-            suburb={selectedDetail ?? selectedSuburb!}
-            propertyType={propertyType}
-            details={quickInspect}
-            loading={isQuickInspectLoading}
-            error={quickInspectError}
-            onClose={() => setIsDrawerOpen(false)}
-            onPointerEnter={() => setHoveredFeature(null)}
-          />
         )}
       </div>
 

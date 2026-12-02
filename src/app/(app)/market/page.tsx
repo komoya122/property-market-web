@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
-import { MarketSummaryCards, type MarketSortOption } from "@/components/home/MarketSummaryCards";
+import { MarketSummaryCards } from "@/components/home/MarketSummaryCards";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
 import { useDashboardData } from "@/components/home/hooks/useDashboardData";
@@ -14,9 +15,9 @@ import type { AustraliaState } from "@/types/market";
 const STATE_CODES = new Set<string>(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"]);
 
 export default function MarketExplorerPage() {
+  const router = useRouter();
   const scaleType: "log" | "linear" = "log";
   const dashboard = useDashboardState();
-  const [sortBy, setSortBy] = useState<MarketSortOption>("rank");
   const initialQueryAppliedRef = useRef(false);
   const pendingLandingRef = useRef<{
     q: string;
@@ -122,6 +123,12 @@ export default function MarketExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiSuburbs, dashboard.syncSelectedSuburb]);
 
+  const navigateToSuburbDetail = (suburb: { id: string }) => {
+    router.push(
+      `/suburbs/${encodeURIComponent(suburb.id)}?type=${dashboard.propertyType}&year=${dashboard.selectedYear}`,
+    );
+  };
+
   return (
     <div
       className={layoutStyles.pageContainer}
@@ -153,7 +160,6 @@ export default function MarketExplorerPage() {
             dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
           }
           onResetView={() => {
-            setSortBy("rank");
             dashboard.handleResetView(availableYears[0] ?? "2026");
           }}
         />
@@ -164,14 +170,6 @@ export default function MarketExplorerPage() {
           selectedState={dashboard.selectedState}
           suburbs={filteredSuburbs}
           allSuburbs={rankedSuburbs}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          qualityFilters={dashboard.qualityFilters}
-          onQualityFiltersChange={dashboard.handleQualityFiltersChange}
-          onReset={() => {
-            setSortBy("rank");
-            dashboard.handleResetView(availableYears[0] ?? "2026");
-          }}
         />
 
         {/* Main Grid: Map (Left) & Top Suburbs Leaderboard (Right) */}
@@ -185,6 +183,7 @@ export default function MarketExplorerPage() {
             selectedSuburb={dashboard.selectedSuburb}
             hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
             onSuburbSelect={dashboard.handleSuburbSelect}
+            onViewSuburbProfile={navigateToSuburbDetail}
             resetToken={dashboard.resetToken}
             scaleType={scaleType}
             activeNationalState={dashboard.activeMapState}
@@ -212,7 +211,6 @@ export default function MarketExplorerPage() {
             stateStats={stateStats}
             selectedYear={dashboard.selectedYear}
             viewVariant="top-suburbs"
-            externalSortField={sortBy}
           />
         </main>
       </div>

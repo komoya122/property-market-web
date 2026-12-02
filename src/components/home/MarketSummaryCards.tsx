@@ -2,20 +2,12 @@
 
 import React, { useMemo } from "react";
 import type { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
-import type { QualityFilters } from "@/components/filters/FilterQualityRisk";
-
-export type MarketSortOption = "rank" | "medianPrice" | "yoyChange" | "grossYield";
 
 interface MarketSummaryCardsProps {
   propertyType: PropertyType;
   selectedState: AustraliaState;
   suburbs: SuburbLeaderboardItem[];
   allSuburbs: SuburbLeaderboardItem[];
-  sortBy: MarketSortOption;
-  onSortChange: (sort: MarketSortOption) => void;
-  qualityFilters: QualityFilters;
-  onQualityFiltersChange: (filters: QualityFilters) => void;
-  onReset: () => void;
 }
 
 function formatCompactPrice(val: number): string {
@@ -35,11 +27,6 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
   selectedState,
   suburbs,
   allSuburbs,
-  sortBy,
-  onSortChange,
-  qualityFilters,
-  onQualityFiltersChange,
-  onReset,
 }) => {
   const stats = useMemo(() => {
     const scopeAll =
@@ -106,34 +93,6 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
   const accentSoftBg =
     propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
 
-  const qualityMode = qualityFilters.observedOnly
-    ? qualityFilters.minimumInputs && qualityFilters.minimumInputs >= 4
-      ? "high"
-      : "published"
-    : "any";
-
-  const handleQualityChange = (mode: string) => {
-    if (mode === "high") {
-      onQualityFiltersChange({
-        ...qualityFilters,
-        observedOnly: true,
-        minimumInputs: 4,
-      });
-    } else if (mode === "published") {
-      onQualityFiltersChange({
-        ...qualityFilters,
-        observedOnly: true,
-        minimumInputs: undefined,
-      });
-    } else {
-      onQualityFiltersChange({
-        ...qualityFilters,
-        observedOnly: false,
-        minimumInputs: undefined,
-      });
-    }
-  };
-
   const cardStyle: React.CSSProperties = {
     background: "var(--color-bg)",
     border: "1px solid var(--color-neutral-50)",
@@ -196,72 +155,6 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
           >
             Market Explorer
           </h1>
-        </div>
-
-        {/* Right Controls: Sort dropdown, Quality dropdown, Reset */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", flexWrap: "wrap" }}>
-          <select
-            aria-label="Sort suburbs by"
-            value={sortBy}
-            onChange={(e) => onSortChange(e.target.value as MarketSortOption)}
-            style={{
-              height: 32,
-              padding: "0 10px",
-              borderRadius: "var(--radius-input)",
-              border: "1px solid var(--color-neutral-100)",
-              background: "var(--color-bg)",
-              color: "var(--color-text)",
-              fontFamily: "var(--font-body)",
-              fontSize: "var(--font-size-12)",
-              fontWeight: "var(--font-weight-medium)",
-              cursor: "pointer",
-            }}
-          >
-            <option value="rank">Composite score</option>
-            <option value="medianPrice">Median price</option>
-            <option value="yoyChange">YoY growth</option>
-            <option value="grossYield">Gross yield</option>
-          </select>
-
-          <select
-            aria-label="Filter by data quality"
-            value={qualityMode}
-            onChange={(e) => handleQualityChange(e.target.value)}
-            style={{
-              height: 32,
-              padding: "0 10px",
-              borderRadius: "var(--radius-input)",
-              border: "1px solid var(--color-neutral-100)",
-              background: "var(--color-bg)",
-              color: "var(--color-text)",
-              fontFamily: "var(--font-body)",
-              fontSize: "var(--font-size-12)",
-              fontWeight: "var(--font-weight-medium)",
-              cursor: "pointer",
-            }}
-          >
-            <option value="any">Any quality</option>
-            <option value="published">Published only</option>
-            <option value="high">High quality</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={onReset}
-            style={{
-              height: 32,
-              padding: "0 10px",
-              border: "none",
-              background: "transparent",
-              color: "var(--color-neutral-500)",
-              fontFamily: "var(--font-body)",
-              fontSize: "var(--font-size-12)",
-              fontWeight: "var(--font-weight-medium)",
-              cursor: "pointer",
-            }}
-          >
-            Reset
-          </button>
         </div>
       </div>
 

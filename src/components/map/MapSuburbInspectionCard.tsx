@@ -111,15 +111,6 @@ export function MapSuburbInspectionCard({
       ? "var(--color-success-900)"
       : "var(--color-text-muted)";
 
-  const isNotPublished = item.dataStatus === "not_published";
-  const qualityPillBg = isNotPublished
-    ? "var(--color-surface-subtle, #f6f6f7)"
-    : "var(--color-success-50, #e8f2ec)";
-  const qualityPillColor = isNotPublished
-    ? "var(--color-neutral-500)"
-    : "var(--color-success-900)";
-  const qualityPillText = isNotPublished ? "Limited data" : "High quality";
-
   return (
     <div
       role="region"
@@ -371,43 +362,6 @@ export function MapSuburbInspectionCard({
       </div>
 
       <SparklinePreview yoyChange={item.yoyChange} accentColor={accentColor} />
-
-      {/* Data Quality Pill */}
-      <div data-node-id="870:39025" style={{ display: "flex", alignItems: "center" }}>
-        <div
-          data-node-id="870:39026"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "4px 12px",
-            borderRadius: 9999,
-            background: qualityPillBg,
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 9999,
-              background: qualityPillColor,
-              flexShrink: 0,
-            }}
-          />
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              lineHeight: "18px",
-              color: qualityPillColor,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {qualityPillText}
-          </span>
-        </div>
-      </div>
 
       {/* Primary CTA Button */}
       <button

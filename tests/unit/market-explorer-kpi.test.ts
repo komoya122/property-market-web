@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MarketSummaryCards } from "@/components/home/MarketSummaryCards";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
-import { DEFAULT_QUALITY_FILTERS } from "@/components/filters/FilterQualityRisk";
 import type { SuburbLeaderboardItem } from "@/types/market";
 
 const SAMPLE_SUBURBS: SuburbLeaderboardItem[] = [
@@ -62,11 +61,6 @@ describe("MarketSummaryCards & Top Suburbs Leaderboard [Market Explorer]", () =>
         selectedState: "All Australia",
         suburbs: SAMPLE_SUBURBS,
         allSuburbs: SAMPLE_SUBURBS,
-        sortBy: "rank",
-        onSortChange: () => {},
-        qualityFilters: DEFAULT_QUALITY_FILTERS,
-        onQualityFiltersChange: () => {},
-        onReset: () => {},
       }),
     );
 
