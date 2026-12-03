@@ -14,7 +14,7 @@
 
 .insightsRow2 {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2.02fr) minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -24,6 +24,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
+}
+
+.crimeBarsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 12px;
+  width: 100%;
 }
 
 .insightsRow1 > *,
@@ -43,6 +51,12 @@
   .insightsRow1,
   .insightsRow2,
   .communityRow1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .crimeBarsGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

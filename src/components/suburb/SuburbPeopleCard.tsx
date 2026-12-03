@@ -29,11 +29,11 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
         background: "var(--color-bg)",
         border: "1px solid var(--color-neutral-50)",
         borderRadius: 10,
-        padding: "24px 22px",
+        padding: "28px 22px",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        gap: 20,
+        justifyContent: "flex-start",
+        gap: 24,
         minWidth: 0,
       }}
     >
@@ -60,9 +60,9 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
       </div>
 
       {/* Donut + Legend */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap", margin: "auto 0" }}>
         <div style={{ position: "relative", width: 144, height: 144, flexShrink: 0 }}>
-          <svg viewBox="0 0 144 144" width="144" height="144" style={{ transform: "rotate(-90deg)" }}>
+          <svg viewBox="0 0 144 144" width="144" height="144" style={{ transform: "rotate(-61deg)", display: "block" }}>
             {segments.map((seg) => {
               const dashLength = (seg.pct / 100) * circumference;
               const dashOffset = -(cumulativePct / 100) * circumference;

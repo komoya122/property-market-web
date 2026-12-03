@@ -30,11 +30,11 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
         background: "var(--color-bg)",
         border: "1px solid var(--color-neutral-50)",
         borderRadius: 10,
-        padding: "20px 18px",
+        padding: "24px 18px",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        gap: 18,
+        justifyContent: "flex-start",
+        gap: 20,
         minWidth: 0,
       }}
     >
@@ -58,7 +58,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
       </div>
 
       {/* 4 Rings */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, alignItems: "start", margin: "auto 0" }}>
         {rings.map((ring) => {
           const decile = Math.min(10, Math.max(1, ring.decile));
           const desc = getDecileDescriptor(decile, isUnits);

@@ -159,6 +159,7 @@ export interface QuickInspectDto {
       schoolType: string | null;
       icseaScore: number | null;
       totalEnrolments: number | null;
+      distanceKm?: number | null;
     }>;
   };
   crime: {
@@ -168,7 +169,22 @@ export interface QuickInspectDto {
     ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
+    stateAvgTotal?: number | null;
+    categories?: Array<{
+      label: string;
+      value: number;
+      stateAvg: number;
+    }>;
   } | null;
+  salesHistory?: Array<{
+    year: number;
+    medianPrice: number;
+    grossYield: number | null;
+  }>;
+  stateBenchmarkHistory?: Array<{
+    year: number;
+    medianPrice: number;
+  }>;
   dataQuality?: DataQualityInfo;
   disclaimer: string;
 }
@@ -224,7 +240,7 @@ export interface StateMarketSummariesResponse {
 }
 
 const STATUTORY_DISCLAIMER =
-  "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
+  "Sample data · indicative only, not a valuation · sources per card (i)";
 
 const TOTAL_QUALITY_INPUTS = 5;
 
@@ -769,8 +785,57 @@ export async function getQuickInspect(
     const crimeRows = await db
       .select()
       .from(factCrimeStats)
-      .where(eq(factCrimeStats.salCode2021, salCode2021))
-      .limit(1);
+      .where(eq(factCrimeStats.salCode2021, salCode2021));
+
+    const targetPropTypeLower = (params?.propertyType || "houses").toLowerCase();
+    const suburbHistoryRows = await db
+      .select({
+        periodYear: factPropertySales.periodYear,
+        medianPrice: factPropertySales.medianPrice,
+        grossYield: factPropertySales.grossYield,
+        dataStatus: factPropertySales.dataStatus,
+      })
+      .from(factPropertySales)
+      .where(
+        and(
+          eq(factPropertySales.salCode2021, salCode2021),
+          sql`lower(${factPropertySales.propertyType}) = ${targetPropTypeLower}`,
+        ),
+      )
+      .orderBy(asc(factPropertySales.periodYear));
+
+    const stateBenchmarkRows = await db
+      .select({
+        periodYear: factPropertySales.periodYear,
+        avgMedianPrice: sql<string | null>`round(avg(${factPropertySales.medianPrice}))`,
+      })
+      .from(factPropertySales)
+      .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
+      .where(
+        and(
+          eq(dimSuburb.stateCode, suburb.stateCode),
+          sql`lower(${factPropertySales.propertyType}) = ${targetPropTypeLower}`,
+          sql`${factPropertySales.dataStatus} != 'not_published'`,
+          isNotNull(factPropertySales.medianPrice),
+        ),
+      )
+      .groupBy(factPropertySales.periodYear)
+      .orderBy(asc(factPropertySales.periodYear));
+
+    const stateCrimeAvgRows = await db
+      .select({
+        offenceGroup: factCrimeStats.offenceGroup,
+        avgRate: sql<string | null>`round(avg(${factCrimeStats.ratePer1kPop}), 1)`,
+      })
+      .from(factCrimeStats)
+      .innerJoin(dimSuburb, eq(factCrimeStats.salCode2021, dimSuburb.salCode2021))
+      .where(
+        and(
+          eq(dimSuburb.stateCode, suburb.stateCode),
+          isNotNull(factCrimeStats.ratePer1kPop),
+        ),
+      )
+      .groupBy(factCrimeStats.offenceGroup);
 
     let totalIcsea = 0;
     let validIcseaCount = 0;
@@ -1013,15 +1078,72 @@ export async function getQuickInspect(
         items: nearbySchoolsWithDistance,
       },
       crime: crime
-        ? {
-            financialYear: crime.financialYear ?? null,
-            incidentCount: crime.incidentCount ?? null,
-            ratePer1kPop: crimeRatePer1k,
-            ratePer100kPop: crimeRatePer100k,
-            policeAgency: crime.policeAgency ?? null,
-            offenceGroup: crime.offenceGroup ?? null,
-          }
+        ? (() => {
+            const CRIME_CATEGORY_MAP: Array<{ label: string; offenceGroup: string; fallbackAvg: number }> = [
+              { label: "Assault", offenceGroup: "Assault and Violent Acts", fallbackAvg: 9.5 },
+              { label: "Break & enter", offenceGroup: "Burglary / Break and Enter", fallbackAvg: 6.0 },
+              { label: "Car theft", offenceGroup: "Motor Vehicle Theft", fallbackAvg: 3.0 },
+              { label: "Damage", offenceGroup: "Property Damage and Arson", fallbackAvg: 7.5 },
+              { label: "Drugs", offenceGroup: "Drug Offences", fallbackAvg: 5.0 },
+              { label: "Other theft", offenceGroup: "Theft and Related Offences", fallbackAvg: 17.0 },
+            ];
+            const latestCrimeYear = crimeRows
+              .map((r) => r.financialYear ?? "")
+              .sort()
+              .pop();
+            const yearCrimeRows = latestCrimeYear
+              ? crimeRows.filter((r) => (r.financialYear ?? "") === latestCrimeYear)
+              : crimeRows;
+            const byGroup = new Map<string, number>();
+            let totalRate = 0;
+            for (const r of yearCrimeRows) {
+              const rate = r.ratePer1kPop != null ? Number(r.ratePer1kPop) : 0;
+              if (r.offenceGroup) {
+                byGroup.set(r.offenceGroup, Number(rate.toFixed(1)));
+              }
+              totalRate += rate;
+            }
+            const stateAvgByGroup = new Map<string, number>();
+            let stateAvgTotal = 0;
+            for (const sr of stateCrimeAvgRows) {
+              const avgVal = sr.avgRate != null ? Number(sr.avgRate) : 0;
+              if (sr.offenceGroup) {
+                stateAvgByGroup.set(sr.offenceGroup, avgVal);
+              }
+              stateAvgTotal += avgVal;
+            }
+            const categories = CRIME_CATEGORY_MAP.map((cat) => ({
+              label: cat.label,
+              value: byGroup.get(cat.offenceGroup) ?? 0,
+              stateAvg: stateAvgByGroup.get(cat.offenceGroup) ?? cat.fallbackAvg,
+            }));
+            const computedTotal = totalRate > 0 ? Number(totalRate.toFixed(1)) : crimeRatePer1k;
+            return {
+              financialYear: latestCrimeYear || crime.financialYear || null,
+              incidentCount: crime.incidentCount ?? null,
+              ratePer1kPop: computedTotal,
+              ratePer100kPop:
+                computedTotal != null ? Number((computedTotal * 100).toFixed(1)) : crimeRatePer100k,
+              policeAgency: crime.policeAgency ?? null,
+              offenceGroup: crime.offenceGroup ?? null,
+              stateAvgTotal: stateAvgTotal > 0 ? Number(stateAvgTotal.toFixed(1)) : null,
+              categories,
+            };
+          })()
         : null,
+      salesHistory: suburbHistoryRows
+        .filter((r) => r.dataStatus !== "not_published" && r.medianPrice != null)
+        .map((r) => ({
+          year: r.periodYear,
+          medianPrice: Number(r.medianPrice),
+          grossYield: r.grossYield != null ? Number(r.grossYield) : null,
+        })),
+      stateBenchmarkHistory: stateBenchmarkRows
+        .filter((r) => r.avgMedianPrice != null)
+        .map((r) => ({
+          year: r.periodYear,
+          medianPrice: Number(r.avgMedianPrice),
+        })),
       dataQuality: evaluateSuburbDataQuality({
         dataStatus,
         medianPrice,

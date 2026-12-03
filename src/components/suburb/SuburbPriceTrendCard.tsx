@@ -29,11 +29,27 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
   const accentSoftBg = isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)";
 
   const currentMedian = data.marketProfile.medianPrice ?? 862_000;
-  const metroMedian = Math.round(currentMedian * 1.35);
+  const latestMetroFromDb =
+    data.stateBenchmarkHistory && data.stateBenchmarkHistory.length > 0
+      ? data.stateBenchmarkHistory[data.stateBenchmarkHistory.length - 1]!.medianPrice
+      : null;
+  const metroMedian = latestMetroFromDb ?? Math.round(currentMedian * 1.35);
   const growthPa = data.marketProfile.priceChange12mPct ?? 3.7;
   const metroLabel = METRO_BY_STATE[data.identity.stateCode] ?? "State metro";
 
   const series = useMemo(() => {
+    const dbSales = data.salesHistory ?? [];
+    const dbMetroMap = new Map((data.stateBenchmarkHistory ?? []).map((m) => [m.year, m.medianPrice]));
+    if (dbSales.length >= 2) {
+      const maxCount = range === "3Y" ? 3 : range === "5Y" ? 5 : 10;
+      const sliced = dbSales.slice(-maxCount);
+      return sliced.map((row) => ({
+        year: String(row.year),
+        suburb: row.medianPrice,
+        metro: dbMetroMap.get(row.year) ?? metroMedian,
+      }));
+    }
+
     const years =
       range === "3Y"
         ? ["2024", "2025", "2026"]
@@ -51,9 +67,9 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
         metro: Math.round(metroMedian * factor * (idx % 2 === 0 ? 1.01 : 0.99)),
       };
     });
-  }, [range, currentMedian, metroMedian, growthPa]);
+  }, [range, currentMedian, metroMedian, growthPa, data.salesHistory, data.stateBenchmarkHistory]);
 
-  const width = 680;
+  const width = 800;
   const height = 220;
   const pad = { top: 14, right: 16, bottom: 26, left: 56 };
   const plotW = width - pad.left - pad.right;
@@ -162,11 +178,11 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
       </div>
 
       {/* Chart */}
-      <div style={{ position: "relative", width: "100%" }}>
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} style={{ display: "block", overflow: "visible" }}>
+      <div style={{ position: "relative", width: "100%", marginTop: "auto" }}>
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ display: "block", height: "auto", maxHeight: 230, overflow: "visible" }}>
           <defs>
             <linearGradient id="suburbPriceGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={accentColor} stopOpacity="0.18" />
+              <stop offset="0%" stopColor={accentColor} stopOpacity="0.16" />
               <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
             </linearGradient>
           </defs>
@@ -176,7 +192,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
             const val = maxVal - (maxVal - minVal) * t;
             return (
               <g key={i}>
-                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-neutral-50)" strokeDasharray="3 3" />
+                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-neutral-50)" strokeWidth="1" />
                 <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-neutral-400)">
                   {formatCompactAud(val)}
                 </text>
@@ -188,33 +204,39 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
           <path d={suburbLine} fill="none" stroke={accentColor} strokeWidth="2.2" />
           <path d={metroLine} fill="none" stroke="var(--color-neutral-900)" strokeWidth="1.8" />
 
-          <line
-            x1={activeX}
-            y1={pad.top}
-            x2={activeX}
-            y2={pad.top + plotH}
-            stroke="var(--color-neutral-300, #bdbdbd)"
-            strokeDasharray="3 3"
-          />
+          {hoverIdx !== null && (
+            <line
+              x1={activeX}
+              y1={pad.top}
+              x2={activeX}
+              y2={pad.top + plotH}
+              stroke="var(--color-neutral-300, #bdbdbd)"
+              strokeDasharray="3 3"
+            />
+          )}
 
           {series.map((p, i) => (
             <g key={p.year}>
-              <circle
-                cx={toX(i)}
-                cy={toY(p.suburb)}
-                r={i === activeIdx ? 5 : 3}
-                fill={accentColor}
-                stroke="#ffffff"
-                strokeWidth="1.5"
-              />
-              <circle
-                cx={toX(i)}
-                cy={toY(p.metro)}
-                r={i === activeIdx ? 5 : 3}
-                fill="var(--color-neutral-900)"
-                stroke="#ffffff"
-                strokeWidth="1.5"
-              />
+              {hoverIdx === i && (
+                <>
+                  <circle
+                    cx={toX(i)}
+                    cy={toY(p.suburb)}
+                    r={5}
+                    fill={accentColor}
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx={toX(i)}
+                    cy={toY(p.metro)}
+                    r={5}
+                    fill="var(--color-neutral-900)"
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                </>
+              )}
               <text x={toX(i)} y={height - 6} textAnchor="middle" fontSize="10" fill="var(--color-neutral-400)">
                 {p.year}
               </text>
@@ -232,7 +254,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
           ))}
         </svg>
 
-        {activePoint && (
+        {hoverIdx !== null && activePoint && (
           <div
             style={{
               position: "absolute",
@@ -244,19 +266,25 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
               padding: "10px 12px",
               boxShadow: "0px 4px 10px rgba(0,0,0,0.08)",
               fontSize: 12,
-              minWidth: 165,
+              minWidth: 175,
               pointerEvents: "none",
             }}
           >
-            <div style={{ fontWeight: 600, color: "var(--color-neutral-900)", marginBottom: 6 }}>
+            <div style={{ fontWeight: 600, color: "var(--color-neutral-900)", marginBottom: 8 }}>
               {activePoint.year}
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
-              <span style={{ color: "var(--color-neutral-600)" }}>Median Price</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 6 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: accentColor, flexShrink: 0 }} />
+                Median Price
+              </span>
               <strong style={{ color: "var(--color-neutral-900)" }}>{formatCompactAud(activePoint.suburb)}</strong>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ color: "var(--color-neutral-600)" }}>{metroLabel}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: "var(--color-neutral-900)", flexShrink: 0 }} />
+                {metroLabel}
+              </span>
               <strong style={{ color: "var(--color-neutral-900)" }}>{formatCompactAud(activePoint.metro)}</strong>
             </div>
           </div>

@@ -3,26 +3,30 @@
 import React from "react";
 import type { SuburbSectionBaseProps } from "./types";
 import { SuburbInfoIcon } from "./SuburbInfoIcon";
+import suburbLayoutStyles from "./suburbDetailLayout.module.css";
 
 export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, propertyType }) => {
   const isUnits = propertyType === "units";
   const accentColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
 
   const ratePer1k = data.crime?.ratePer1kPop ?? 50;
-  const stateAvgTotal = 44;
-  const diffPct = Number((((ratePer1k - stateAvgTotal) / stateAvgTotal) * 100).toFixed(1));
+  const stateAvgTotal = data.crime?.stateAvgTotal ?? 44;
+  const diffPct = Number((((ratePer1k - stateAvgTotal) / Math.max(1, stateAvgTotal)) * 100).toFixed(1));
   const isHigher = diffPct > 0;
 
   const scaleFactor = ratePer1k / 50;
-  const bars = [
-    { label: "Assault", value: Number((10.5 * scaleFactor).toFixed(1)), avgPct: 38 },
-    { label: "Break & enter", value: Number((4.8 * scaleFactor).toFixed(1)), avgPct: 24 },
-    { label: "Car theft", value: Number((2.0 * scaleFactor).toFixed(1)), avgPct: 12 },
-    { label: "Damage", value: Number((8.2 * scaleFactor).toFixed(1)), avgPct: 30 },
-    { label: "Drugs", value: Number((4.2 * scaleFactor).toFixed(1)), avgPct: 18 },
-    { label: "Other theft", value: Number((20.3 * scaleFactor).toFixed(1)), avgPct: 68 },
-  ];
-  const maxBar = Math.max(25, ...bars.map((b) => b.value * 1.15));
+  const bars =
+    data.crime?.categories && data.crime.categories.length > 0
+      ? data.crime.categories
+      : [
+          { label: "Assault", value: Number((10.5 * scaleFactor).toFixed(1)), stateAvg: 9.5 },
+          { label: "Break & enter", value: Number((4.8 * scaleFactor).toFixed(1)), stateAvg: 6.0 },
+          { label: "Car theft", value: Number((2.0 * scaleFactor).toFixed(1)), stateAvg: 3.0 },
+          { label: "Damage", value: Number((8.2 * scaleFactor).toFixed(1)), stateAvg: 7.5 },
+          { label: "Drugs", value: Number((4.2 * scaleFactor).toFixed(1)), stateAvg: 5.0 },
+          { label: "Other theft", value: Number((20.3 * scaleFactor).toFixed(1)), stateAvg: 17.0 },
+        ];
+  const maxBar = Math.max(25, ...bars.map((b) => Math.max(b.value, b.stateAvg) * 1.15));
 
   return (
     <article
@@ -66,16 +70,10 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
       </div>
 
       {/* 6 Horizontal Bars */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          columnGap: 24,
-          rowGap: 12,
-        }}
-      >
+      <div className={suburbLayoutStyles.crimeBarsGrid}>
         {bars.map((bar) => {
           const fillPct = Math.min(100, Math.round((bar.value / maxBar) * 100));
+          const avgPct = Math.min(100, Math.round((bar.stateAvg / maxBar) * 100));
           return (
             <div key={bar.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ width: 100, fontSize: 14, fontWeight: 500, color: "var(--color-neutral-600)", flexShrink: 0 }}>
@@ -93,6 +91,7 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
                 <div
                   style={{
                     width: `${fillPct}%`,
+                    minWidth: bar.value > 0 ? 8 : 0,
                     height: "100%",
                     borderRadius: 9999,
                     background: accentColor,
@@ -101,7 +100,7 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
                 <div
                   style={{
                     position: "absolute",
-                    left: `${bar.avgPct}%`,
+                    left: `${avgPct}%`,
                     top: -3,
                     bottom: -3,
                     width: 2,

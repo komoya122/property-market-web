@@ -238,11 +238,8 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
     }));
   }, [activeTimeframe]);
 
-  // Default hover index near the right-most historical focus point
-  const effectiveHoverIndex =
-    hoverIndex !== null && hoverIndex < timelineTicks.length
-      ? hoverIndex
-      : Math.max(0, timelineTicks.length - 2);
+  const isHovering = hoverIndex !== null && hoverIndex < timelineTicks.length;
+  const effectiveHoverIndex = isHovering ? hoverIndex : 0;
 
   // Map state codes to their current live prices (in thousands) and YoY change from DB
   const stateDataMap = useMemo(() => {
@@ -649,6 +646,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                       display: "block",
                     }}
                     onPointerMove={handlePointerMove}
+                    onPointerLeave={() => setHoverIndex(null)}
                   >
                     <defs>
                       <linearGradient
@@ -737,44 +735,48 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                       );
                     })}
 
-                    {/* Vertical Hover Guideline */}
-                    <line
-                      x1={hoverXCoord}
-                      y1={topPad}
-                      x2={hoverXCoord}
-                      y2={plotHeight}
-                      stroke="var(--color-neutral-500)"
-                      strokeWidth="1.2"
-                      strokeDasharray="3 3"
-                      style={{ transition: "x1 var(--transition-fast), x2 var(--transition-fast)" }}
-                    />
-
-                    {/* Intersecting Dots on Hover Guideline */}
-                    {ALL_SERIES_CONFIG.map((series) => {
-                      if (!activeSeriesIds.has(series.id)) return null;
-                      const prices = seriesTrajectoryMap.get(series.id);
-                      if (!prices) return null;
-                      const priceAtHover = prices[effectiveHoverIndex] ?? 0;
-                      const pt = scalePoint(effectiveHoverIndex, priceAtHover);
-
-                      return (
-                        <circle
-                          key={`hover-dot-${series.id}`}
-                          cx={hoverXCoord}
-                          cy={pt.y}
-                          r="4.5"
-                          fill={series.colorVar}
-                          stroke="var(--color-bg)"
-                          strokeWidth="2"
-                          style={{ transition: "all var(--transition-fast)" }}
+                    {/* Vertical Hover Guideline & Intersecting Dots */}
+                    {isHovering && (
+                      <>
+                        <line
+                          x1={hoverXCoord}
+                          y1={topPad}
+                          x2={hoverXCoord}
+                          y2={plotHeight}
+                          stroke="var(--color-neutral-500)"
+                          strokeWidth="1.2"
+                          strokeDasharray="3 3"
+                          style={{ transition: "x1 var(--transition-fast), x2 var(--transition-fast)" }}
                         />
-                      );
-                    })}
+
+                        {ALL_SERIES_CONFIG.map((series) => {
+                          if (!activeSeriesIds.has(series.id)) return null;
+                          const prices = seriesTrajectoryMap.get(series.id);
+                          if (!prices) return null;
+                          const priceAtHover = prices[effectiveHoverIndex] ?? 0;
+                          const pt = scalePoint(effectiveHoverIndex, priceAtHover);
+
+                          return (
+                            <circle
+                              key={`hover-dot-${series.id}`}
+                              cx={hoverXCoord}
+                              cy={pt.y}
+                              r="4.5"
+                              fill={series.colorVar}
+                              stroke="var(--color-bg)"
+                              strokeWidth="2"
+                              style={{ transition: "all var(--transition-fast)" }}
+                            />
+                          );
+                        })}
+                      </>
+                    )}
                   </svg>
 
                   {/* Floating Dark Popover Tooltip */}
-                  <div
-                    style={{
+                  {isHovering && (
+                    <div
+                      style={{
                       position: "absolute",
                       left: `${hoverPercent}%`,
                       top: "26%",
@@ -866,7 +868,8 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                         );
                       })}
                     </div>
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

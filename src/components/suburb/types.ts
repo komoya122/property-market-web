@@ -65,7 +65,22 @@ export interface SuburbProfileData {
     ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
+    stateAvgTotal?: number | null;
+    categories?: Array<{
+      label: string;
+      value: number;
+      stateAvg: number;
+    }>;
   } | null;
+  salesHistory?: Array<{
+    year: number;
+    medianPrice: number;
+    grossYield: number | null;
+  }>;
+  stateBenchmarkHistory?: Array<{
+    year: number;
+    medianPrice: number;
+  }>;
   dataQuality?: {
     score?: number;
     level?: string;

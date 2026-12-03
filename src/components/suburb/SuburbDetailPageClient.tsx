@@ -16,6 +16,7 @@ import { SuburbTenureCard } from "./SuburbTenureCard";
 import { SuburbSocioEconomicCard } from "./SuburbSocioEconomicCard";
 import { SuburbSchoolsCard } from "./SuburbSchoolsCard";
 import { SuburbCrimeCard } from "./SuburbCrimeCard";
+import suburbLayoutStyles from "./suburbDetailLayout.module.css";
 import type { SuburbProfileData } from "./types";
 
 interface SuburbDetailPageClientProps {
@@ -111,7 +112,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
     <div className={layoutStyles.pageContainer} data-node-id="808:26112">
       <Sidebar activeItemId="market-explorer" />
 
-      <div className={layoutStyles.contentWrapper}>
+      <div className={layoutStyles.contentWrapper} style={{ maxWidth: 1440, width: "100%", margin: "0 auto" }}>
         <HomeNavbar
           propertyType={propertyType}
           onPropertyTypeChange={setPropertyType}
@@ -200,28 +201,12 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
                 Market insights
               </h2>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1.65fr))",
-                  gap: 16,
-                }}
-              >
-                <div style={{ gridColumn: "span 1" }}>
-                  <SuburbPriceTrendCard data={data} propertyType={propertyType} />
-                </div>
-                <div>
-                  <SuburbYieldVacancyCard data={data} propertyType={propertyType} />
-                </div>
+              <div className={suburbLayoutStyles.insightsRow1}>
+                <SuburbPriceTrendCard data={data} propertyType={propertyType} />
+                <SuburbYieldVacancyCard data={data} propertyType={propertyType} />
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-                  gap: 16,
-                }}
-              >
+              <div className={suburbLayoutStyles.insightsRow2}>
                 <SuburbForecastCard data={data} propertyType={propertyType} />
                 <SuburbPeopleCard data={data} propertyType={propertyType} />
               </div>
@@ -233,13 +218,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
                 Community
               </h2>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-                  gap: 16,
-                }}
-              >
+              <div className={suburbLayoutStyles.communityRow1}>
                 <SuburbTenureCard data={data} propertyType={propertyType} />
                 <SuburbSocioEconomicCard data={data} propertyType={propertyType} />
                 <SuburbSchoolsCard data={data} propertyType={propertyType} />
