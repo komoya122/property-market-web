@@ -136,7 +136,7 @@ export default function MarketExplorerPage() {
       data-name="Market Explorer"
     >
       {/* Global Navigation Sidebar (Market Explorer active) */}
-      <Sidebar activeItemId="market-explorer" />
+      <Sidebar activeItemId="market-explorer" propertyType={dashboard.propertyType} />
 
       {/* Main Content */}
       <div

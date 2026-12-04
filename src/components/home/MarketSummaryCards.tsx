@@ -92,6 +92,8 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentSoftBg =
     propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+  const accentLightBg =
+    propertyType === "units" ? "var(--color-secondary-200)" : "var(--color-primary-200)";
 
   const cardStyle: React.CSSProperties = {
     background: "var(--color-bg)",
@@ -235,7 +237,7 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
                   width: 6,
                   height: h,
                   borderRadius: 3,
-                  background: i >= 4 ? accentColor : "var(--color-primary-200)",
+                  background: i >= 4 ? accentColor : accentLightBg,
                 }}
               />
             ))}

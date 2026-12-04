@@ -110,7 +110,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
 
   return (
     <div className={layoutStyles.pageContainer} data-node-id="808:26112">
-      <Sidebar activeItemId="market-explorer" />
+      <Sidebar activeItemId="market-explorer" propertyType={propertyType} />
 
       <div className={layoutStyles.contentWrapper} style={{ maxWidth: 1440, width: "100%", margin: "0 auto" }}>
         <HomeNavbar

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import type { PropertyType } from "@/types/market";
 
 export interface NavItem {
   id: string;
@@ -13,6 +14,7 @@ export interface NavItem {
 
 export interface SidebarProps {
   activeItemId?: string;
+  propertyType?: PropertyType;
   onNavigate?: (id: string) => void;
   defaultExpanded?: boolean;
   userName?: string;
@@ -112,6 +114,7 @@ function ChevronLeftIcon({ className }: { className?: string }) {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeItemId = "market-explorer",
+  propertyType = "houses",
   onNavigate,
   defaultExpanded = false,
   userName = "Adi",
@@ -119,6 +122,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   userInitials = "AD",
   className = "",
 }) => {
+  const accentColor =
+    propertyType === "units"
+      ? "var(--color-secondary-900)"
+      : "var(--color-primary-900, #F46523)";
+  const accentSoftBg =
+    propertyType === "units"
+      ? "var(--color-secondary-50)"
+      : "var(--color-primary-50)";
+  const accentContrast =
+    propertyType === "units"
+      ? "var(--color-secondary-contrast, #FFFFFF)"
+      : "var(--color-primary-contrast, #FFFFFF)";
   const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const sidebarRef = useRef<HTMLDivElement | null>(null);
@@ -233,8 +248,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   width: 32,
                   height: 32,
                   borderRadius: "var(--radius-input, 6px)",
-                  background: "var(--color-primary-900, #F46523)",
-                  color: "var(--color-primary-contrast, #FFFFFF)",
+                  background: accentColor,
+                  color: accentContrast,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -286,8 +301,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   width: 38,
                   height: 38,
                   borderRadius: "var(--radius-input, 8px)",
-                  background: "var(--color-primary-900, #F46523)",
-                  color: "var(--color-primary-contrast, #FFFFFF)",
+                  background: accentColor,
+                  color: accentContrast,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -342,12 +357,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       textDecoration: "none",
                       boxSizing: "border-box",
                       background: isActive
-                        ? "var(--color-primary-50)"
+                        ? accentSoftBg
                         : isHovered
                           ? "var(--color-surface)"
                           : "transparent",
                       color: isActive
-                        ? "var(--color-primary-900)"
+                        ? accentColor
                         : isHovered
                           ? "var(--color-text)"
                           : "var(--color-neutral-500)",

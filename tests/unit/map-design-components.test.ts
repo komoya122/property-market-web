@@ -529,11 +529,11 @@ describe("Figma map detail components", () => {
     expect(markup).toContain('data-node-id="116:711"');
     expect(markup).toContain('data-name="Global Control Bar"');
 
-    // Brand Lockup
+    // Brand Lockup (text-only in Global Control Bar; icon lives in Sidebar)
     expect(markup).toContain('data-node-id="115:47"');
     expect(markup).toContain('data-name="Brand Lockup"');
-    expect(markup).toContain('data-node-id="115:48"');
-    expect(markup).toContain("Aussie Property");
+    expect(markup).not.toContain('data-node-id="115:48"');
+    expect(markup).toContain("Australia Property");
     expect(markup).toContain("Market Intelligence Platform");
 
     // Controls

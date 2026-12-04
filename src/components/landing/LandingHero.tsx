@@ -176,9 +176,13 @@ export const LandingHero: React.FC = () => {
             <a href="#footer" className={styles.navLink}>
               Contact
             </a>
-            <Link href="/market" className={styles.signInLink}>
+            <a
+              href="#"
+              className={styles.signInLink}
+              onClick={(e) => e.preventDefault()}
+            >
               Sign in
-            </Link>
+            </a>
           </nav>
 
           <div className={styles.navRightSlot}>
