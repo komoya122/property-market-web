@@ -101,9 +101,10 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
     }
     const q = new URLSearchParams({
       type: propertyType,
+      year: selectedYear,
       state: data.identity.stateCode,
       sal: data.identity.salCode2021,
-      q: data.identity.suburbName,
+      suburb: data.identity.suburbName,
     });
     router.push(`/market?${q.toString()}`);
   };

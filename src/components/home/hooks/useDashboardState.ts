@@ -170,7 +170,11 @@ export function useDashboardState() {
   );
 
   const handleSuggestionSelect = useCallback(
-    (suggestion: SuburbSuggestion, apiSuburbs: SuburbLeaderboardItem[]) => {
+    (
+      suggestion: SuburbSuggestion,
+      apiSuburbs: SuburbLeaderboardItem[],
+      options?: { preserveSearch?: boolean },
+    ) => {
       const nextState = VALID_STATE_CODES.has(
         suggestion.stateCode as SuburbLeaderboardItem["state"],
       )
@@ -197,7 +201,9 @@ export function useDashboardState() {
         },
       };
 
-      setSearchQuery(suggestion.suburbName);
+      if (!options?.preserveSearch) {
+        setSearchQuery(suggestion.suburbName);
+      }
       setSelectedState(nextState);
       setActiveMapState(nextState);
       setSelectedSuburb(nextSuburb);

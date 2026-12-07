@@ -23,16 +23,19 @@ export default function MarketExplorerPage() {
     q: string;
     sal: string | null;
     state: string | null;
+    preserveSearch?: boolean;
   } | null>(null);
 
-  // Read initial ?type=houses|units & ?q=...&sal=...&state=... from Landing Page search
+  // Read initial ?type=houses|units & ?q=...&sal=...&state=... from Landing Page search or View on Map
   useEffect(() => {
     if (typeof window === "undefined" || initialQueryAppliedRef.current) return;
     initialQueryAppliedRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get("type");
+    const yearParam = params.get("year")?.trim() ?? "";
     const qParam = params.get("q")?.trim() ?? "";
+    const suburbParam = params.get("suburb")?.trim() ?? "";
     const salParam = params.get("sal")?.trim() ?? null;
     const stateParam = params.get("state")?.trim().toUpperCase() ?? null;
 
@@ -40,12 +43,23 @@ export default function MarketExplorerPage() {
       dashboard.setPropertyType(typeParam);
     }
 
+    if (yearParam && /^\d{4}$/.test(yearParam)) {
+      dashboard.setSelectedYear(yearParam);
+    }
+
     if (salParam && stateParam && STATE_CODES.has(stateParam)) {
-      pendingLandingRef.current = { q: qParam, sal: salParam, state: stateParam };
+      const displayName = qParam || suburbParam;
+      const preserveSearch = !qParam;
+      pendingLandingRef.current = {
+        q: displayName,
+        sal: salParam,
+        state: stateParam,
+        preserveSearch,
+      };
       dashboard.handleSuggestionSelect(
         {
           salCode2021: salParam,
-          suburbName: qParam,
+          suburbName: displayName,
           stateCode: stateParam,
           stateName: stateParam,
           postcode: null,
@@ -53,6 +67,7 @@ export default function MarketExplorerPage() {
           centroidLon: null,
         },
         [],
+        { preserveSearch },
       );
     } else if (qParam) {
       const upperQ = qParam.toUpperCase();
@@ -101,6 +116,7 @@ export default function MarketExplorerPage() {
           centroidLon: null,
         },
         apiSuburbs,
+        { preserveSearch: pending.preserveSearch },
       );
       return;
     }
