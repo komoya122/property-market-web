@@ -147,7 +147,7 @@ export function useDashboardState() {
         setIsDrawerOpen(false);
         return;
       }
-      setIsDrawerOpen(true);
+      setIsDrawerOpen(false);
       if (suburb.state && suburb.state !== selectedState) {
         setSelectedState(suburb.state);
         setActiveMapState(suburb.state);
@@ -165,13 +165,16 @@ export function useDashboardState() {
   const handleSuburbSelectFromTable = useCallback(
     (suburb: SuburbLeaderboardItem) => {
       handleSuburbSelect(suburb);
-      setIsDrawerOpen(true);
     },
     [handleSuburbSelect],
   );
 
   const handleSuggestionSelect = useCallback(
-    (suggestion: SuburbSuggestion, apiSuburbs: SuburbLeaderboardItem[]) => {
+    (
+      suggestion: SuburbSuggestion,
+      apiSuburbs: SuburbLeaderboardItem[],
+      options?: { preserveSearch?: boolean },
+    ) => {
       const nextState = VALID_STATE_CODES.has(
         suggestion.stateCode as SuburbLeaderboardItem["state"],
       )
@@ -198,7 +201,9 @@ export function useDashboardState() {
         },
       };
 
-      setSearchQuery(suggestion.suburbName);
+      if (!options?.preserveSearch) {
+        setSearchQuery(suggestion.suburbName);
+      }
       setSelectedState(nextState);
       setActiveMapState(nextState);
       setSelectedSuburb(nextSuburb);

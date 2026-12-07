@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { AustraliaState, SuburbLeaderboardItem } from "@/types/market";
 import type { AustraliaMapData } from "@/lib/geo/topojsonLoader";
 import type { AustralianStateStat } from "@/lib/geo/stateStats";
+import { calculateCompositeScores } from "@/lib/geo/compositeScore";
 import {
   CAPITAL_NAME_BY_STATE,
   DEFAULT_STATE_CENTROIDS,
@@ -89,13 +90,28 @@ export function useNationalView({
   }, [activeNationalState, selectedState, suburbs]);
 
   const rankedNationalStateSuburbs = useMemo(() => {
+    if (nationalStateSuburbs.length === 0) return [];
+
+    // Preserve pre-computed Leaderboard ranks (from rankSuburbsByState) when distinct & positive
+    const distinctPositiveRanks = new Set(
+      nationalStateSuburbs.filter((item) => item.rank > 0).map((item) => item.rank),
+    );
+    const hasDistinctRanks = distinctPositiveRanks.size === nationalStateSuburbs.length;
+
+    if (hasDistinctRanks) {
+      return nationalStateSuburbs.slice().sort((a, b) => a.rank - b.rank);
+    }
+
+    // Fallback: compute Composite Score matching Leaderboard ranking
+    const scoreMap = calculateCompositeScores(nationalStateSuburbs);
     return nationalStateSuburbs
       .slice()
       .sort((a, b) => {
-        const aPrice =
-          a.dataStatus === "not_published" || a.medianPrice == null ? -1 : a.medianPrice;
-        const bPrice =
-          b.dataStatus === "not_published" || b.medianPrice == null ? -1 : b.medianPrice;
+        const scoreA = scoreMap.get(a) ?? -1;
+        const scoreB = scoreMap.get(b) ?? -1;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        const aPrice = a.medianPrice ?? 0;
+        const bPrice = b.medianPrice ?? 0;
         if (bPrice !== aPrice) return bPrice - aPrice;
         return a.suburb.localeCompare(b.suburb);
       })

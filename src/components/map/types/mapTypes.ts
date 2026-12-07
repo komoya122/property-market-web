@@ -19,6 +19,7 @@ export interface AustraliaMapProps {
   selectedYear?: string;
   isDrawerOpen?: boolean;
   onDrawerOpenChange?: (open: boolean) => void;
+  onViewSuburbProfile?: (suburb: SuburbLeaderboardItem) => void;
 }
 
 export interface ViewTransform {

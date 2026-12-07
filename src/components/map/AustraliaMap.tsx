@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SuburbLeaderboardItem } from "@/types/market";
 import { getChoroplethColor, NO_DATA_COLOR } from "@/lib/geo/choropleth";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
@@ -11,7 +11,6 @@ import homeStyles from "../home/homeStyles";
 import { HoverTooltipCard } from "./HoverTooltipCard";
 import { MapLegendBar } from "./MapLegendBar";
 import { MapStateLayer } from "./MapStateLayer";
-import { PanelDrawerDetailSuburb } from "./PanelDrawerDetailSuburb";
 import { MarketDataNotice } from "./MarketDataNotice";
 import { MapFloatingControls } from "./MapFloatingControls";
 import { NationalMapLayer } from "./NationalMapLayer";
@@ -20,6 +19,7 @@ import { StateLocator } from "./StateLocator";
 import { MapSuburbInspectionCard } from "./MapSuburbInspectionCard";
 import { MapStateInspectionCard } from "./MapStateInspectionCard";
 import { MapSuburbTierPanel } from "./MapSuburbTierPanel";
+import { MapTrendChartView } from "./MapTrendChartView";
 
 // Hooks
 import { useMapData } from "./hooks/useMapData";
@@ -50,9 +50,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   selectedYear,
   isDrawerOpen: isDrawerOpenProp,
   onDrawerOpenChange,
+  onViewSuburbProfile,
 }) => {
   // ── Data & Canvas ────────────────────────────────────────────
   const { mapData, mapError, canvasSize, canvasRef } = useMapData();
+  const [panelViewMode, setPanelViewMode] = useState<"state" | "trend">("state");
 
   // ── Drawer & Quick-Inspect ───────────────────────────────────
   const targetSuburbForInspect = useMemo(() => {
@@ -64,8 +66,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     isDrawerOpen,
     setIsDrawerOpen,
     quickInspect,
-    quickInspectError,
-    isQuickInspectLoading,
     lastClickedFromMapRef,
     lastAutoZoomedSuburbRef,
   } = useSuburbSelection({
@@ -96,6 +96,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     resetToken,
     mapData,
     isDrawerOpen,
+    panelViewMode,
+    canvasRef,
   });
 
   // ── State Stats ──────────────────────────────────────────────
@@ -280,10 +282,10 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   // ── Misc Derived ─────────────────────────────────────────────
   const inspectionCardPosition = useMemo(() => {
-    const width = 239;
+    const width = 312;
     return {
-      left: Math.min(24, Math.max(8, canvasSize.width - width - 8)),
-      top: 24,
+      left: Math.max(8, canvasSize.width - width - 56),
+      top: 16,
     };
   }, [canvasSize.width]);
 
@@ -334,7 +336,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     ? mapFeatureByCode.get(hoveredFeature.id) ?? null
     : null;
   const hoveredItem = hoveredSuburb ? itemForFeature(hoveredSuburb) : null;
-  const selectedDetail = featuredSuburb;
   const selectedStateHasPublishedData = suburbs.some(
     (item) => item.dataStatus !== "not_published" && item.medianPrice != null,
   );
@@ -375,9 +376,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
       lastClickedFromMapRef.current = feature.id;
       lastAutoZoomedSuburbRef.current = feature.id;
       onSuburbSelect(itemForFeature(feature) as SuburbLeaderboardItem);
-      setIsDrawerOpen(true);
+      setIsDrawerOpen(false);
       setHoveredFeature(null);
-      zoomToSuburb(feature, true);
+      zoomToSuburb(feature, false);
     } else {
       if (
         !target.closest("button") &&
@@ -474,19 +475,86 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             </div>
           )}
         </div>
-        <MapFloatingControls
-          onZoomIn={() => handleZoom(1.35)}
-          onZoomOut={() => handleZoom(1 / 1.35)}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-12)" }}>
+          {/* Segmented Toggle: By State vs Trend (Figma node 873:39617) */}
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              height: 32,
+              padding: 4,
+              background: "var(--color-bg)",
+              border: "1px solid var(--color-neutral-50)",
+              borderRadius: "var(--radius-input)",
+              gap: 2,
+            }}
+            role="group"
+            aria-label="Map panel view mode"
+            data-node-id="873:39617"
+            data-name="Segmented Toggle"
+          >
+            {(
+              [
+                { id: "state", label: "By State" },
+                { id: "trend", label: "Trend" },
+              ] as const
+            ).map((option) => {
+              const isSelected = panelViewMode === option.id;
+              const activeBg =
+                propertyType === "units"
+                  ? "var(--color-secondary-900)"
+                  : "var(--color-primary-900)";
+
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setPanelViewMode(option.id)}
+                  aria-pressed={isSelected}
+                  style={{
+                    height: 24,
+                    padding: "0 12px",
+                    border: "none",
+                    borderRadius: 4,
+                    background: isSelected ? activeBg : "transparent",
+                    color: isSelected
+                      ? "var(--color-primary-contrast)"
+                      : "var(--color-neutral-500)",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "var(--font-size-12)",
+                    fontWeight: isSelected
+                      ? "var(--font-weight-semibold)"
+                      : "var(--font-weight-medium)",
+                    letterSpacing: isSelected ? "0.4px" : "0px",
+                    cursor: "pointer",
+                    transition: "all var(--transition-fast)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </header>
 
-      {/* Map Canvas */}
-      <div
-        style={{
-          ...homeStyles.mapCanvas,
-          margin: "16px 20px 0",
-          ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
-        }}
+      {panelViewMode === "trend" ? (
+        <MapTrendChartView
+          propertyType={propertyType}
+          selectedYear={selectedYear}
+          stateStats={stateStats}
+        />
+      ) : (
+        <>
+          {/* Map Canvas */}
+          <div
+            className="animate-panel-fade"
+            style={{
+              ...homeStyles.mapCanvas,
+              margin: "16px 20px 0",
+              ...(isDrawerOpen ? { paddingRight: "min(370px, 52%)" } : {}),
+            }}
         ref={canvasRef}
         onPointerLeave={() => setHoveredFeature(null)}
         onClick={(event) => {
@@ -500,6 +568,19 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           }
         }}
       >
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            zIndex: 10,
+          }}
+        >
+          <MapFloatingControls
+            onZoomIn={() => handleZoom(1.35)}
+            onZoomOut={() => handleZoom(1 / 1.35)}
+          />
+        </div>
         {mapError ? (
           <div style={homeStyles.mapMessage} role="alert">{mapError}</div>
         ) : !mapData ? (
@@ -512,6 +593,7 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             style={{
               ...homeStyles.mapSvg,
               minHeight: 0,
+              overflow: "hidden",
               cursor: isDragging ? "grabbing" : "grab",
             }}
             aria-label="Interactive choropleth map of Australian property prices"
@@ -671,7 +753,12 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             left={inspectionCardPosition.left}
             top={inspectionCardPosition.top}
             suburbLevel={true}
-            onOpenDetails={() => setIsDrawerOpen(true)}
+            onOpenDetails={() => {
+              if (onViewSuburbProfile) {
+                onViewSuburbProfile(featuredSuburb);
+              }
+            }}
+            onClose={() => onSuburbSelect(null)}
             onPointerEnter={() => setHoveredFeature(null)}
           />
         )}
@@ -702,18 +789,6 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
             <MarketDataNotice state={selectedState} />
           </div>
         )}
-
-        {isDrawerOpen && (selectedDetail || selectedSuburb) && (
-          <PanelDrawerDetailSuburb
-            suburb={selectedDetail ?? selectedSuburb!}
-            propertyType={propertyType}
-            details={quickInspect}
-            loading={isQuickInspectLoading}
-            error={quickInspectError}
-            onClose={() => setIsDrawerOpen(false)}
-            onPointerEnter={() => setHoveredFeature(null)}
-          />
-        )}
       </div>
 
       <MapLegendBar
@@ -722,6 +797,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
         viewportCount={viewportSuburbCount}
         propertyType={propertyType}
       />
+        </>
+      )}
     </section>
   );
 };

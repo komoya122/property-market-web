@@ -263,7 +263,7 @@ If a suburb has data status `'not_published'`, financial metrics are returned as
       "availableInputs": 5,
       "totalInputs": 5
     },
-    "disclaimer": "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data."
+    "disclaimer": "Sample data · indicative only, not a valuation · sources per card (i)"
   }
 }
 ```

@@ -1,3 +1,24 @@
+.pageContainer {
+  display: flex;
+  min-height: 100vh;
+  padding: 24px;
+  gap: 16px;
+  background-color: var(--color-canvas, #F4F5FA);
+  box-sizing: border-box;
+}
+
+:global([data-theme="dark"]) .pageContainer,
+:global(.dark) .pageContainer {
+  background-color: var(--color-bg);
+}
+
+.contentWrapper {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .page {
   min-height: 100vh;
   padding: 24px;
@@ -12,10 +33,11 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: minmax(0, 3.25fr) minmax(0, 1.75fr);
+  grid-template-columns: minmax(0, 1.39fr) minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
-  height: calc(100vh - 129px);
+  height: clamp(620px, calc(100vh - 280px), 760px);
+  min-height: 620px;
   margin-top: 16px;
 }
 

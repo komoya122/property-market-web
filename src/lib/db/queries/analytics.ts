@@ -8,6 +8,7 @@ import {
   gte,
   lte,
   isNull,
+  isNotNull,
   asc,
   type SQL,
 } from "drizzle-orm";
@@ -158,6 +159,7 @@ export interface QuickInspectDto {
       schoolType: string | null;
       icseaScore: number | null;
       totalEnrolments: number | null;
+      distanceKm?: number | null;
     }>;
   };
   crime: {
@@ -167,7 +169,22 @@ export interface QuickInspectDto {
     ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
+    stateAvgTotal?: number | null;
+    categories?: Array<{
+      label: string;
+      value: number;
+      stateAvg: number;
+    }>;
   } | null;
+  salesHistory?: Array<{
+    year: number;
+    medianPrice: number;
+    grossYield: number | null;
+  }>;
+  stateBenchmarkHistory?: Array<{
+    year: number;
+    medianPrice: number;
+  }>;
   dataQuality?: DataQualityInfo;
   disclaimer: string;
 }
@@ -223,7 +240,7 @@ export interface StateMarketSummariesResponse {
 }
 
 const STATUTORY_DISCLAIMER =
-  "Transaction data: State Valuer-General & ABS 2021. This data serves as a market indicator and does not constitute an official property valuation (non-statutory valuation). The figures in this prototype are synthetic sample data.";
+  "Sample data · indicative only, not a valuation · sources per card (i)";
 
 const TOTAL_QUALITY_INPUTS = 5;
 
@@ -768,8 +785,57 @@ export async function getQuickInspect(
     const crimeRows = await db
       .select()
       .from(factCrimeStats)
-      .where(eq(factCrimeStats.salCode2021, salCode2021))
-      .limit(1);
+      .where(eq(factCrimeStats.salCode2021, salCode2021));
+
+    const targetPropTypeLower = (params?.propertyType || "houses").toLowerCase();
+    const suburbHistoryRows = await db
+      .select({
+        periodYear: factPropertySales.periodYear,
+        medianPrice: factPropertySales.medianPrice,
+        grossYield: factPropertySales.grossYield,
+        dataStatus: factPropertySales.dataStatus,
+      })
+      .from(factPropertySales)
+      .where(
+        and(
+          eq(factPropertySales.salCode2021, salCode2021),
+          sql`lower(${factPropertySales.propertyType}) = ${targetPropTypeLower}`,
+        ),
+      )
+      .orderBy(asc(factPropertySales.periodYear));
+
+    const stateBenchmarkRows = await db
+      .select({
+        periodYear: factPropertySales.periodYear,
+        avgMedianPrice: sql<string | null>`round(avg(${factPropertySales.medianPrice}))`,
+      })
+      .from(factPropertySales)
+      .innerJoin(dimSuburb, eq(factPropertySales.salCode2021, dimSuburb.salCode2021))
+      .where(
+        and(
+          eq(dimSuburb.stateCode, suburb.stateCode),
+          sql`lower(${factPropertySales.propertyType}) = ${targetPropTypeLower}`,
+          sql`${factPropertySales.dataStatus} != 'not_published'`,
+          isNotNull(factPropertySales.medianPrice),
+        ),
+      )
+      .groupBy(factPropertySales.periodYear)
+      .orderBy(asc(factPropertySales.periodYear));
+
+    const stateCrimeAvgRows = await db
+      .select({
+        offenceGroup: factCrimeStats.offenceGroup,
+        avgRate: sql<string | null>`round(avg(${factCrimeStats.ratePer1kPop}), 1)`,
+      })
+      .from(factCrimeStats)
+      .innerJoin(dimSuburb, eq(factCrimeStats.salCode2021, dimSuburb.salCode2021))
+      .where(
+        and(
+          eq(dimSuburb.stateCode, suburb.stateCode),
+          isNotNull(factCrimeStats.ratePer1kPop),
+        ),
+      )
+      .groupBy(factCrimeStats.offenceGroup);
 
     let totalIcsea = 0;
     let validIcseaCount = 0;
@@ -785,11 +851,42 @@ export async function getQuickInspect(
     }
 
     let nearestEliteSchool: string | null = topLocalSchool?.name ?? null;
-    if (!nearestEliteSchool) {
+    const subLat = suburb.centroidLat ? Number(suburb.centroidLat) : null;
+    const subLon = suburb.centroidLon ? Number(suburb.centroidLon) : null;
+
+    const localSchoolIds = new Set(schoolsRows.map((s) => s.schoolId));
+    const nearbySchoolsWithDistance = schoolsRows.map((s) => {
+      const dist =
+        subLat != null && subLon != null && s.latitude != null && s.longitude != null
+          ? Number(
+              haversineDistanceKm(
+                subLat,
+                subLon,
+                Number(s.latitude),
+                Number(s.longitude),
+              ).toFixed(1),
+            )
+          : null;
+      return {
+        schoolId: s.schoolId,
+        schoolName: s.schoolName,
+        schoolSector: s.schoolSector ?? null,
+        schoolType: s.schoolType ?? null,
+        icseaScore: s.icseaScore ?? null,
+        totalEnrolments: s.totalEnrolments ?? null,
+        distanceKm: dist,
+      };
+    });
+
+    if (nearbySchoolsWithDistance.length < 4) {
       const stateSchools = await db
         .select({
+          schoolId: factSchoolsAcara.schoolId,
           schoolName: factSchoolsAcara.schoolName,
+          schoolSector: factSchoolsAcara.schoolSector,
+          schoolType: factSchoolsAcara.schoolType,
           icseaScore: factSchoolsAcara.icseaScore,
+          totalEnrolments: factSchoolsAcara.totalEnrolments,
           latitude: factSchoolsAcara.latitude,
           longitude: factSchoolsAcara.longitude,
         })
@@ -801,36 +898,60 @@ export async function getQuickInspect(
         .where(
           and(
             eq(dimSuburb.stateCode, suburb.stateCode),
-            gte(factSchoolsAcara.icseaScore, 1000),
+            isNotNull(factSchoolsAcara.icseaScore),
           ),
         )
-        .orderBy(desc(factSchoolsAcara.icseaScore))
-        .limit(100);
+        .orderBy(
+          subLat != null && subLon != null
+            ? sql`(POWER((${factSchoolsAcara.latitude}::float - ${subLat}), 2) + POWER((${factSchoolsAcara.longitude}::float - ${subLon}), 2)) ASC`
+            : desc(factSchoolsAcara.icseaScore),
+        )
+        .limit(12);
 
-      const subLat = suburb.centroidLat ? Number(suburb.centroidLat) : null;
-      const subLon = suburb.centroidLon ? Number(suburb.centroidLon) : null;
+      const candidates = stateSchools
+        .filter((candidate) => !localSchoolIds.has(candidate.schoolId))
+        .map((candidate) => {
+          const dist =
+            subLat != null &&
+            subLon != null &&
+            candidate.latitude != null &&
+            candidate.longitude != null
+              ? haversineDistanceKm(
+                  subLat,
+                  subLon,
+                  Number(candidate.latitude),
+                  Number(candidate.longitude),
+                )
+              : Number.POSITIVE_INFINITY;
+          return { candidate, dist };
+        })
+        .sort((a, b) => a.dist - b.dist);
 
-      if (subLat != null && subLon != null) {
-        let bestDist = Number.POSITIVE_INFINITY;
-        for (const candidate of stateSchools) {
-          if (candidate.latitude && candidate.longitude) {
-            const dist = haversineDistanceKm(
-              subLat,
-              subLon,
-              Number(candidate.latitude),
-              Number(candidate.longitude),
-            );
-            if (dist < bestDist) {
-              bestDist = dist;
-              nearestEliteSchool = candidate.schoolName;
-            }
-          }
+      for (const { candidate, dist } of candidates) {
+        if (nearbySchoolsWithDistance.length >= 4) break;
+        nearbySchoolsWithDistance.push({
+          schoolId: candidate.schoolId,
+          schoolName: candidate.schoolName,
+          schoolSector: candidate.schoolSector ?? null,
+          schoolType: candidate.schoolType ?? null,
+          icseaScore: candidate.icseaScore ?? null,
+          totalEnrolments: candidate.totalEnrolments ?? null,
+          distanceKm: Number.isFinite(dist) ? Number(dist.toFixed(1)) : null,
+        });
+        if (!nearestEliteSchool && (candidate.icseaScore ?? 0) >= 1000) {
+          nearestEliteSchool = candidate.schoolName;
         }
       }
-      if (!nearestEliteSchool && stateSchools[0]) {
-        nearestEliteSchool = stateSchools[0].schoolName;
+      if (!nearestEliteSchool && candidates[0]) {
+        nearestEliteSchool = candidates[0].candidate.schoolName;
       }
     }
+
+    nearbySchoolsWithDistance.sort((a, b) => {
+      const da = a.distanceKm ?? Number.POSITIVE_INFINITY;
+      const dbDist = b.distanceKm ?? Number.POSITIVE_INFINITY;
+      return da - dbDist;
+    });
 
     const avgIcsea =
       validIcseaCount > 0 ? Math.round(totalIcsea / validIcseaCount) : null;
@@ -954,25 +1075,75 @@ export async function getQuickInspect(
         totalSchools: schoolsRows.length,
         averageIcseaScore: avgIcsea,
         nearestEliteSchool,
-        items: schoolsRows.map((s) => ({
-          schoolId: s.schoolId,
-          schoolName: s.schoolName,
-          schoolSector: s.schoolSector ?? null,
-          schoolType: s.schoolType ?? null,
-          icseaScore: s.icseaScore ?? null,
-          totalEnrolments: s.totalEnrolments ?? null,
-        })),
+        items: nearbySchoolsWithDistance,
       },
       crime: crime
-        ? {
-            financialYear: crime.financialYear ?? null,
-            incidentCount: crime.incidentCount ?? null,
-            ratePer1kPop: crimeRatePer1k,
-            ratePer100kPop: crimeRatePer100k,
-            policeAgency: crime.policeAgency ?? null,
-            offenceGroup: crime.offenceGroup ?? null,
-          }
+        ? (() => {
+            const CRIME_CATEGORY_MAP: Array<{ label: string; offenceGroup: string; fallbackAvg: number }> = [
+              { label: "Assault", offenceGroup: "Assault and Violent Acts", fallbackAvg: 9.5 },
+              { label: "Break & enter", offenceGroup: "Burglary / Break and Enter", fallbackAvg: 6.0 },
+              { label: "Car theft", offenceGroup: "Motor Vehicle Theft", fallbackAvg: 3.0 },
+              { label: "Damage", offenceGroup: "Property Damage and Arson", fallbackAvg: 7.5 },
+              { label: "Drugs", offenceGroup: "Drug Offences", fallbackAvg: 5.0 },
+              { label: "Other theft", offenceGroup: "Theft and Related Offences", fallbackAvg: 17.0 },
+            ];
+            const latestCrimeYear = crimeRows
+              .map((r) => r.financialYear ?? "")
+              .sort()
+              .pop();
+            const yearCrimeRows = latestCrimeYear
+              ? crimeRows.filter((r) => (r.financialYear ?? "") === latestCrimeYear)
+              : crimeRows;
+            const byGroup = new Map<string, number>();
+            let totalRate = 0;
+            for (const r of yearCrimeRows) {
+              const rate = r.ratePer1kPop != null ? Number(r.ratePer1kPop) : 0;
+              if (r.offenceGroup) {
+                byGroup.set(r.offenceGroup, Number(rate.toFixed(1)));
+              }
+              totalRate += rate;
+            }
+            const stateAvgByGroup = new Map<string, number>();
+            let stateAvgTotal = 0;
+            for (const sr of stateCrimeAvgRows) {
+              const avgVal = sr.avgRate != null ? Number(sr.avgRate) : 0;
+              if (sr.offenceGroup) {
+                stateAvgByGroup.set(sr.offenceGroup, avgVal);
+              }
+              stateAvgTotal += avgVal;
+            }
+            const categories = CRIME_CATEGORY_MAP.map((cat) => ({
+              label: cat.label,
+              value: byGroup.get(cat.offenceGroup) ?? 0,
+              stateAvg: stateAvgByGroup.get(cat.offenceGroup) ?? cat.fallbackAvg,
+            }));
+            const computedTotal = totalRate > 0 ? Number(totalRate.toFixed(1)) : crimeRatePer1k;
+            return {
+              financialYear: latestCrimeYear || crime.financialYear || null,
+              incidentCount: crime.incidentCount ?? null,
+              ratePer1kPop: computedTotal,
+              ratePer100kPop:
+                computedTotal != null ? Number((computedTotal * 100).toFixed(1)) : crimeRatePer100k,
+              policeAgency: crime.policeAgency ?? null,
+              offenceGroup: crime.offenceGroup ?? null,
+              stateAvgTotal: stateAvgTotal > 0 ? Number(stateAvgTotal.toFixed(1)) : null,
+              categories,
+            };
+          })()
         : null,
+      salesHistory: suburbHistoryRows
+        .filter((r) => r.dataStatus !== "not_published" && r.medianPrice != null)
+        .map((r) => ({
+          year: r.periodYear,
+          medianPrice: Number(r.medianPrice),
+          grossYield: r.grossYield != null ? Number(r.grossYield) : null,
+        })),
+      stateBenchmarkHistory: stateBenchmarkRows
+        .filter((r) => r.avgMedianPrice != null)
+        .map((r) => ({
+          year: r.periodYear,
+          medianPrice: Number(r.avgMedianPrice),
+        })),
       dataQuality: evaluateSuburbDataQuality({
         dataStatus,
         medianPrice,
@@ -1333,4 +1504,98 @@ export async function getStateMarketSummaries(params?: {
       year,
     },
   };
+}
+
+export interface StateHistoricalTrendItem {
+  periodYear: number;
+  label: string;
+  states: Record<string, { medianPrice: number; avgPrice: number }>;
+  national: { medianPrice: number; avgPrice: number };
+}
+
+/**
+ * Mengambil tren harga properti historis (2021–2026) per state dan rata-rata nasional
+ * dari fact_property_sales untuk tampilan Chart View (Trend).
+ */
+export async function getStateHistoricalTrends(params?: {
+  propertyType?: "houses" | "units";
+}): Promise<StateHistoricalTrendItem[]> {
+  const normalizedPropertyType =
+    params?.propertyType?.toLowerCase() === "units" ? "Units" : "Houses";
+
+  try {
+    const [rows, nationalRows] = await Promise.all([
+      db
+        .select({
+          stateCode: dimSuburb.stateCode,
+          periodYear: factPropertySales.periodYear,
+          medianPrice: sql<number>`ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST(${factPropertySales.medianPrice} AS numeric))::numeric, 0)`,
+          avgPrice: sql<number>`ROUND(AVG(CAST(${factPropertySales.medianPrice} AS numeric)), 0)`,
+        })
+        .from(factPropertySales)
+        .innerJoin(
+          dimSuburb,
+          eq(factPropertySales.salCode2021, dimSuburb.salCode2021),
+        )
+        .where(
+          and(
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+            eq(factPropertySales.dataStatus, "published"),
+            gte(factPropertySales.periodYear, 2021),
+            lte(factPropertySales.periodYear, 2026),
+          ),
+        )
+        .groupBy(dimSuburb.stateCode, factPropertySales.periodYear)
+        .orderBy(asc(factPropertySales.periodYear)),
+
+      db
+        .select({
+          periodYear: factPropertySales.periodYear,
+          medianPrice: sql<number>`ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST(${factPropertySales.medianPrice} AS numeric))::numeric, 0)`,
+          avgPrice: sql<number>`ROUND(AVG(CAST(${factPropertySales.medianPrice} AS numeric)), 0)`,
+        })
+        .from(factPropertySales)
+        .where(
+          and(
+            eq(factPropertySales.propertyType, normalizedPropertyType),
+            eq(factPropertySales.dataStatus, "published"),
+            gte(factPropertySales.periodYear, 2021),
+            lte(factPropertySales.periodYear, 2026),
+          ),
+        )
+        .groupBy(factPropertySales.periodYear)
+        .orderBy(asc(factPropertySales.periodYear)),
+    ]);
+
+    const nationalMap = new Map(
+      nationalRows.map((n) => [
+        Number(n.periodYear),
+        { medianPrice: Number(n.medianPrice), avgPrice: Number(n.avgPrice) },
+      ]),
+    );
+
+    const yearMap = new Map<
+      number,
+      Record<string, { medianPrice: number; avgPrice: number }>
+    >();
+    for (const r of rows) {
+      const yr = Number(r.periodYear);
+      if (!yearMap.has(yr)) yearMap.set(yr, {});
+      yearMap.get(yr)![r.stateCode] = {
+        medianPrice: Number(r.medianPrice),
+        avgPrice: Number(r.avgPrice),
+      };
+    }
+
+    const years = [2021, 2022, 2023, 2024, 2025, 2026];
+    return years.map((yr) => ({
+      periodYear: yr,
+      label: String(yr),
+      states: yearMap.get(yr) ?? {},
+      national: nationalMap.get(yr) ?? { medianPrice: 0, avgPrice: 0 },
+    }));
+  } catch (err) {
+    console.error("Error calculating state historical trends:", err);
+    return [];
+  }
 }

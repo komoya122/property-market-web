@@ -230,3 +230,19 @@ html.dark [data-property-type="units"] tr[data-leaderboard-row][aria-selected="t
 .figma-range-slider[data-property-type="units"]::-moz-range-thumb {
   border-color: var(--color-secondary-900);
 }
+
+/* ===== MAP PANEL TRANSITIONS & ANIMATIONS ===== */
+@keyframes mapPanelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-fade {
+  animation: mapPanelFadeIn var(--transition-base) forwards;
+}

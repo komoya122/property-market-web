@@ -97,8 +97,9 @@ export function MapSuburbTierPanel({
   const design = TIER_STYLES[propertyType];
   const title = `${propertyType === "houses" ? "Greater " : ""}${capitalName} ${design.titleSuffix}`;
 
-  // Sort suburbs from Tier 1 (lowest price / lightest color in row 1 column 1)
-  // to Tier 6 (highest price / darkest color in row 2 column 3) matching Figma 188:2587 specification
+  // Order top 6 leaderboard suburbs so:
+  // Row 1 (top, left -> right): Rank 6, Rank 5, Rank 4 (top-right to left: 4-6)
+  // Row 2 (bottom, left -> right): Rank 3, Rank 2, Rank 1 (bottom-right to left: 1-3)
   const orderedSuburbs = React.useMemo(() => {
     const valid = suburbs.filter(
       (s) => s.dataStatus !== "not_published" && s.medianPrice != null && s.medianPrice > 0,
@@ -106,7 +107,12 @@ export function MapSuburbTierPanel({
     const unpub = suburbs.filter(
       (s) => s.dataStatus === "not_published" || s.medianPrice == null || s.medianPrice <= 0,
     );
-    valid.sort((a, b) => (a.medianPrice ?? 0) - (b.medianPrice ?? 0));
+    valid.sort((a, b) => {
+      const aRank = a.rank > 0 ? a.rank : Number.MAX_SAFE_INTEGER;
+      const bRank = b.rank > 0 ? b.rank : Number.MAX_SAFE_INTEGER;
+      if (bRank !== aRank) return bRank - aRank;
+      return (a.medianPrice ?? 0) - (b.medianPrice ?? 0);
+    });
     return [...valid, ...unpub].slice(0, 6);
   }, [suburbs]);
 

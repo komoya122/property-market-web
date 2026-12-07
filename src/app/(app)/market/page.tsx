@@ -1,18 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
+import { MarketSummaryCards } from "@/components/home/MarketSummaryCards";
 import { AustraliaMap } from "@/components/map/AustraliaMap";
 import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
 import { useDashboardData } from "@/components/home/hooks/useDashboardData";
 import { useDashboardState } from "@/components/home/hooks/useDashboardState";
-import homeStyles from "@/components/home/homeStyles";
 import layoutStyles from "@/components/home/dashboardLayout.module.css";
 import type { AustraliaState } from "@/types/market";
 
 const STATE_CODES = new Set<string>(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"]);
 
 export default function MarketExplorerPage() {
+  const router = useRouter();
   const scaleType: "log" | "linear" = "log";
   const dashboard = useDashboardState();
   const initialQueryAppliedRef = useRef(false);
@@ -20,16 +23,19 @@ export default function MarketExplorerPage() {
     q: string;
     sal: string | null;
     state: string | null;
+    preserveSearch?: boolean;
   } | null>(null);
 
-  // Read initial ?type=houses|units & ?q=...&sal=...&state=... from Landing Page search
+  // Read initial ?type=houses|units & ?q=...&sal=...&state=... from Landing Page search or View on Map
   useEffect(() => {
     if (typeof window === "undefined" || initialQueryAppliedRef.current) return;
     initialQueryAppliedRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get("type");
+    const yearParam = params.get("year")?.trim() ?? "";
     const qParam = params.get("q")?.trim() ?? "";
+    const suburbParam = params.get("suburb")?.trim() ?? "";
     const salParam = params.get("sal")?.trim() ?? null;
     const stateParam = params.get("state")?.trim().toUpperCase() ?? null;
 
@@ -37,12 +43,23 @@ export default function MarketExplorerPage() {
       dashboard.setPropertyType(typeParam);
     }
 
+    if (yearParam && /^\d{4}$/.test(yearParam)) {
+      dashboard.setSelectedYear(yearParam);
+    }
+
     if (salParam && stateParam && STATE_CODES.has(stateParam)) {
-      pendingLandingRef.current = { q: qParam, sal: salParam, state: stateParam };
+      const displayName = qParam || suburbParam;
+      const preserveSearch = !qParam;
+      pendingLandingRef.current = {
+        q: displayName,
+        sal: salParam,
+        state: stateParam,
+        preserveSearch,
+      };
       dashboard.handleSuggestionSelect(
         {
           salCode2021: salParam,
-          suburbName: qParam,
+          suburbName: displayName,
           stateCode: stateParam,
           stateName: stateParam,
           postcode: null,
@@ -50,6 +67,7 @@ export default function MarketExplorerPage() {
           centroidLon: null,
         },
         [],
+        { preserveSearch },
       );
     } else if (qParam) {
       const upperQ = qParam.toUpperCase();
@@ -98,6 +116,7 @@ export default function MarketExplorerPage() {
           centroidLon: null,
         },
         apiSuburbs,
+        { preserveSearch: pending.preserveSearch },
       );
       return;
     }
@@ -120,70 +139,97 @@ export default function MarketExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiSuburbs, dashboard.syncSelectedSuburb]);
 
+  const navigateToSuburbDetail = (suburb: { id: string }) => {
+    router.push(
+      `/suburbs/${encodeURIComponent(suburb.id)}?type=${dashboard.propertyType}&year=${dashboard.selectedYear}`,
+    );
+  };
+
   return (
     <div
-      style={homeStyles.page}
-      className={layoutStyles.page}
-      data-node-id={dashboard.propertyType === "units" ? "188:3912" : "154:5891"}
-      data-name={dashboard.propertyType === "units" ? "Units Condition" : "Houses"}
-      data-property-type={dashboard.propertyType}
+      className={layoutStyles.pageContainer}
+      data-node-id="858:27990"
+      data-name="Market Explorer"
     >
-      {/* Top Navigation Bar */}
-      <HomeNavbar
-        propertyType={dashboard.propertyType}
-        onPropertyTypeChange={dashboard.setPropertyType}
-        selectedState={dashboard.selectedState}
-        onStateChange={dashboard.handleStateChange}
-        selectedYear={dashboard.selectedYear}
-        onYearChange={dashboard.setSelectedYear}
-        availableYears={availableYears}
-        searchQuery={dashboard.searchQuery}
-        onSearchChange={dashboard.setSearchQuery}
-        onSelectSuggestion={(suggestion) =>
-          dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
-        }
-        onResetView={() => dashboard.handleResetView(availableYears[0] ?? "2026")}
-      />
+      {/* Global Navigation Sidebar (Market Explorer active) */}
+      <Sidebar activeItemId="market-explorer" propertyType={dashboard.propertyType} />
 
-      {/* Main Grid: Map & Suburb Leaderboard */}
-      <main className={layoutStyles.mainGrid}>
-        {/* Left Card: Australia Interactive Map */}
-        <AustraliaMap
+      {/* Main Content */}
+      <div
+        className={layoutStyles.contentWrapper}
+        data-node-id={dashboard.propertyType === "units" ? "855:27460" : "858:27990"}
+        data-name={dashboard.propertyType === "units" ? "Market Explorer - Units" : "Market Explorer - Houses"}
+        data-property-type={dashboard.propertyType}
+      >
+        {/* Top Navigation Bar */}
+        <HomeNavbar
+          propertyType={dashboard.propertyType}
+          onPropertyTypeChange={dashboard.setPropertyType}
+          selectedState={dashboard.selectedState}
+          onStateChange={dashboard.handleStateChange}
+          selectedYear={dashboard.selectedYear}
+          onYearChange={dashboard.setSelectedYear}
+          availableYears={availableYears}
+          searchQuery={dashboard.searchQuery}
+          onSearchChange={dashboard.setSearchQuery}
+          onSelectSuggestion={(suggestion) =>
+            dashboard.handleSuggestionSelect(suggestion, apiSuburbs)
+          }
+          onResetView={() => {
+            dashboard.handleResetView(availableYears[0] ?? "2026");
+          }}
+        />
+
+        {/* Market Explorer Title + 4 Average/Coverage KPI Cards */}
+        <MarketSummaryCards
           propertyType={dashboard.propertyType}
           selectedState={dashboard.selectedState}
-          onStateSelect={dashboard.handleStateChange}
-          suburbs={rankedSuburbs}
-          selectedSuburb={dashboard.selectedSuburb}
-          hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
-          onSuburbSelect={dashboard.handleSuburbSelect}
-          resetToken={dashboard.resetToken}
-          scaleType={scaleType}
-          activeNationalState={dashboard.activeMapState}
-          onActiveNationalStateChange={dashboard.setActiveMapState}
-          stateStats={stateStats}
-          selectedYear={dashboard.selectedYear}
-          isDrawerOpen={dashboard.isDrawerOpen}
-          onDrawerOpenChange={dashboard.setIsDrawerOpen}
-        />
-
-        {/* Right Card: Suburb Leaderboard Table */}
-        <SuburbLeaderboard
-          propertyType={dashboard.propertyType}
-          selectedState={dashboard.effectiveTableState}
-          onStateSelect={dashboard.handleStateSelectFromTable}
           suburbs={filteredSuburbs}
           allSuburbs={rankedSuburbs}
-          selectedSuburb={dashboard.selectedSuburb}
-          onSuburbSelect={dashboard.handleSuburbSelectFromTable}
-          onHoverStateChange={dashboard.setHoveredLeaderboardState}
-          errorMessage={apiError}
-          scaleType={scaleType}
-          qualityFilters={dashboard.qualityFilters}
-          onQualityFiltersChange={dashboard.handleQualityFiltersChange}
-          stateStats={stateStats}
-          selectedYear={dashboard.selectedYear}
         />
-      </main>
+
+        {/* Main Grid: Map (Left) & Top Suburbs Leaderboard (Right) */}
+        <main className={layoutStyles.mainGrid}>
+          {/* Left Card: Australia Interactive Map */}
+          <AustraliaMap
+            propertyType={dashboard.propertyType}
+            selectedState={dashboard.selectedState}
+            onStateSelect={dashboard.handleStateChange}
+            suburbs={rankedSuburbs}
+            selectedSuburb={dashboard.selectedSuburb}
+            hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
+            onSuburbSelect={dashboard.handleSuburbSelect}
+            onViewSuburbProfile={navigateToSuburbDetail}
+            resetToken={dashboard.resetToken}
+            scaleType={scaleType}
+            activeNationalState={dashboard.activeMapState}
+            onActiveNationalStateChange={dashboard.setActiveMapState}
+            stateStats={stateStats}
+            selectedYear={dashboard.selectedYear}
+            isDrawerOpen={dashboard.isDrawerOpen}
+            onDrawerOpenChange={dashboard.setIsDrawerOpen}
+          />
+
+          {/* Right Card: Top Suburbs Ranked Leaderboard */}
+          <SuburbLeaderboard
+            propertyType={dashboard.propertyType}
+            selectedState={dashboard.effectiveTableState}
+            onStateSelect={dashboard.handleStateSelectFromTable}
+            suburbs={filteredSuburbs}
+            allSuburbs={rankedSuburbs}
+            selectedSuburb={dashboard.selectedSuburb}
+            onSuburbSelect={dashboard.handleSuburbSelectFromTable}
+            onHoverStateChange={dashboard.setHoveredLeaderboardState}
+            errorMessage={apiError}
+            scaleType={scaleType}
+            qualityFilters={dashboard.qualityFilters}
+            onQualityFiltersChange={dashboard.handleQualityFiltersChange}
+            stateStats={stateStats}
+            selectedYear={dashboard.selectedYear}
+            viewVariant="top-suburbs"
+          />
+        </main>
+      </div>
     </div>
   );
 }
