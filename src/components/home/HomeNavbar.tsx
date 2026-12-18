@@ -29,6 +29,8 @@ interface HomeNavbarProps {
     centroidLon: number | null;
   }) => void;
   onResetView?: () => void;
+  showStateFilter?: boolean;
+  showYearFilter?: boolean;
 }
 
 export const HomeNavbar: React.FC<HomeNavbarProps> = ({
@@ -42,6 +44,8 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
   searchQuery,
   onSearchChange,
   onSelectSuggestion,
+  showStateFilter = true,
+  showYearFilter = true,
 }) => (
   <header
     style={homeStyles.navbar}
@@ -72,13 +76,17 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
 
     <div style={homeStyles.navControls} data-node-id="116:721" data-name="Controls">
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
-      <StateFilterDropdown value={selectedState} onChange={onStateChange} propertyType={propertyType} />
-      <YearFilterDropdown
-        value={selectedYear}
-        onChange={onYearChange ?? (() => {})}
-        years={availableYears}
-        propertyType={propertyType}
-      />
+      {showStateFilter && (
+        <StateFilterDropdown value={selectedState} onChange={onStateChange} propertyType={propertyType} />
+      )}
+      {showYearFilter && (
+        <YearFilterDropdown
+          value={selectedYear}
+          onChange={onYearChange ?? (() => {})}
+          years={availableYears}
+          propertyType={propertyType}
+        />
+      )}
       <SuburbSearchBox value={searchQuery} onChange={onSearchChange} onSelectSuggestion={onSelectSuggestion} />
     </div>
   </header>
