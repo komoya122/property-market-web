@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth/session";
 import { getStateHistoricalTrends } from "@/lib/db/queries/analytics";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -9,6 +10,9 @@ export async function GET(request: NextRequest) {
   if (blockedResponse) return blockedResponse;
 
   try {
+    const auth = await requireAuth(request, rateHeaders);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
     const rawType = searchParams.get("property_type") ?? "houses";
     const propertyType = rawType.toLowerCase() === "units" ? "units" : "houses";
@@ -27,7 +31,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           ...rateHeaders,
-          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+          "Cache-Control": "private, no-store",
         },
       },
     );

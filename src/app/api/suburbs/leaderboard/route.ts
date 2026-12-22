@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth/session";
 import { getLeaderboard } from "@/lib/db/queries/analytics";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
@@ -14,6 +15,9 @@ export async function GET(request: NextRequest) {
   if (blockedResponse) return blockedResponse;
 
   try {
+    const auth = await requireAuth(request, rateHeaders);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
     const parsed = leaderboardQuerySchema.safeParse(
       searchParamsToObject(searchParams),
@@ -32,7 +36,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         ...rateHeaders,
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {

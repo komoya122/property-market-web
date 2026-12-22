@@ -39,7 +39,11 @@ export function ArrowRightIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-export const LandingHero: React.FC = () => {
+interface LandingHeroProps {
+  isAuthenticated?: boolean;
+}
+
+export const LandingHero: React.FC<LandingHeroProps> = ({ isAuthenticated = false }) => {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSuggestion, setSelectedSuggestion] = useState<AutocompleteSuggestion | null>(null);
@@ -126,7 +130,12 @@ export const LandingHero: React.FC = () => {
       params.set("sal", selectedSuggestion.salCode2021);
       params.set("state", selectedSuggestion.stateCode);
     }
-    router.push(`/market?${params.toString()}`);
+    const targetUrl = `/market?${params.toString()}`;
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent(targetUrl)}`);
+      return;
+    }
+    router.push(targetUrl);
   };
 
   const handleSelectSuggestion = (item: AutocompleteSuggestion) => {
@@ -176,13 +185,9 @@ export const LandingHero: React.FC = () => {
             <a href="#footer" className={styles.navLink}>
               Contact
             </a>
-            <a
-              href="#"
-              className={styles.signInLink}
-              onClick={(e) => e.preventDefault()}
-            >
-              Sign in
-            </a>
+            <Link href={isAuthenticated ? "/market" : "/login"} className={styles.signInLink}>
+              {isAuthenticated ? "Explore map" : "Sign in"}
+            </Link>
           </nav>
 
           <div className={styles.navRightSlot}>
@@ -209,14 +214,22 @@ export const LandingHero: React.FC = () => {
         {isMobileMenuOpen && (
           <div className={styles.mobileDrawer} role="dialog" aria-label="Mobile menu">
             <Link
-              href="/market?type=houses"
+              href={
+                isAuthenticated
+                  ? "/market?type=houses"
+                  : `/login?next=${encodeURIComponent("/market?type=houses")}`
+              }
               className={styles.navLink}
               onClick={() => setIsMobileMenuOpen(false)}
             >
               Houses
             </Link>
             <Link
-              href="/market?type=units"
+              href={
+                isAuthenticated
+                  ? "/market?type=units"
+                  : `/login?next=${encodeURIComponent("/market?type=units")}`
+              }
               className={styles.navLink}
               onClick={() => setIsMobileMenuOpen(false)}
             >
@@ -237,7 +250,7 @@ export const LandingHero: React.FC = () => {
               Contact
             </a>
             <Link
-              href="/market"
+              href={isAuthenticated ? "/market" : "/login?next=%2Fmarket"}
               className={styles.exploreBtnMobile}
               style={{ display: "inline-flex", marginTop: 4 }}
             >

@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import type { PropertyType } from "@/types/market";
+import { useAuthSessionUser } from "@/components/auth/AuthSessionContext";
 
 export interface NavItem {
   id: string;
   label: string;
   href: string;
-  icon: "dashboard" | "map" | "house" | "database";
+  icon: "dashboard" | "map" | "sparkles" | "house" | "database";
   isActive?: boolean;
 }
 
@@ -30,6 +31,13 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
     href: "/market",
     icon: "map",
     isActive: true,
+  },
+  {
+    id: "price-prediction",
+    label: "Price Prediction",
+    href: "/prediction",
+    icon: "sparkles",
+    isActive: false,
   },
   {
     id: "suburb-profile",
@@ -65,6 +73,16 @@ function MapIcon({ className }: { className?: string }) {
       <path d="M16.875 3.84825C16.8751 3.81272 16.8662 3.77758 16.849 3.74653C16.8317 3.71554 16.8067 3.68954 16.7765 3.67084C16.7464 3.65219 16.7118 3.64158 16.6764 3.63992C16.641 3.63831 16.6056 3.64606 16.5739 3.66189L13.5246 5.18614C13.2065 5.34509 12.8556 5.42866 12.5 5.42866C12.1444 5.42866 11.7935 5.3459 11.4754 5.18696L7.96549 3.43159C7.82094 3.35937 7.66159 3.32172 7.5 3.32172C7.37875 3.32172 7.25861 3.3425 7.14518 3.38357L7.0345 3.43159L3.24056 5.32937C3.20596 5.34666 3.17627 5.37298 3.15592 5.40587C3.13562 5.43874 3.12502 5.4771 3.125 5.51573V16.1521C3.12491 16.1876 3.13385 16.2228 3.15104 16.2539C3.16829 16.2849 3.19325 16.3116 3.22347 16.3303C3.25359 16.349 3.28817 16.3596 3.32357 16.3613C3.35896 16.3629 3.39438 16.3551 3.4261 16.3393L6.47542 14.8142C6.7935 14.6553 7.14441 14.5725 7.5 14.5725C7.85558 14.5725 8.20649 14.6553 8.52457 14.8142L12.0345 16.5696L12.1452 16.6168C12.2587 16.6579 12.3787 16.6795 12.5 16.6795C12.6615 16.6795 12.821 16.6418 12.9655 16.5696L16.7594 14.6718L16.8075 14.6393C16.8215 14.6264 16.8339 14.6117 16.8441 14.5953C16.8644 14.5624 16.875 14.5241 16.875 14.4855V3.84825ZM18.125 14.4863C18.1248 14.757 18.0493 15.0226 17.9069 15.2529C17.7645 15.483 17.5606 15.669 17.3185 15.79L13.5246 17.687C13.2065 17.8459 12.8556 17.9295 12.5 17.9295C12.1444 17.9295 11.7935 17.8467 11.4754 17.6878L7.96549 15.9324C7.82094 15.8602 7.66159 15.8225 7.5 15.8225C7.37875 15.8225 7.25861 15.8433 7.14518 15.8844L7.0345 15.9324L3.98519 17.4575C3.76259 17.5687 3.51518 17.621 3.2666 17.6096C3.01805 17.5983 2.77659 17.5234 2.5651 17.3924C2.35365 17.2613 2.17887 17.0784 2.0581 16.8609C1.9374 16.6435 1.87445 16.3984 1.875 16.1497V5.51492L1.87825 5.41319C1.89478 5.17796 1.96852 4.94973 2.0931 4.74832C2.23551 4.51809 2.43932 4.33224 2.68148 4.21121L6.47542 2.31342L6.59668 2.25727C6.88167 2.13503 7.18897 2.07172 7.5 2.07172C7.85558 2.07172 8.20649 2.15448 8.52457 2.31342L12.0345 4.06879L12.1452 4.11599C12.2586 4.1571 12.3787 4.17866 12.5 4.17866C12.6615 4.17866 12.821 4.14096 12.9655 4.06879L16.0148 2.54373C16.2373 2.43254 16.4849 2.37942 16.7334 2.39073C16.9816 2.4021 17.2228 2.47724 17.4341 2.60802C17.6456 2.73897 17.8202 2.92204 17.9411 3.13943C18.0618 3.35651 18.1252 3.60071 18.125 3.84907V14.4863Z" fill="currentColor"/>
       <path d="M11.875 17.3033V4.80333C11.875 4.45816 12.1548 4.17866 12.5 4.17866C12.8452 4.17866 13.125 4.45816 13.125 4.80333V17.3033C13.125 17.6485 12.8452 17.9283 12.5 17.9283C12.1548 17.9283 11.875 17.6485 11.875 17.3033Z" fill="currentColor"/>
       <path d="M6.875 15.1967V2.69667C6.875 2.35149 7.15482 2.07172 7.5 2.07172C7.84518 2.07172 8.125 2.35149 8.125 2.69667V15.1967C8.125 15.5418 7.84518 15.8217 7.5 15.8217C7.15482 15.8217 6.875 15.5418 6.875 15.1967Z" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function SparklesNavIcon({ className }: { className?: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <path d="M10.5 2.5L11.8 6.4L15.7 7.7L11.8 9L10.5 12.9L9.2 9L5.3 7.7L9.2 6.4L10.5 2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M4.2 12.8L4.8 14.6L6.6 15.2L4.8 15.8L4.2 17.6L3.6 15.8L1.8 15.2L3.6 14.6L4.2 12.8Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M15.8 12.5L16.2 13.8L17.5 14.2L16.2 14.6L15.8 15.9L15.4 14.6L14.1 14.2L15.4 13.8L15.8 12.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   );
 }
@@ -112,14 +130,34 @@ function ChevronLeftIcon({ className }: { className?: string }) {
   );
 }
 
+function LogoutIcon({ className }: { className?: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <path d="M7.5 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V4.16667C2.5 3.72464 2.67559 3.30072 2.98816 2.98816C3.30072 2.67559 3.72464 2.5 4.16667 2.5H7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M13.3333 14.1667L17.5 10L13.3333 5.83333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M17.5 10H7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function computeInitials(usernameOrName: string): string {
+  const cleaned = usernameOrName.trim();
+  if (!cleaned) return "U";
+  const parts = cleaned.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   activeItemId = "market-explorer",
   propertyType = "houses",
   onNavigate,
   defaultExpanded = false,
-  userName = "Adi",
-  userRole = "Users",
-  userInitials = "AD",
+  userName,
+  userRole,
+  userInitials,
   className = "",
 }) => {
   const accentColor =
@@ -134,9 +172,68 @@ export const Sidebar: React.FC<SidebarProps> = ({
     propertyType === "units"
       ? "var(--color-secondary-contrast, #FFFFFF)"
       : "var(--color-primary-contrast, #FFFFFF)";
+  const sessionUser = useAuthSessionUser();
   const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [fetchedUser, setFetchedUser] = useState<{
+    username: string;
+    name: string;
+    role: string;
+  } | null>(null);
   const sidebarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (sessionUser) return;
+    const controller = new AbortController();
+    fetch("/api/auth/me", { signal: controller.signal, cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            user?: { username?: string; name?: string; role?: string };
+          } | null,
+        ) => {
+          const u = payload?.user;
+          if (u?.username) {
+            setFetchedUser({
+              username: u.username,
+              name: u.name || u.username,
+              role: u.role === "admin" ? "Admin" : "User",
+            });
+          }
+        },
+      )
+      .catch(() => {
+        // Ignore abort / unauthenticated
+      });
+    return () => controller.abort();
+  }, [sessionUser]);
+
+  const activeUser = sessionUser
+    ? {
+        username: sessionUser.username,
+        role: sessionUser.role === "admin" ? "Admin" : "User",
+      }
+    : fetchedUser;
+
+  const displayName = activeUser ? activeUser.username : (userName ?? "");
+  const displayRole = activeUser ? activeUser.role : (userRole ?? "");
+  const displayInitials = activeUser
+    ? computeInitials(activeUser.username)
+    : (userInitials ?? "");
+
+  const handleLogout = useCallback(async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Proceed to landing page even if request fails
+    } finally {
+      window.location.assign("/");
+    }
+  }, [isLoggingOut]);
 
   // Close expanded mode on Escape key
   useEffect(() => {
@@ -165,6 +262,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         return <DashboardIcon />;
       case "map":
         return <MapIcon />;
+      case "sparkles":
+        return <SparklesNavIcon />;
       case "house":
         return <HouseIcon />;
       case "database":
@@ -435,117 +534,212 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Section: User profile + Expand/Collapse button */}
+        {/* Bottom Section: Logout + User profile + Expand/Collapse button */}
         <div
           style={{
             display: "flex",
-            flexDirection: isExpanded ? "row" : "column",
-            alignItems: "center",
-            justifyContent: isExpanded ? "space-between" : "center",
+            flexDirection: "column",
             borderTop: "1px solid var(--color-neutral-100, #D3D3D3)",
             paddingTop: 12,
-            gap: isExpanded ? 8 : 10,
+            gap: 10,
             width: "100%",
             boxSizing: "border-box",
           }}
           data-node-id={isExpanded ? "779:23367" : "779:23357"}
         >
-          {/* User Profile (Avatar + Name) */}
+          {/* Logout Button above User Icon */}
           <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              minWidth: 0,
-            }}
-            data-node-id="779:23368"
+            style={{ position: "relative", width: "100%" }}
+            onMouseEnter={() => setHoveredItemId("logout")}
+            onMouseLeave={() => setHoveredItemId(null)}
           >
-            {/* Avatar Circle */}
-            <div
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
+              aria-label="Logout"
+              title={!isExpanded ? "Logout" : undefined}
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: "var(--radius-full, 9999px)",
-                background: "var(--color-primary-900, #F46523)",
-                color: "var(--color-primary-contrast, #FFFFFF)",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                fontSize: "var(--font-size-14, 0.875rem)",
-                fontWeight: "var(--font-weight-bold, 700)",
-                flexShrink: 0,
-                userSelect: "none",
+                gap: isExpanded ? 8 : 0,
+                justifyContent: isExpanded ? "flex-start" : "center",
+                width: "100%",
+                height: 38,
+                padding: isExpanded ? "0 8px" : 0,
+                borderRadius: "var(--radius-card, 10px)",
+                border: "none",
+                background:
+                  hoveredItemId === "logout"
+                    ? "var(--color-danger-50, #F8E8E8)"
+                    : "transparent",
+                color:
+                  hoveredItemId === "logout"
+                    ? "var(--color-danger-900, #B91C1C)"
+                    : "var(--color-neutral-500)",
+                cursor: isLoggingOut ? "wait" : "pointer",
+                transition: "background var(--transition-fast), color var(--transition-fast)",
+                fontFamily: "var(--font-sans)",
               }}
-              data-node-id="779:23369"
             >
-              {userInitials}
-            </div>
-
-            {/* Name + Role (only in expanded mode) */}
-            {isExpanded && (
               <div
                 style={{
+                  width: 38,
+                  height: 38,
                   display: "flex",
-                  flexDirection: "column",
-                  minWidth: 0,
-                  overflow: "hidden",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
                 }}
-                data-node-id="779:23371"
               >
+                <LogoutIcon />
+              </div>
+              {isExpanded && (
                 <span
                   style={{
                     fontSize: "var(--font-size-14, 0.875rem)",
-                    fontWeight: 600,
-                    lineHeight: "20px",
-                    color: "var(--color-text)",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                  data-node-id="779:23372"
-                >
-                  {userName}
-                </span>
-                <span
-                  style={{
-                    fontSize: "var(--font-size-12, 0.75rem)",
                     fontWeight: 500,
-                    lineHeight: "18px",
-                    color: "var(--color-text-muted)",
+                    lineHeight: "20px",
                     whiteSpace: "nowrap",
                   }}
-                  data-node-id="779:23373"
                 >
-                  {userRole}
+                  {isLoggingOut ? "Logging out..." : "Logout"}
                 </span>
+              )}
+            </button>
+
+            {!isExpanded && hoveredItemId === "logout" && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: 48,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "var(--color-neutral-900, #212121)",
+                  color: "var(--color-primary-contrast, #FFFFFF)",
+                  padding: "6px 12px",
+                  borderRadius: "var(--radius-input, 6px)",
+                  fontSize: "var(--font-size-12, 0.75rem)",
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  pointerEvents: "none",
+                  boxShadow: "var(--shadow-floating)",
+                  zIndex: "var(--z-tooltip, 700)",
+                }}
+              >
+                Logout
               </div>
             )}
           </div>
 
-          {/* Toggle Expand/Collapse Button */}
-          <button
-            type="button"
-            onClick={toggleExpand}
+          <div
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: "var(--radius-input, 8px)",
-              border: "1px solid var(--color-neutral-100, #D3D3D3)",
-              background: "var(--color-bg, #FFFFFF)",
-              color: "var(--color-neutral-600, #646464)",
               display: "flex",
+              flexDirection: isExpanded ? "row" : "column",
               alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              flexShrink: 0,
-              transition: "all var(--transition-fast)",
+              justifyContent: isExpanded ? "space-between" : "center",
+              gap: isExpanded ? 8 : 10,
+              width: "100%",
             }}
-            data-node-id={isExpanded ? "779:23374" : "779:23360"}
-            data-name="Icon Sidebar"
-            aria-label={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
           >
-            {isExpanded ? <ChevronLeftIcon /> : <ChevronRightIcon />}
-          </button>
+            {/* User Profile (Avatar + Name) */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                minWidth: 0,
+              }}
+              data-node-id="779:23368"
+            >
+              {/* Avatar Circle */}
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: "var(--radius-full, 9999px)",
+                  background: accentColor,
+                  color: accentContrast,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "var(--font-size-14, 0.875rem)",
+                  fontWeight: "var(--font-weight-bold, 700)",
+                  flexShrink: 0,
+                  userSelect: "none",
+                }}
+                data-node-id="779:23369"
+                title={displayName}
+              >
+                {displayInitials}
+              </div>
+
+              {/* Name + Role (only in expanded mode) */}
+              {isExpanded && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minWidth: 0,
+                    overflow: "hidden",
+                  }}
+                  data-node-id="779:23371"
+                >
+                  <span
+                    style={{
+                      fontSize: "var(--font-size-14, 0.875rem)",
+                      fontWeight: 600,
+                      lineHeight: "20px",
+                      color: "var(--color-text)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                    data-node-id="779:23372"
+                  >
+                    {displayName}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "var(--font-size-12, 0.75rem)",
+                      fontWeight: 500,
+                      lineHeight: "18px",
+                      color: "var(--color-text-muted)",
+                      whiteSpace: "nowrap",
+                    }}
+                    data-node-id="779:23373"
+                  >
+                    {displayRole}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Toggle Expand/Collapse Button */}
+            <button
+              type="button"
+              onClick={toggleExpand}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: "var(--radius-input, 8px)",
+                border: "1px solid var(--color-neutral-100, #D3D3D3)",
+                background: "var(--color-bg, #FFFFFF)",
+                color: "var(--color-neutral-600, #646464)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+                transition: "all var(--transition-fast)",
+              }}
+              data-node-id={isExpanded ? "779:23374" : "779:23360"}
+              data-name="Icon Sidebar"
+              aria-label={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
+            >
+              {isExpanded ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+            </button>
+          </div>
         </div>
       </aside>
     </div>
