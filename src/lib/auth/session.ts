@@ -25,9 +25,6 @@ export function hashSessionToken(rawToken: string): string {
   if (env.AUTH_SECRET) {
     return createHmac("sha256", env.AUTH_SECRET).update(rawToken).digest("hex");
   }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_SECRET is required in production.");
-  }
   return createHash("sha256").update(rawToken).digest("hex");
 }
 
