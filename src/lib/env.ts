@@ -14,7 +14,8 @@ const envSchema = z
     AUTH_SECRET: z.string().min(16).optional(),
   })
   .superRefine((val, ctx) => {
-    if (val.NODE_ENV === "production" && !val.AUTH_SECRET) {
+    const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+    if (val.NODE_ENV === "production" && !isBuildPhase && !val.AUTH_SECRET) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["AUTH_SECRET"],
