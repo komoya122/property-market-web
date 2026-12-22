@@ -44,6 +44,7 @@ describe("Sidebar Navigation Component [FE 08]", () => {
     );
 
     expect(markup).toContain("AD");
+    expect(markup).toContain('aria-label="Logout"');
     expect(markup).toContain('aria-label="Expand Sidebar"');
   });
 

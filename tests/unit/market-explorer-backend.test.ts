@@ -14,6 +14,24 @@ import {
 } from "@/lib/rate-limit";
 import { evaluateSuburbDataQuality } from "@/lib/db/queries/analytics";
 
+const mockRequireAuth = vi.fn().mockResolvedValue({
+  user: {
+    id: "user-1",
+    username: "tester",
+    email: "tester@example.com",
+    name: "Tester",
+    role: "user",
+    isActive: true,
+    createdAt: new Date(),
+  },
+  errorResponse: null,
+});
+
+vi.mock("@/lib/auth/session", () => ({
+  requireAuth: (_req: Request, headers?: Record<string, string>) =>
+    mockRequireAuth(_req, headers),
+}));
+
 vi.mock("@/lib/db/queries/analytics", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/db/queries/analytics")>();
@@ -391,6 +409,25 @@ describe("Market Explorer Route Handlers", () => {
       "Parramatta High School",
     );
     expect(inspectBody.data.crime.ratePer100kPop).toBe(1470);
+  });
+
+  it("returns 401 Unauthorized on protected suburb endpoints when unauthenticated", async () => {
+    const { NextResponse } = await import("next/server");
+    mockRequireAuth.mockResolvedValueOnce({
+      user: null,
+      errorResponse: NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 },
+      ),
+    });
+
+    const { GET: getLeaderboardRoute } = await import(
+      "@/app/api/suburbs/leaderboard/route"
+    );
+    const res = await getLeaderboardRoute(
+      new NextRequest("http://localhost:3000/api/suburbs/leaderboard"),
+    );
+    expect(res.status).toBe(401);
   });
 
   it("returns 429 Too Many Requests when client exceeds rate limit", async () => {

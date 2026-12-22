@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth/session";
 import { getAvailableYears } from "@/lib/db/queries/analytics";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -9,6 +10,9 @@ export async function GET(request: NextRequest) {
   if (blockedResponse) return blockedResponse;
 
   try {
+    const auth = await requireAuth(request, rateHeaders);
+    if (auth.errorResponse) return auth.errorResponse;
+
     const years = await getAvailableYears();
     return NextResponse.json(
       { data: years },
@@ -16,7 +20,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           ...rateHeaders,
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          "Cache-Control": "private, no-store",
         },
       },
     );

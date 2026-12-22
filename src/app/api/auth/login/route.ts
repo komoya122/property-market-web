@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyPassword } from "@/lib/auth/password";
 import { attachSessionCookie, createSession } from "@/lib/auth/session";
 import { findUserByEmailOrUsername } from "@/lib/db/queries/auth";
-import { enforceRateLimit, getClientIdentifier } from "@/lib/rate-limit";
+import {
+  enforceKeyRateLimit,
+  enforceRateLimit,
+  getClientIdentifier,
+} from "@/lib/rate-limit";
 import { loginSchema, parseJsonBody } from "@/lib/validators/auth";
 import { formatZodValidationError } from "@/lib/validators/market-explorer";
 
@@ -31,6 +35,12 @@ export async function POST(request: NextRequest) {
         headers: rateHeaders,
       });
     }
+
+    const { blockedResponse: accountBlocked } = enforceKeyRateLimit(
+      `login-id:${parsed.data.identifier}`,
+      { limit: 10, windowMs: 60_000 },
+    );
+    if (accountBlocked) return accountBlocked;
 
     const record = await findUserByEmailOrUsername(parsed.data.identifier);
     if (!record) {

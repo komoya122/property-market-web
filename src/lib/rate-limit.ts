@@ -107,11 +107,11 @@ export function getRateLimitHeaders(
   };
 }
 
-export function enforceRateLimit(
-  request: Request,
+export function enforceKeyRateLimit(
+  key: string,
   options?: RateLimitOptions,
 ): { headers: Record<string, string>; blockedResponse: NextResponse | null } {
-  const check = checkRateLimit(getClientIdentifier(request), options);
+  const check = checkRateLimit(key, options);
   const headers = getRateLimitHeaders(check);
 
   if (!check.allowed) {
@@ -133,6 +133,13 @@ export function enforceRateLimit(
   }
 
   return { headers, blockedResponse: null };
+}
+
+export function enforceRateLimit(
+  request: Request,
+  options?: RateLimitOptions,
+): { headers: Record<string, string>; blockedResponse: NextResponse | null } {
+  return enforceKeyRateLimit(getClientIdentifier(request), options);
 }
 
 export function resetRateLimitStore(): void {

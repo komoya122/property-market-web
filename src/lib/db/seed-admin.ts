@@ -9,16 +9,31 @@ const connectionString =
   "postgresql://postgres:local_dev_password@localhost:5432/property_market";
 
 async function main() {
-  const adminUsername = (process.env.ADMIN_USERNAME ?? "").trim().toLowerCase();
-  const adminEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "";
-  const adminName = (process.env.ADMIN_NAME ?? "Platform Admin").trim();
+  const isProd = process.env.NODE_ENV === "production";
+  const hasExplicitCreds = Boolean(
+    process.env.ADMIN_USERNAME &&
+      process.env.ADMIN_EMAIL &&
+      process.env.ADMIN_PASSWORD,
+  );
 
-  if (!adminUsername || !adminEmail || !adminPassword) {
+  if (isProd && !hasExplicitCreds) {
     console.error(
-      "Missing ADMIN_USERNAME, ADMIN_EMAIL, or ADMIN_PASSWORD environment variables.",
+      "Missing ADMIN_USERNAME, ADMIN_EMAIL, or ADMIN_PASSWORD in production.",
     );
     process.exit(1);
+  }
+
+  const adminUsername = (process.env.ADMIN_USERNAME ?? "admin").trim().toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL ?? "admin@propmark.com.au")
+    .trim()
+    .toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin12345!";
+  const adminName = (process.env.ADMIN_NAME ?? "Platform Admin").trim();
+
+  if (!hasExplicitCreds) {
+    console.warn(
+      "ADMIN_* env vars not set; using local dev defaults (admin / admin@propmark.com.au / Admin12345!).",
+    );
   }
 
   if (adminPassword.length < 8) {
