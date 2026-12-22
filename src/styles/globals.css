@@ -5,6 +5,7 @@
 @import "./tokens.css";
 
 :root {
+  --font-plus-jakarta: "Plus Jakarta Sans";
   --color-canvas: #F4F5FA;
 }
 

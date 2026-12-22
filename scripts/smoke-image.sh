@@ -42,7 +42,7 @@ done
 
 status=0
 curl -fsS "http://127.0.0.1:${PORT}/" >/dev/null || status=1
-curl -fsS "http://127.0.0.1:${PORT}/api/suburbs/states" >/dev/null || status=1
+curl -fsS "http://127.0.0.1:${PORT}/api/suburbs/autocomplete?q=Sydney" >/dev/null || status=1
 
 # Query helpers log DB failures and still answer 200, so the HTTP status alone
 # cannot prove the app reached the database. Their log lines start with ❌.
