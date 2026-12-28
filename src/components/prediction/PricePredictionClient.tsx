@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AustraliaState, PropertyType } from "@/types/market";
 import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
+import { useAuthPreferences } from "@/components/auth/AuthSessionContext";
 import styles from "./predictionLayout.module.css";
 import {
   HouseOutlineIcon,
@@ -34,8 +35,19 @@ export const PricePredictionClient: React.FC<PricePredictionClientProps> = ({
   initialForecastStatus = "idle",
 }) => {
   const router = useRouter();
-  const [propertyType, setPropertyType] = useState<PropertyType>("houses");
-  const [selectedState, setSelectedState] = useState<AustraliaState>("All Australia");
+  const authPreferences = useAuthPreferences();
+  const initialPropertyType: PropertyType =
+    authPreferences?.defaultPropertyType === "units" ? "units" : "houses";
+  const initialSelectedState: AustraliaState =
+    authPreferences?.defaultState &&
+    ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"].includes(
+      authPreferences.defaultState,
+    )
+      ? (authPreferences.defaultState as AustraliaState)
+      : "All Australia";
+
+  const [propertyType, setPropertyType] = useState<PropertyType>(initialPropertyType);
+  const [selectedState, setSelectedState] = useState<AustraliaState>(initialSelectedState);
   const [navSearchQuery, setNavSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<PredictionTab>(initialTab);
 

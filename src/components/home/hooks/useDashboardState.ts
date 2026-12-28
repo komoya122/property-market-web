@@ -6,6 +6,7 @@ import {
   DEFAULT_QUALITY_FILTERS,
   QualityFilters,
 } from "@/components/filters/FilterQualityRisk";
+import { useAuthPreferences } from "@/components/auth/AuthSessionContext";
 
 export interface SuburbSuggestion {
   salCode2021: string;
@@ -29,8 +30,17 @@ const VALID_STATE_CODES = new Set<SuburbLeaderboardItem["state"]>([
 ]);
 
 export function useDashboardState() {
-  const [propertyType, setPropertyType] = useState<PropertyType>("houses");
-  const [selectedState, setSelectedState] = useState<AustraliaState>("All Australia");
+  const authPreferences = useAuthPreferences();
+  const initialDefaultState: AustraliaState =
+    authPreferences?.defaultState &&
+    VALID_STATE_CODES.has(authPreferences.defaultState as SuburbLeaderboardItem["state"])
+      ? (authPreferences.defaultState as AustraliaState)
+      : "All Australia";
+
+  const [propertyType, setPropertyType] = useState<PropertyType>(
+    authPreferences?.defaultPropertyType === "units" ? "units" : "houses",
+  );
+  const [selectedState, setSelectedState] = useState<AustraliaState>(initialDefaultState);
   const [activeMapState, setActiveMapState] = useState<
     Exclude<AustraliaState, "All Australia"> | null
   >(null);

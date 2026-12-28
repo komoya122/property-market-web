@@ -1,0 +1,288 @@
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, -8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(16px, -8px, 0) scale(0.97);
+  }
+}
+
+.toastContainer {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: var(--z-toast, 800);
+  pointer-events: auto;
+}
+
+.toastCard {
+  min-width: 310px;
+  max-width: 380px;
+  background: var(--color-bg, #FFFFFF);
+  border: 1px solid var(--color-neutral-50, #E9E9E9);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 13px 15px 13px 18px;
+  box-shadow: 0 6px 9px rgba(33, 33, 33, 0.08);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  will-change: transform, opacity;
+}
+
+.toastEntering {
+  animation: toastSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toastExiting {
+  animation: toastSlideOut 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toastEntering,
+  .toastExiting {
+    animation: none;
+  }
+}
+
+.toastSuccess {
+  border-color: var(--color-success-900, #15803D);
+}
+
+.toastError {
+  border-color: var(--color-danger-900, #B91C1C);
+}
+
+:global(html[data-theme="dark"]) .toastCard,
+:global(html.dark) .toastCard {
+  background: var(--color-bg, #0F1117);
+}
+
+.toastIconSuccess {
+  color: var(--color-success-900, #15803D);
+  flex-shrink: 0;
+  display: flex;
+}
+
+.toastIconError {
+  color: var(--color-danger-900, #B91C1C);
+  flex-shrink: 0;
+  display: flex;
+}
+
+.toastBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toastTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text, #212121);
+}
+
+.toastMessage {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary, #646464);
+}
+
+.toastRetryBtn {
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary-900, #F46523);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.toastRetryBtn:hover {
+  text-decoration: underline;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(33, 33, 33, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: var(--z-modal, 500);
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-bg, #FFFFFF);
+  border: 1px solid var(--color-neutral-50, #E9E9E9);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 16px 20px rgba(33, 33, 33, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.modalDangerIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background: var(--color-danger-50, #F8E8E8);
+  color: var(--color-danger-900, #B91C1C);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modalTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text, #212121);
+}
+
+.modalBody {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19.5px;
+  color: var(--color-text-secondary, #646464);
+  max-width: 340px;
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+.modalCancelBtn {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--color-neutral-100, #D3D3D3);
+  background: var(--color-bg, #FFFFFF);
+  color: var(--color-text-secondary, #646464);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modalCancelBtn:hover:not(:disabled) {
+  background: var(--color-bg-subtle, #F5F5F5);
+}
+
+.modalDangerBtn {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  border: none;
+  background: var(--color-danger-900, #B91C1C);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.modalDangerBtn:disabled {
+  opacity: 0.85;
+  cursor: wait;
+}
+
+@keyframes spinRing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btnSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  animation: spinRing 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.stateCenterWrap {
+  flex: 1;
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
+.stateCard {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-bg, #FFFFFF);
+  border: 1px solid var(--color-neutral-100, #D3D3D3);
+  border-radius: 10px;
+  padding: 33px 25px;
+  box-shadow: 0 1px 1.5px rgba(33, 33, 33, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.stateTitle {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-text, #212121);
+}
+
+.stateDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18.85px;
+  color: var(--color-text-secondary, #646464);
+}
+
+.stateNote {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--color-neutral-400, #909090);
+}

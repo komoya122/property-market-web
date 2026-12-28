@@ -115,6 +115,8 @@ export function useDashboardData({
   const [availableYears, setAvailableYears] = useState<string[]>([]);
   const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [isServerError, setIsServerError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   // Fetch available years from database metadata (defaulting to the newest year)
   useEffect(() => {
@@ -143,6 +145,7 @@ export function useDashboardData({
   useEffect(() => {
     const controller = new AbortController();
     setApiError(null);
+    setIsServerError(false);
     const loadLeaderboard = async () => {
       try {
         const params = new URLSearchParams({
@@ -162,6 +165,9 @@ export function useDashboardData({
           { signal: controller.signal },
         );
         if (!firstResponse.ok) {
+          if (firstResponse.status >= 500) {
+            setIsServerError(true);
+          }
           throw new Error(`Leaderboard request failed (${firstResponse.status})`);
         }
 
@@ -180,6 +186,9 @@ export function useDashboardData({
                 { signal: controller.signal },
               );
               if (!response.ok) {
+                if (response.status >= 500) {
+                  setIsServerError(true);
+                }
                 throw new Error(`Leaderboard request failed (${response.status})`);
               }
               return response.json() as Promise<{ data: ApiLeaderboardItem[] }>;
@@ -242,7 +251,7 @@ export function useDashboardData({
     return () => {
       controller.abort();
     };
-  }, [propertyType, selectedState, selectedYear]);
+  }, [propertyType, selectedState, selectedYear, reloadToken]);
 
   const qualityFilteredSuburbs = useMemo(
     () => filterQualitySuburbs(apiSuburbs, qualityFilters),
@@ -275,6 +284,8 @@ export function useDashboardData({
     availableYears,
     apiSuburbs,
     apiError,
+    isServerError,
+    retryLoad: () => setReloadToken((prev) => prev + 1),
     stateStats,
     rankedSuburbs,
     filteredSuburbs,
