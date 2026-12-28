@@ -130,16 +130,6 @@ function ChevronLeftIcon({ className }: { className?: string }) {
   );
 }
 
-function LogoutIcon({ className }: { className?: string }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
-      <path d="M7.5 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V4.16667C2.5 3.72464 2.67559 3.30072 2.98816 2.98816C3.30072 2.67559 3.72464 2.5 4.16667 2.5H7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M13.3333 14.1667L17.5 10L13.3333 5.83333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M17.5 10H7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
 function computeInitials(usernameOrName: string): string {
   const cleaned = usernameOrName.trim();
   if (!cleaned) return "U";
@@ -175,7 +165,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const sessionUser = useAuthSessionUser();
   const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [fetchedUser, setFetchedUser] = useState<{
     username: string;
     name: string;
@@ -222,18 +211,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const displayInitials = activeUser
     ? computeInitials(activeUser.username)
     : (userInitials ?? "");
-
-  const handleLogout = useCallback(async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // Proceed to landing page even if request fails
-    } finally {
-      window.location.assign("/");
-    }
-  }, [isLoggingOut]);
 
   // Close expanded mode on Escape key
   useEffect(() => {
@@ -534,7 +511,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Section: Logout + User profile + Expand/Collapse button */}
+        {/* Bottom Section: User profile + Expand/Collapse button */}
         <div
           style={{
             display: "flex",
@@ -547,91 +524,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           data-node-id={isExpanded ? "779:23367" : "779:23357"}
         >
-          {/* Logout Button above User Icon */}
-          <div
-            style={{ position: "relative", width: "100%" }}
-            onMouseEnter={() => setHoveredItemId("logout")}
-            onMouseLeave={() => setHoveredItemId(null)}
-          >
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              disabled={isLoggingOut}
-              aria-label="Logout"
-              title={!isExpanded ? "Logout" : undefined}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: isExpanded ? 8 : 0,
-                justifyContent: isExpanded ? "flex-start" : "center",
-                width: "100%",
-                height: 38,
-                padding: isExpanded ? "0 8px" : 0,
-                borderRadius: "var(--radius-card, 10px)",
-                border: "none",
-                background:
-                  hoveredItemId === "logout"
-                    ? "var(--color-danger-50, #F8E8E8)"
-                    : "transparent",
-                color:
-                  hoveredItemId === "logout"
-                    ? "var(--color-danger-900, #B91C1C)"
-                    : "var(--color-neutral-500)",
-                cursor: isLoggingOut ? "wait" : "pointer",
-                transition: "background var(--transition-fast), color var(--transition-fast)",
-                fontFamily: "var(--font-sans)",
-              }}
-            >
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <LogoutIcon />
-              </div>
-              {isExpanded && (
-                <span
-                  style={{
-                    fontSize: "var(--font-size-14, 0.875rem)",
-                    fontWeight: 500,
-                    lineHeight: "20px",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {isLoggingOut ? "Logging out..." : "Logout"}
-                </span>
-              )}
-            </button>
-
-            {!isExpanded && hoveredItemId === "logout" && (
-              <div
-                style={{
-                  position: "absolute",
-                  left: 48,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "var(--color-neutral-900, #212121)",
-                  color: "var(--color-primary-contrast, #FFFFFF)",
-                  padding: "6px 12px",
-                  borderRadius: "var(--radius-input, 6px)",
-                  fontSize: "var(--font-size-12, 0.75rem)",
-                  fontWeight: 600,
-                  whiteSpace: "nowrap",
-                  pointerEvents: "none",
-                  boxShadow: "var(--shadow-floating)",
-                  zIndex: "var(--z-tooltip, 700)",
-                }}
-              >
-                Logout
-              </div>
-            )}
-          </div>
-
           <div
             style={{
               display: "flex",
@@ -644,73 +536,112 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             {/* User Profile (Avatar + Name) */}
             <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                minWidth: 0,
-              }}
-              data-node-id="779:23368"
+              style={{ position: "relative", minWidth: 0 }}
+              onMouseEnter={() => setHoveredItemId("profile")}
+              onMouseLeave={() => setHoveredItemId(null)}
             >
-              {/* Avatar Circle */}
-              <div
+              <Link
+                href="/profile"
+                aria-label="Profile & Preferences"
                 style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: "var(--radius-full, 9999px)",
-                  background: accentColor,
-                  color: accentContrast,
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "var(--font-size-14, 0.875rem)",
-                  fontWeight: "var(--font-weight-bold, 700)",
-                  flexShrink: 0,
-                  userSelect: "none",
+                  gap: 10,
+                  minWidth: 0,
+                  textDecoration: "none",
+                  borderRadius: "var(--radius-card, 10px)",
+                  padding: isExpanded ? "2px 4px 2px 2px" : 0,
+                  background:
+                    hoveredItemId === "profile" && isExpanded
+                      ? "var(--color-bg-subtle)"
+                      : "transparent",
+                  transition: "background var(--transition-fast)",
                 }}
-                data-node-id="779:23369"
-                title={displayName}
+                data-node-id="779:23368"
               >
-                {displayInitials}
-              </div>
-
-              {/* Name + Role (only in expanded mode) */}
-              {isExpanded && (
+                {/* Avatar Circle */}
                 <div
                   style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: "var(--radius-full, 9999px)",
+                    background: accentColor,
+                    color: accentContrast,
                     display: "flex",
-                    flexDirection: "column",
-                    minWidth: 0,
-                    overflow: "hidden",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "var(--font-size-14, 0.875rem)",
+                    fontWeight: "var(--font-weight-bold, 700)",
+                    flexShrink: 0,
+                    userSelect: "none",
                   }}
-                  data-node-id="779:23371"
+                  data-node-id="779:23369"
+                  title={displayName || "Profile & Preferences"}
                 >
-                  <span
+                  {displayInitials}
+                </div>
+
+                {/* Name + Role (only in expanded mode) */}
+                {isExpanded && (
+                  <div
                     style={{
-                      fontSize: "var(--font-size-14, 0.875rem)",
-                      fontWeight: 600,
-                      lineHeight: "20px",
-                      color: "var(--color-text)",
-                      whiteSpace: "nowrap",
+                      display: "flex",
+                      flexDirection: "column",
+                      minWidth: 0,
                       overflow: "hidden",
-                      textOverflow: "ellipsis",
                     }}
-                    data-node-id="779:23372"
+                    data-node-id="779:23371"
                   >
-                    {displayName}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "var(--font-size-12, 0.75rem)",
-                      fontWeight: 500,
-                      lineHeight: "18px",
-                      color: "var(--color-text-muted)",
-                      whiteSpace: "nowrap",
-                    }}
-                    data-node-id="779:23373"
-                  >
-                    {displayRole}
-                  </span>
+                    <span
+                      style={{
+                        fontSize: "var(--font-size-14, 0.875rem)",
+                        fontWeight: 600,
+                        lineHeight: "20px",
+                        color: "var(--color-text)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                      data-node-id="779:23372"
+                    >
+                      {displayName}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "var(--font-size-12, 0.75rem)",
+                        fontWeight: 500,
+                        lineHeight: "18px",
+                        color: "var(--color-text-muted)",
+                        whiteSpace: "nowrap",
+                      }}
+                      data-node-id="779:23373"
+                    >
+                      {displayRole}
+                    </span>
+                  </div>
+                )}
+              </Link>
+
+              {!isExpanded && hoveredItemId === "profile" && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: 48,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "var(--color-neutral-900, #212121)",
+                    color: "var(--color-primary-contrast, #FFFFFF)",
+                    padding: "6px 12px",
+                    borderRadius: "var(--radius-input, 6px)",
+                    fontSize: "var(--font-size-12, 0.75rem)",
+                    fontWeight: 600,
+                    whiteSpace: "nowrap",
+                    pointerEvents: "none",
+                    boxShadow: "var(--shadow-floating)",
+                    zIndex: "var(--z-tooltip, 700)",
+                  }}
+                >
+                  Profile &amp; Preferences
                 </div>
               )}
             </div>

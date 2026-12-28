@@ -10,6 +10,7 @@ import { SuburbLeaderboard } from "@/components/home/SuburbLeaderboard";
 import { useDashboardData } from "@/components/home/hooks/useDashboardData";
 import { useDashboardState } from "@/components/home/hooks/useDashboardState";
 import layoutStyles from "@/components/home/dashboardLayout.module.css";
+import { ErrorStatePage } from "@/components/errors/ErrorStatePage";
 import type { AustraliaState } from "@/types/market";
 
 const STATE_CODES = new Set<string>(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"]);
@@ -85,6 +86,8 @@ export default function MarketExplorerPage() {
     availableYears,
     apiSuburbs,
     apiError,
+    isServerError,
+    retryLoad,
     stateStats,
     rankedSuburbs,
     filteredSuburbs,
@@ -144,6 +147,19 @@ export default function MarketExplorerPage() {
       `/suburbs/${encodeURIComponent(suburb.id)}?type=${dashboard.propertyType}&year=${dashboard.selectedYear}`,
     );
   };
+
+  if (isServerError) {
+    return (
+      <ErrorStatePage
+        code="500"
+        title="Something went wrong"
+        description="We encountered an unexpected server or database error. Please try again in a moment."
+        onRetry={retryLoad}
+        secondaryHref="/"
+        secondaryLabel="Back to Home"
+      />
+    );
+  }
 
   return (
     <div
