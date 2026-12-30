@@ -32,7 +32,7 @@ export const PriceForecastTab: React.FC<PriceForecastTabProps> = ({
   const accentColor =
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentSoftBg =
-    propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const forecastModel = useMemo(
     () => calculateForecastSeries(submittedForm),

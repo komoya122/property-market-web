@@ -43,13 +43,13 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
           <h2 className={styles.cardTitle} style={{ fontWeight: "var(--font-weight-bold)" }}>
             Estimated price
           </h2>
-          <span className={styles.metaPill} style={{ background: "var(--color-bg)" }}>
+          <span className={styles.metaPill}>
             {submittedForm.subtype}
           </span>
-          <span className={styles.metaPill} style={{ background: "var(--color-bg)" }}>
+          <span className={styles.metaPill}>
             {submittedForm.state || "Australia"}
           </span>
-          <span className={styles.metaPill} style={{ background: "var(--color-bg)" }}>
+          <span className={styles.metaPill}>
             2026
           </span>
         </div>
@@ -69,7 +69,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
         >
           {formatCurrencyFull(estimate.mid)}
         </div>
-        <p className={styles.helperText} style={{ color: "var(--color-neutral-600)", fontWeight: 500 }}>
+        <p className={styles.helperText} style={{ color: "var(--color-text-muted)", fontWeight: 500 }}>
           Estimated sale price for {suburbDisplay}
         </p>
       </div>
@@ -77,7 +77,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
       {/* 80% Range Bar */}
       <div
         style={{
-          border: "1px solid var(--color-neutral-50)",
+          border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-card)",
           padding: "15px 17px",
           display: "flex",
@@ -159,7 +159,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
           </div>
         </div>
 
-        <p className={styles.helperText} style={{ color: "var(--color-neutral-600)" }}>
+        <p className={styles.helperText} style={{ color: "var(--color-text-muted)" }}>
           80% prediction range
         </p>
       </div>
@@ -176,7 +176,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
             gap: 6,
           }}
         >
-          <span className={styles.fieldLabel} style={{ color: "var(--color-neutral-500)" }}>
+          <span className={styles.fieldLabel} style={{ color: "var(--color-text-muted)" }}>
             Suburb median
           </span>
           <span style={{ fontSize: "var(--font-size-20)", fontWeight: 700, color: "var(--color-text)" }}>
@@ -187,8 +187,8 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
               alignSelf: "flex-start",
               padding: "2px 8px",
               borderRadius: "var(--radius-full)",
-              background: "var(--color-success-50)",
-              color: "var(--color-success-900)",
+              background: "var(--color-success-bg)",
+              color: "var(--color-success)",
               fontSize: "var(--font-size-12)",
               fontWeight: 500,
             }}
@@ -207,7 +207,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
             gap: 6,
           }}
         >
-          <span className={styles.fieldLabel} style={{ color: "var(--color-neutral-500)" }}>
+          <span className={styles.fieldLabel} style={{ color: "var(--color-text-muted)" }}>
             Similar properties
           </span>
           <span style={{ fontSize: "var(--font-size-20)", fontWeight: 700, color: "var(--color-text)" }}>
@@ -226,7 +226,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
             gap: 6,
           }}
         >
-          <span className={styles.fieldLabel} style={{ color: "var(--color-neutral-500)" }}>
+          <span className={styles.fieldLabel} style={{ color: "var(--color-text-muted)" }}>
             Model accuracy
           </span>
           <span style={{ fontSize: "var(--font-size-20)", fontWeight: 700, color: "var(--color-text)" }}>
@@ -250,7 +250,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                   flexShrink: 0,
                   fontSize: "var(--font-size-14)",
                   fontWeight: 500,
-                  color: "var(--color-neutral-600)",
+                  color: "var(--color-text-muted)",
                 }}
               >
                 {inf.label}
@@ -269,7 +269,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                     width: `${inf.widthPct}%`,
                     height: "100%",
                     borderRadius: "var(--radius-full)",
-                    background: inf.positive ? accentColor : "var(--color-neutral-200)",
+                    background: inf.positive ? accentColor : "var(--color-border)",
                   }}
                 />
               </div>
@@ -280,7 +280,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                   textAlign: "right",
                   fontSize: "var(--font-size-12)",
                   fontWeight: 700,
-                  color: inf.positive ? "var(--color-text)" : "var(--color-neutral-600)",
+                  color: inf.positive ? "var(--color-text)" : "var(--color-text-muted)",
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
@@ -296,7 +296,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
         <h3 className={styles.sectionHeading} style={{ fontWeight: 700 }}>
           Similar recent sales
         </h3>
-        <div style={{ borderTop: "1px solid var(--color-neutral-50)" }}>
+        <div style={{ borderTop: "1px solid var(--color-border)" }}>
           {estimate.recentSales.map((sale) => (
             <div
               key={sale.address}
@@ -306,7 +306,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                 justifyContent: "space-between",
                 gap: 12,
                 padding: "11px 2px 12px",
-                borderBottom: "1px solid var(--color-neutral-50)",
+                borderBottom: "1px solid var(--color-border)",
               }}
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
@@ -319,7 +319,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                 >
                   {sale.address}
                 </span>
-                <span style={{ fontSize: "var(--font-size-12)", color: "var(--color-neutral-600)" }}>
+                <span style={{ fontSize: "var(--font-size-12)", color: "var(--color-text-muted)" }}>
                   {sale.meta}
                 </span>
               </div>
@@ -334,7 +334,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
                 >
                   {formatCurrencyFull(sale.price)}
                 </span>
-                <span style={{ color: "var(--color-neutral-500)", display: "flex" }}>
+                <span style={{ color: "var(--color-text-muted)", display: "flex" }}>
                   <ChevronRightIcon size={15} />
                 </span>
               </div>
@@ -345,7 +345,7 @@ export const PropertyPriceResult: React.FC<PropertyPriceResultProps> = ({
 
       <p
         className={styles.helperText}
-        style={{ marginTop: "auto", paddingTop: 12, color: "var(--color-neutral-600)" }}
+        style={{ marginTop: "auto", paddingTop: 12, color: "var(--color-text-muted)" }}
       >
         Sample data · indicative only, not a valuation · based on QLD and SA sales
       </p>

@@ -10,7 +10,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
 }) => {
   const isUnits = propertyType === "units";
   const accentColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
-  const accentSoftBg = isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+  const accentSoftBg = isUnits ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const seifa = data.seifa;
   const rings = [
@@ -28,7 +28,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
       data-node-id="815:28426"
       style={{
         background: "var(--color-bg)",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: "24px 18px",
         display: "flex",
@@ -40,7 +40,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
     >
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.6px", color: "var(--color-neutral-600)" }}>
+        <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.6px", color: "var(--color-text-muted)" }}>
           SOCIO ECONOMIC PROFILE
         </span>
         <span
@@ -68,7 +68,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
             <div key={ring.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" }}>
               <div style={{ position: "relative", width: 64, height: 64 }}>
                 <svg viewBox="0 0 64 64" width="64" height="64" style={{ transform: "rotate(-90deg)" }}>
-                  <circle cx="32" cy="32" r={radius} fill="none" stroke="var(--color-neutral-50)" strokeWidth="6" />
+                  <circle cx="32" cy="32" r={radius} fill="none" stroke="var(--color-choropleth-nodata-bg)" strokeWidth="6" />
                   <circle
                     cx="32"
                     cy="32"
@@ -89,7 +89,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
                     justifyContent: "center",
                     fontSize: 14,
                     fontWeight: 600,
-                    color: "var(--color-neutral-900)",
+                    color: "var(--color-text)",
                   }}
                 >
                   {decile}
@@ -97,7 +97,7 @@ export const SuburbSocioEconomicCard: React.FC<SuburbSectionBaseProps> = ({
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <strong style={{ fontSize: 12, fontWeight: 600, color: "var(--color-neutral-900)" }}>
+                <strong style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
                   {ring.key}
                 </strong>
                 <span style={{ fontSize: 10, lineHeight: "13px", color: desc.color }}>

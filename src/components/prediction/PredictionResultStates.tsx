@@ -75,7 +75,7 @@ export const PredictionEmptyState: React.FC<PredictionEmptyStateProps> = ({
         maxWidth: 340,
         fontSize: 13,
         fontWeight: "var(--font-weight-regular)",
-        color: "var(--color-neutral-600)",
+        color: "var(--color-text-muted)",
         lineHeight: "18.85px",
       }}
     >

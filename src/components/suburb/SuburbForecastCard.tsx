@@ -98,7 +98,7 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
       data-node-id="813:27551"
       style={{
         background: "var(--color-bg)",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: 20,
         display: "flex",
@@ -111,15 +111,15 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div style={{ display: "flex", gap: 24, alignItems: "flex-end" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "var(--color-neutral-600)" }}>3-year forecast</span>
-            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+            <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>3-year forecast</span>
+            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-text)" }}>
               {formatCompactAud(forecast3Y)}
             </strong>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "var(--color-neutral-600)" }}>p.a.</span>
-            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-success-900)" }}>
+            <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>p.a.</span>
+            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-success)" }}>
               ▲ +{paGrowth.toFixed(1)}%
             </strong>
           </div>
@@ -129,14 +129,19 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
 
       {/* Chart */}
       <div style={{ position: "relative", width: "100%", marginTop: "auto" }}>
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ display: "block", height: "auto", maxHeight: 200, overflow: "visible" }}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          width="100%"
+          style={{ display: "block", height: "auto", maxHeight: 200, overflow: "visible" }}
+          onMouseLeave={() => setHoverIdx(null)}
+        >
           {[0, 0.33, 0.66, 1].map((t, i) => {
             const y = pad.top + plotH * t;
             const val = maxVal - (maxVal - minVal) * t;
             return (
               <g key={i}>
-                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-neutral-50)" strokeWidth="1" />
-                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-neutral-400)">
+                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-border)" strokeWidth="1" />
+                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-text-muted)">
                   {formatCompactAud(val)}
                 </text>
               </g>
@@ -149,10 +154,10 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
             y1={pad.top}
             x2={toX(splitIdx)}
             y2={pad.top + plotH}
-            stroke="var(--color-neutral-300, #bdbdbd)"
+            stroke="var(--color-border)"
             strokeDasharray="3 3"
           />
-          <path d={histLine} fill="none" stroke="var(--color-neutral-700, #4d4d4d)" strokeWidth="2" />
+          <path d={histLine} fill="none" stroke="var(--color-text)" strokeWidth="2" />
           <path d={fcstLine} fill="none" stroke={accentColor} strokeWidth="2.2" />
 
           {hoverIdx !== null && (
@@ -161,40 +166,43 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
               y1={pad.top}
               x2={toX(activeIdx)}
               y2={pad.top + plotH}
-              stroke="var(--color-neutral-300, #bdbdbd)"
+              stroke="var(--color-border)"
               strokeDasharray="3 3"
             />
           )}
 
-          {points.map((p, i) => (
-            <g key={p.label}>
-              {hoverIdx === i && (
-                <circle
-                  cx={toX(i)}
-                  cy={toY(p.value)}
-                  r={5}
-                  fill={p.isForecast ? accentColor : "var(--color-neutral-700, #4d4d4d)"}
-                  stroke="#ffffff"
-                  strokeWidth="2"
+          {points.map((p, i) => {
+            const bandStart = i === 0 ? pad.left : (toX(i - 1) + toX(i)) / 2;
+            const bandEnd = i === points.length - 1 ? width - pad.right : (toX(i) + toX(i + 1)) / 2;
+            return (
+              <g key={p.label}>
+                {hoverIdx === i && (
+                  <circle
+                    cx={toX(i)}
+                    cy={toY(p.value)}
+                    r={5}
+                    fill={p.isForecast ? accentColor : "var(--color-text)"}
+                    stroke="var(--color-bg)"
+                    strokeWidth="2"
+                  />
+                )}
+                {(i === 0 || i === 2 || i === 4 || i === 5) && (
+                  <text x={toX(i)} y={height - 6} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">
+                    {p.label}
+                  </text>
+                )}
+                <rect
+                  x={bandStart}
+                  y={pad.top}
+                  width={Math.max(24, bandEnd - bandStart)}
+                  height={plotH}
+                  fill="transparent"
+                  style={{ cursor: "pointer" }}
+                  onMouseEnter={() => setHoverIdx(i)}
                 />
-              )}
-              {(i === 0 || i === 2 || i === 4 || i === 5) && (
-                <text x={toX(i)} y={height - 6} textAnchor="middle" fontSize="10" fill="var(--color-neutral-400)">
-                  {p.label}
-                </text>
-              )}
-              <rect
-                x={toX(i) - 24}
-                y={pad.top}
-                width={48}
-                height={plotH}
-                fill="transparent"
-                style={{ cursor: "pointer" }}
-                onMouseEnter={() => setHoverIdx(i)}
-                onMouseLeave={() => setHoverIdx(null)}
-              />
-            </g>
-          ))}
+              </g>
+            );
+          })}
         </svg>
 
         {hoverIdx !== null && activePoint && (
@@ -204,31 +212,31 @@ export const SuburbForecastCard: React.FC<SuburbSectionBaseProps> = ({
               left: "52%",
               bottom: 32,
               background: "var(--color-bg)",
-              border: "1px solid var(--color-neutral-50)",
+              border: "1px solid var(--color-border)",
               borderRadius: 10,
               padding: "10px 12px",
-              boxShadow: "0px 4px 10px rgba(0,0,0,0.08)",
+              boxShadow: "var(--shadow-floating)",
               fontSize: 12,
               minWidth: 195,
               pointerEvents: "none",
             }}
           >
-            <div style={{ fontWeight: 600, color: "var(--color-neutral-900)", marginBottom: 8 }}>
+            <div style={{ fontWeight: 600, color: "var(--color-text)", marginBottom: 8 }}>
               {activePoint.label}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-text-muted)" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: accentColor, flexShrink: 0 }} />
                 Forecast
               </span>
-              <strong style={{ color: "var(--color-neutral-900)" }}>{formatCompactAud(activePoint.value)}</strong>
+              <strong style={{ color: "var(--color-text)" }}>{formatCompactAud(activePoint.value)}</strong>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-text-muted)" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: accentColor, opacity: 0.45, flexShrink: 0 }} />
                 80% range
               </span>
-              <strong style={{ color: "var(--color-neutral-900)" }}>
+              <strong style={{ color: "var(--color-text)" }}>
                 {formatCompactAud(low80)} – {formatCompactAud(high80)}
               </strong>
             </div>

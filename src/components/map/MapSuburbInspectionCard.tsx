@@ -35,7 +35,7 @@ function SparklinePreview({
   accentColor: string;
 }) {
   const isNegative = yoyChange != null && yoyChange < 0;
-  const strokeColor = isNegative ? "var(--color-danger-900)" : accentColor;
+  const strokeColor = isNegative ? "var(--color-danger)" : accentColor;
   const linePath = isNegative
     ? "M 2 14 C 48 12, 82 22, 130 28 C 178 34, 218 44, 268 48"
     : "M 2 48 C 36 38, 62 46, 98 38 C 148 26, 206 10, 246 8 C 256 8, 263 11, 268 13";
@@ -106,9 +106,9 @@ export function MapSuburbInspectionCard({
   const isNegative = item.yoyChange != null && item.yoyChange < 0;
   const isPositive = item.yoyChange != null && item.yoyChange > 0;
   const changeColor = isNegative
-    ? "var(--color-danger-900)"
+    ? "var(--color-danger)"
     : isPositive
-      ? "var(--color-success-900)"
+      ? "var(--color-success)"
       : "var(--color-text-muted)";
 
   return (
@@ -131,11 +131,11 @@ export function MapSuburbInspectionCard({
         gap: 16,
         boxSizing: "border-box",
         padding: 21,
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 16,
         background: "var(--color-bg)",
-        boxShadow: "0px 8px 14px rgba(33, 33, 33, 0.08)",
-        color: "var(--color-neutral-900)",
+        boxShadow: "var(--shadow-floating)",
+        color: "var(--color-text)",
         fontFamily: "var(--font-body), sans-serif",
         textAlign: "left",
       }}
@@ -169,7 +169,7 @@ export function MapSuburbInspectionCard({
               fontSize: 20,
               fontWeight: 700,
               lineHeight: 1.3,
-              color: "var(--color-neutral-900)",
+              color: "var(--color-text)",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -185,7 +185,7 @@ export function MapSuburbInspectionCard({
               fontSize: 12,
               fontWeight: 500,
               lineHeight: "18px",
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -207,9 +207,9 @@ export function MapSuburbInspectionCard({
               justifyContent: "center",
               padding: 4,
               borderRadius: 8,
-              border: "none",
-              background: "var(--color-neutral-50)",
-              color: "var(--color-neutral-700, #4a4a4a)",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-surface)",
+              color: "var(--color-text-muted)",
               cursor: "pointer",
               flexShrink: 0,
             }}
@@ -246,7 +246,8 @@ export function MapSuburbInspectionCard({
         <div
           data-node-id="870:38998"
           style={{
-            background: "var(--color-surface-subtle, #f6f6f7)",
+            background: "var(--color-surface)",
+            border: "1px solid var(--color-border)",
             borderRadius: 10,
             padding: "12px 14px",
             display: "flex",
@@ -259,7 +260,7 @@ export function MapSuburbInspectionCard({
               fontSize: 12,
               fontWeight: 500,
               lineHeight: "18px",
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
             }}
           >
             Median
@@ -269,7 +270,7 @@ export function MapSuburbInspectionCard({
               fontSize: 18,
               fontWeight: 700,
               lineHeight: 1.3,
-              color: "var(--color-neutral-900)",
+              color: "var(--color-text)",
               fontVariantNumeric: "tabular-nums",
               whiteSpace: "nowrap",
             }}
@@ -281,7 +282,8 @@ export function MapSuburbInspectionCard({
         <div
           data-node-id="870:39003"
           style={{
-            background: "var(--color-surface-subtle, #f6f6f7)",
+            background: "var(--color-surface)",
+            border: "1px solid var(--color-border)",
             borderRadius: 10,
             padding: "12px 14px",
             display: "flex",
@@ -294,7 +296,7 @@ export function MapSuburbInspectionCard({
               fontSize: 12,
               fontWeight: 500,
               lineHeight: "18px",
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
             }}
           >
             YoY
@@ -330,7 +332,8 @@ export function MapSuburbInspectionCard({
           data-node-id="870:39011"
           style={{
             gridColumn: "1 / -1",
-            background: "var(--color-surface-subtle, #f6f6f7)",
+            background: "var(--color-surface)",
+            border: "1px solid var(--color-border)",
             borderRadius: 10,
             padding: "12px 14px",
             display: "flex",
@@ -344,7 +347,7 @@ export function MapSuburbInspectionCard({
               fontSize: 12,
               fontWeight: 500,
               lineHeight: "18px",
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
             }}
           >
             IRSAD
@@ -354,7 +357,7 @@ export function MapSuburbInspectionCard({
               fontSize: 18,
               fontWeight: 700,
               lineHeight: 1.3,
-              color: "var(--color-neutral-900)",
+              color: "var(--color-text)",
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -382,7 +385,7 @@ export function MapSuburbInspectionCard({
           borderRadius: 8,
           border: "none",
           background: accentColor,
-          color: "#fafafa",
+          color: "var(--color-neutral-50)",
           fontFamily: "var(--font-body), sans-serif",
           fontSize: 14,
           fontWeight: 500,

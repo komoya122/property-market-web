@@ -94,6 +94,26 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
     ? `${METRO_BY_STATE[data.identity.stateCode] ?? data.identity.stateName}, ${data.identity.stateCode}`
     : "";
 
+  const syncUrlParams = (nextType: PropertyType, nextYear: string) => {
+    const q = new URLSearchParams({
+      type: nextType,
+      year: nextYear,
+    });
+    router.replace(`/suburbs/${encodeURIComponent(salCode)}?${q.toString()}`, {
+      scroll: false,
+    });
+  };
+
+  const handlePropertyTypeChange = (nextType: PropertyType) => {
+    setPropertyType(nextType);
+    syncUrlParams(nextType, selectedYear);
+  };
+
+  const handleYearChange = (nextYear: string) => {
+    setSelectedYear(nextYear);
+    syncUrlParams(propertyType, nextYear);
+  };
+
   const handleViewOnMap = () => {
     if (!data) {
       router.push("/market");
@@ -116,7 +136,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
       <div className={layoutStyles.contentWrapper} style={{ maxWidth: 1440, width: "100%", margin: "0 auto" }}>
         <HomeNavbar
           propertyType={propertyType}
-          onPropertyTypeChange={setPropertyType}
+          onPropertyTypeChange={handlePropertyTypeChange}
           selectedState={activeState}
           onStateChange={(nextState) => {
             const q = new URLSearchParams({ type: propertyType });
@@ -124,7 +144,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
             router.push(`/market?${q.toString()}`);
           }}
           selectedYear={selectedYear}
-          onYearChange={setSelectedYear}
+          onYearChange={handleYearChange}
           availableYears={["2026", "2025", "2024", "2023", "2022", "2021"]}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -145,17 +165,17 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
             gap: 6,
             fontSize: 12,
             fontWeight: 500,
-            color: "var(--color-neutral-500)",
+            color: "var(--color-text-muted)",
           }}
         >
           <Link
             href={`/market?type=${propertyType}`}
-            style={{ color: "var(--color-neutral-500)", textDecoration: "none" }}
+            style={{ color: "var(--color-text-muted)", textDecoration: "none" }}
           >
             Market Explorer
           </Link>
           <span>/</span>
-          <strong style={{ color: "var(--color-neutral-900)", fontWeight: 600 }}>
+          <strong style={{ color: "var(--color-text)", fontWeight: 600 }}>
             {metroLabel || "Suburb profile"}
           </strong>
         </div>
@@ -164,10 +184,10 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
           <div
             style={{
               background: "var(--color-bg)",
-              border: "1px solid var(--color-neutral-50)",
+              border: "1px solid var(--color-border)",
               borderRadius: 10,
               padding: 32,
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
               fontSize: 14,
             }}
           >
@@ -177,10 +197,10 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
           <div
             style={{
               background: "var(--color-bg)",
-              border: "1px solid var(--color-danger-200, #fecaca)",
+              border: "1px solid var(--color-danger)",
               borderRadius: 10,
               padding: 32,
-              color: "var(--color-danger-900)",
+              color: "var(--color-danger)",
               fontSize: 14,
             }}
           >
@@ -192,13 +212,13 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
             <SuburbOverviewSection
               data={data}
               propertyType={propertyType}
-              onPropertyTypeChange={setPropertyType}
+              onPropertyTypeChange={handlePropertyTypeChange}
               onViewOnMap={handleViewOnMap}
             />
 
             {/* 2. Market insights */}
             <section aria-label="Market insights" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--color-text)" }}>
                 Market insights
               </h2>
 
@@ -215,7 +235,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
 
             {/* 3. Community */}
             <section aria-label="Community" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--color-text)" }}>
                 Community
               </h2>
 
@@ -233,7 +253,7 @@ export const SuburbDetailPageClient: React.FC<SuburbDetailPageClientProps> = ({
               style={{
                 margin: 0,
                 fontSize: 11,
-                color: "var(--color-neutral-500)",
+                color: "var(--color-text-muted)",
               }}
             >
               {data.disclaimer ?? "Sample data · indicative only, not a valuation · sources per card"}

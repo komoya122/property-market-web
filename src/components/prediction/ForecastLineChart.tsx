@@ -124,14 +124,14 @@ export const ForecastLineChart: React.FC<ForecastLineChartProps> = ({
                 y1={y}
                 x2={chartW - padRight}
                 y2={y}
-                stroke="var(--color-neutral-50)"
+                stroke="var(--color-border)"
                 strokeWidth="1"
               />
               <text
                 x={padLeft - 10}
                 y={y + 4}
                 textAnchor="end"
-                fill="var(--color-neutral-400)"
+                fill="var(--color-text-muted)"
                 fontSize="11"
                 fontFamily="var(--font-sans)"
               >
@@ -146,11 +146,20 @@ export const ForecastLineChart: React.FC<ForecastLineChartProps> = ({
           y1={padTop}
           x2={todayX}
           y2={chartH - padBottom}
-          stroke="var(--color-neutral-200)"
+          stroke="var(--color-border)"
           strokeWidth="1.2"
           strokeDasharray="4 4"
         />
-        <rect x={todayX - 22} y={4} width={44} height={20} rx={10} fill="var(--color-neutral-50)" />
+        <rect
+          x={todayX - 22}
+          y={4}
+          width={44}
+          height={20}
+          rx={10}
+          fill="var(--color-surface)"
+          stroke="var(--color-border)"
+          strokeWidth="1"
+        />
         <text
           x={todayX}
           y={17.5}
@@ -245,7 +254,7 @@ export const ForecastLineChart: React.FC<ForecastLineChartProps> = ({
             x={toX(idx)}
             y={chartH - 10}
             textAnchor="middle"
-            fill={pt.year === 2026 ? "var(--color-text)" : "var(--color-neutral-600)"}
+            fill={pt.year === 2026 ? "var(--color-text)" : "var(--color-text-muted)"}
             fontSize="11"
             fontWeight={pt.year === 2026 ? "700" : "400"}
             fontFamily="var(--font-sans)"
@@ -263,7 +272,8 @@ export const ForecastLineChart: React.FC<ForecastLineChartProps> = ({
             top: "22%",
             transform: flipLeft ? "translateX(calc(-100% - 10px))" : "translateX(10px)",
             background: "var(--color-neutral-900)",
-            color: "var(--color-primary-contrast)",
+            color: "var(--color-neutral-50)",
+            border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-card)",
             padding: "8px 10px",
             boxShadow: "var(--shadow-floating)",
@@ -278,7 +288,7 @@ export const ForecastLineChart: React.FC<ForecastLineChartProps> = ({
         >
           <div
             style={{
-              borderBottom: "1px solid rgba(255,255,255,0.15)",
+              borderBottom: "1px solid var(--color-border)",
               paddingBottom: 3,
               marginBottom: 2,
               fontWeight: 700,

@@ -25,13 +25,13 @@ export const LandingFooter: React.FC = () => (
         <div className={styles.footerLinksWrap}>
           <div className={styles.footerCol}>
             <p className={styles.footerColTitle}>Product</p>
-            <Link href="/market?type=houses" className={styles.footerLink}>
+            <Link href="/login?next=%2Fmarket%3Ftype%3Dhouses" className={styles.footerLink}>
               Houses
             </Link>
-            <Link href="/market?type=units" className={styles.footerLink}>
+            <Link href="/login?next=%2Fmarket%3Ftype%3Dunits" className={styles.footerLink}>
               Units
             </Link>
-            <Link href="/market" className={styles.footerLink}>
+            <Link href="/login?next=%2Fmarket" className={styles.footerLink}>
               Suburb profile
             </Link>
             <a href="#about" className={styles.footerLink}>

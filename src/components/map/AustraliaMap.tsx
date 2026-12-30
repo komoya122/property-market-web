@@ -459,8 +459,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               style={{
                 background:
                   propertyType === "units"
-                    ? "var(--color-secondary-50)"
-                    : "var(--color-primary-50)",
+                    ? "var(--color-success-bg)"
+                    : "var(--color-table-row-selected)",
                 padding: "0 12px",
                 borderRadius: 10,
                 height: 20,
@@ -478,8 +478,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                   lineHeight: "20px",
                   color:
                     propertyType === "units"
-                      ? "var(--color-secondary-900)"
-                      : "var(--color-primary-900)",
+                      ? "var(--color-success)"
+                      : "var(--color-primary)",
                 }}
               >
                 {selectedYear}
@@ -495,8 +495,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
               alignItems: "center",
               height: 32,
               padding: 4,
-              background: "var(--color-bg)",
-              border: "1px solid var(--color-neutral-50)",
+              background: "var(--color-surface)",
+              border: "1px solid var(--color-border)",
               borderRadius: "var(--radius-input)",
               gap: 2,
             }}
@@ -530,8 +530,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                     borderRadius: 4,
                     background: isSelected ? activeBg : "transparent",
                     color: isSelected
-                      ? "var(--color-primary-contrast)"
-                      : "var(--color-neutral-500)",
+                      ? "var(--color-neutral-50)"
+                      : "var(--color-text-muted)",
                     fontFamily: "var(--font-sans)",
                     fontSize: "var(--font-size-12)",
                     fontWeight: isSelected
@@ -651,8 +651,8 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
                         [
                           selectedState,
                           propertyType === "units"
-                            ? "var(--color-secondary-50)"
-                            : "var(--color-primary-50)",
+                            ? "var(--color-success-bg)"
+                            : "var(--color-table-row-selected)",
                         ],
                       ])
                     }

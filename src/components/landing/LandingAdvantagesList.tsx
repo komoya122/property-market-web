@@ -52,7 +52,11 @@ export const LandingAdvantagesList: React.FC = () => (
 
       <div>
         {ADVANTAGE_ROWS.map((row) => (
-          <Link key={row.num} href={row.href} className={styles.listRow}>
+          <Link
+            key={row.num}
+            href={`/login?next=${encodeURIComponent(row.href)}`}
+            className={styles.listRow}
+          >
             <span className={styles.listNum}>{row.num}</span>
             <h3 className={styles.listTitle}>{row.title}</h3>
             <p className={styles.listDesc}>{row.desc}</p>

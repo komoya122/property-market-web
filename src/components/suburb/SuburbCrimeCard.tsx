@@ -27,10 +27,10 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
         data-node-id="815:28548"
         style={{
           background: "var(--color-bg)",
-          border: "1px solid var(--color-neutral-50)",
+          border: "1px solid var(--color-border)",
           borderRadius: 10,
           padding: 25,
-          boxShadow: "0px 1px 1.5px rgba(33, 33, 33, 0.04)",
+          boxShadow: "var(--shadow-xs)",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -38,14 +38,14 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>
               Crime rate per 1,000
             </h3>
-            <strong style={{ fontSize: 24, fontWeight: 700, color: "var(--color-neutral-500)" }}>—</strong>
+            <strong style={{ fontSize: 24, fontWeight: 700, color: "var(--color-text-muted)" }}>—</strong>
           </div>
           <SuburbInfoIcon title="State crime incident rate per 1,000 population" />
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--color-neutral-600)" }}>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--color-text-muted)" }}>
           Crime statistics are not published for {data.identity.suburbName} ({data.identity.stateCode}).
         </p>
       </article>
@@ -75,10 +75,10 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
       data-node-id="815:28548"
       style={{
         background: "var(--color-bg)",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: 25,
-        boxShadow: "0px 1px 1.5px rgba(33, 33, 33, 0.04)",
+        boxShadow: "var(--shadow-xs)",
         display: "flex",
         flexDirection: "column",
         gap: 16,
@@ -87,15 +87,15 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
       {/* Header */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>
             Crime rate per 1,000
           </h3>
-          <strong style={{ fontSize: 24, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, color: "var(--color-text)" }}>
             {Math.round(ratePer1k)}
           </strong>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 600 }}>
-            <span style={{ color: "var(--color-neutral-600)" }}>vs {data.identity.stateCode}</span>
-            <span style={{ color: isHigher ? "var(--color-danger-900)" : "var(--color-success-900)" }}>
+            <span style={{ color: "var(--color-text-muted)" }}>vs {data.identity.stateCode}</span>
+            <span style={{ color: isHigher ? "var(--color-danger)" : "var(--color-success)" }}>
               {isHigher ? "▲ +" : diffPct < 0 ? "▼ " : ""}
               {Math.abs(diffPct).toFixed(1)}%
             </span>
@@ -103,8 +103,8 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--color-neutral-600)" }}>
-            <span style={{ width: 2, height: 14, background: "var(--color-neutral-900)" }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--color-text-muted)" }}>
+            <span style={{ width: 2, height: 14, background: "var(--color-text)" }} />
             {data.identity.stateCode} average
           </span>
           <SuburbInfoIcon title="State crime incident rate per 1,000 population" />
@@ -118,7 +118,7 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
           const avgPct = Math.min(100, Math.round((bar.stateAvg / maxBar) * 100));
           return (
             <div key={bar.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 100, fontSize: 14, fontWeight: 500, color: "var(--color-neutral-600)", flexShrink: 0 }}>
+              <span style={{ width: 100, fontSize: 14, fontWeight: 500, color: "var(--color-text-muted)", flexShrink: 0 }}>
                 {bar.label}
               </span>
               <div
@@ -127,7 +127,7 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
                   flex: 1,
                   height: 12,
                   borderRadius: 9999,
-                  background: "var(--color-neutral-50)",
+                  background: "var(--color-choropleth-nodata-bg)",
                 }}
               >
                 <div
@@ -146,11 +146,11 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
                     top: -3,
                     bottom: -3,
                     width: 2,
-                    background: "var(--color-neutral-900)",
+                    background: "var(--color-text)",
                   }}
                 />
               </div>
-              <strong style={{ width: 40, textAlign: "right", fontSize: 12, fontWeight: 600, color: "var(--color-neutral-900)" }}>
+              <strong style={{ width: 40, textAlign: "right", fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
                 {bar.value.toFixed(1)}
               </strong>
             </div>

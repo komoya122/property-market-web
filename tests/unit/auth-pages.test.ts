@@ -38,6 +38,7 @@ describe("Auth Pages [FE 11]", () => {
     expect(markup).toContain("Remember me on this device");
     expect(markup).toContain("Sign in");
     expect(markup).toContain('href="/register"');
+    expect(markup).toContain("By signing in, you agree to our Terms of Service and Privacy Policy.");
     expect(markup).toContain("Know any Australian suburb in seconds.");
     expect(markup).toContain("/images/auth-hero-bg.png");
     expect(markup).not.toContain("figma.com/api/mcp/asset");
@@ -48,6 +49,7 @@ describe("Auth Pages [FE 11]", () => {
 
     expect(markup).toContain('data-node-id="1297:30942"');
     expect(markup).toContain("Create your account");
+    expect(markup).toContain("By creating an account, you agree to our Terms of Service and Privacy Policy.");
     expect(markup).toContain("Full name");
     expect(markup).toContain("Username");
     expect(markup).toContain("Email address");

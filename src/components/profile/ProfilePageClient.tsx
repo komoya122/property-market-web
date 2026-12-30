@@ -8,7 +8,6 @@ import { Sidebar } from "@/components/navigation/Sidebar";
 import { HomeNavbar } from "@/components/home/HomeNavbar";
 import styles from "./profileLayout.module.css";
 import { AccountInfoCard } from "./AccountInfoCard";
-import { WatchlistCard } from "./WatchlistCard";
 import { AppPreferencesCard } from "./AppPreferencesCard";
 import { SecuritySessionCard } from "./SecuritySessionCard";
 import {
@@ -24,14 +23,13 @@ import type {
 interface ProfilePageClientProps {
   user: ProfileUser | null;
   initialPreferences: ProfilePreferences;
-  watchlist: ProfileWatchlistItem[];
+  watchlist?: ProfileWatchlistItem[];
   loadError?: boolean;
 }
 
 export const ProfilePageClient: React.FC<ProfilePageClientProps> = ({
   user,
   initialPreferences,
-  watchlist,
   loadError = false,
 }) => {
   const router = useRouter();
@@ -85,19 +83,15 @@ export const ProfilePageClient: React.FC<ProfilePageClientProps> = ({
               </header>
 
               <div className={styles.grid}>
-                <div className={styles.leftColumn}>
-                  <AccountInfoCard user={user} />
-                  <WatchlistCard items={watchlist} propertyType={propertyType} />
-                </div>
-
-                <div className={styles.rightColumn}>
-                  <AppPreferencesCard
-                    initialPreferences={initialPreferences}
-                    onPreferencesSaved={(saved) =>
-                      setPropertyType(saved.defaultPropertyType)
-                    }
-                    onUnauthorized={() => setSessionExpired(true)}
-                  />
+                <AccountInfoCard user={user} />
+                <AppPreferencesCard
+                  initialPreferences={initialPreferences}
+                  onPreferencesSaved={(saved) =>
+                    setPropertyType(saved.defaultPropertyType)
+                  }
+                  onUnauthorized={() => setSessionExpired(true)}
+                />
+                <div className={styles.fullRow}>
                   <SecuritySessionCard />
                 </div>
               </div>

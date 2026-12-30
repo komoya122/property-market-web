@@ -35,14 +35,14 @@ export function HoverTooltipCard({
   propertyType = "houses",
 }: HoverTooltipCardProps) {
   const isUnits = propertyType === "units";
-  const badgeColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
+  const badgeColor = isUnits ? "var(--color-success)" : "var(--color-primary)";
   const isNegative = item.yoyChange != null && item.yoyChange < 0;
   const changeColor =
     item.yoyChange == null
       ? "var(--color-text-muted)"
       : isNegative
-        ? "var(--color-danger-900)"
-        : "var(--color-success-900)";
+        ? "var(--color-danger)"
+        : "var(--color-success)";
 
   return (
     <div
@@ -62,7 +62,7 @@ export function HoverTooltipCard({
         overflow: "hidden",
         boxSizing: "border-box",
         padding: "13px 15px",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 8,
         background: "var(--color-bg)",
         boxShadow: "var(--shadow-floating)",
@@ -88,7 +88,7 @@ export function HoverTooltipCard({
           style={{
             fontSize: 14,
             fontWeight: "var(--font-weight-bold, 700)",
-            color: "var(--color-neutral-900)",
+            color: "var(--color-text)",
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
@@ -143,7 +143,7 @@ export function HoverTooltipCard({
           style={{
             fontSize: 10,
             fontWeight: "var(--font-weight-medium, 500)",
-            color: "var(--color-neutral-500)",
+            color: "var(--color-text-muted)",
             lineHeight: "16px",
           }}
         >
@@ -154,7 +154,7 @@ export function HoverTooltipCard({
           style={{
             fontSize: 18,
             fontWeight: "var(--font-weight-bold, 700)",
-            color: "var(--color-neutral-900)",
+            color: "var(--color-text)",
             lineHeight: 1.3,
           }}
         >
@@ -195,7 +195,7 @@ export function HoverTooltipCard({
           data-node-id="I602:16756;612:16830"
           aria-hidden="true"
           style={{
-            color: "var(--color-neutral-50)",
+            color: "var(--color-border)",
             fontSize: 10,
             lineHeight: "normal",
             flexShrink: 0,
@@ -206,7 +206,7 @@ export function HoverTooltipCard({
         <span
           data-node-id="I602:16756;612:16831"
           style={{
-            color: "var(--color-neutral-900)",
+            color: "var(--color-text)",
             overflow: "hidden",
             textOverflow: "ellipsis",
             fontSize: 11,

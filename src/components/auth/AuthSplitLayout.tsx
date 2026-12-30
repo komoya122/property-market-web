@@ -27,7 +27,11 @@ export const AuthSplitLayout: React.FC<AuthSplitLayoutProps> = ({
       <main className={styles.formCenterWrap}>{children}</main>
 
       <footer className={styles.footerLegal}>
-        <p>By signing in, you agree to our Terms of Service and Privacy Policy.</p>
+        <p>
+          {dataName === "Register"
+            ? "By creating an account, you agree to our Terms of Service and Privacy Policy."
+            : "By signing in, you agree to our Terms of Service and Privacy Policy."}
+        </p>
         <p>© 2026 PropMark. All rights reserved.</p>
       </footer>
     </div>

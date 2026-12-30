@@ -17,10 +17,10 @@ const buttonStyle: React.CSSProperties = {
   width: 32,
   height: 32,
   placeItems: "center",
-  border: "1px solid var(--color-neutral-100)",
+  border: "1px solid var(--color-border)",
   borderRadius: "var(--radius-md)",
   background: "var(--color-bg)",
-  color: "var(--color-neutral-900)",
+  color: "var(--color-text)",
   boxShadow: "var(--shadow-xs)",
   cursor: "pointer",
 };
@@ -32,10 +32,14 @@ export function MapFloatingControls({
   return (
     <div style={controlsStyle} role="group" aria-label="Map zoom controls">
       <button type="button" style={buttonStyle} onClick={onZoomIn} aria-label="Zoom in">
-        <img src="/icons/map-plus.svg" width="10.5" height="10.5" alt="" />
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M6 1.5V10.5M1.5 6H10.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
       </button>
       <button type="button" style={buttonStyle} onClick={onZoomOut} aria-label="Zoom out">
-        <img src="/icons/map-minus.svg" width="10.5" height="1.5" alt="" />
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M1.5 6H10.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
       </button>
     </div>
   );

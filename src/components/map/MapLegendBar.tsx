@@ -130,7 +130,7 @@ export function MapLegendBar({
               display: "inline-block",
               width: 8,
               height: 8,
-              background: "var(--color-neutral-200)",
+              background: "var(--color-choropleth-nodata-bg)",
               borderRadius: 1,
               flexShrink: 0,
             }}

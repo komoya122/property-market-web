@@ -259,7 +259,7 @@ export function SuburbSearchBox({
                     padding: "var(--space-8)",
                     border: 0,
                     borderRadius: 4,
-                    background: isActive ? "var(--color-primary-50)" : "transparent",
+                    background: isActive ? "var(--color-table-row-selected)" : "transparent",
                     color: "var(--color-text)",
                     textAlign: "left",
                     cursor: "pointer",
@@ -272,7 +272,7 @@ export function SuburbSearchBox({
                       <span
                         key={`${suggestion.salCode2021}-${partIndex}`}
                         style={{
-                          color: part.match ? "var(--color-primary-900)" : "inherit",
+                          color: part.match ? "var(--color-primary)" : "inherit",
                           fontWeight: part.match ? 600 : 400,
                         }}
                       >

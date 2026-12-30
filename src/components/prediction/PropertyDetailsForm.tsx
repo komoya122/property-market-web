@@ -61,14 +61,14 @@ export const PropertyDetailsForm: React.FC<PropertyDetailsFormProps> = ({
           <h2 className={styles.cardTitle}>Property details</h2>
         </div>
         <span
-          style={{ color: "var(--color-neutral-500)", display: "flex" }}
+          style={{ color: "var(--color-text-muted)", display: "flex" }}
           title="Estimated from historical suburb sales and property attributes"
         >
           <InfoCircleIcon size={16} />
         </span>
       </div>
 
-      <p className={styles.helperText} style={{ color: "var(--color-neutral-600)" }}>
+      <p className={styles.helperText} style={{ color: "var(--color-text-muted)" }}>
         Prices are estimated for the current year
       </p>
 
@@ -320,7 +320,7 @@ export const PropertyDetailsForm: React.FC<PropertyDetailsFormProps> = ({
               style={{
                 fontSize: "var(--font-size-12)",
                 fontWeight: "var(--font-weight-semibold)",
-                color: "var(--color-neutral-600)",
+                color: "var(--color-text-muted)",
                 letterSpacing: "0.6px",
               }}
             >

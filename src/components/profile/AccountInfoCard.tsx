@@ -102,7 +102,7 @@ export const AccountInfoCard: React.FC<AccountInfoCardProps> = ({ user }) => {
         </div>
       </div>
 
-      <div>
+      <div style={{ marginTop: "auto" }}>
         <button
           type="button"
           className={styles.secondaryBtn}

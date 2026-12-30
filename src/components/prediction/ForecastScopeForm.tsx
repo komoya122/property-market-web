@@ -50,7 +50,7 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
           </h2>
         </div>
         <span
-          style={{ color: "var(--color-neutral-500)", display: "flex" }}
+          style={{ color: "var(--color-text-muted)", display: "flex" }}
           title="Forecast derived from historical suburb median price trends"
         >
           <InfoCircleIcon size={16} />
@@ -117,12 +117,12 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
             }}
           >
             {PREDICTION_PROPERTY_TYPES.map((t) => (
-              <option key={t} value={t}>
+              <option key={t} value={t} style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
                 {t}
               </option>
             ))}
           </select>
-          <span style={{ color: "var(--color-neutral-500)", pointerEvents: "none", display: "flex" }}>
+          <span style={{ color: "var(--color-text-muted)", pointerEvents: "none", display: "flex" }}>
             <ChevronDownIcon size={14} />
           </span>
         </div>
@@ -137,7 +137,7 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
               position: "relative",
               height: 4,
               borderRadius: "var(--radius-full)",
-              background: "var(--color-neutral-50)",
+              background: "var(--color-border)",
             }}
           >
             <div
@@ -158,7 +158,7 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
                 bottom: 16,
                 transform: "translateX(-50%)",
                 background: accentColor,
-                color: "var(--color-primary-contrast)",
+                color: "var(--color-neutral-50)",
                 padding: "4px 8px",
                 borderRadius: 8,
                 fontSize: 11,
@@ -225,12 +225,12 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
                     gap: 3,
                   }}
                 >
-                  <span style={{ width: 1, height: 4, background: "var(--color-neutral-100)" }} />
+                  <span style={{ width: 1, height: 4, background: "var(--color-border)" }} />
                   <span
                     style={{
                       fontSize: "var(--font-size-10)",
                       fontWeight: isSelected ? 600 : 400,
-                      color: isSelected ? "var(--color-text)" : "var(--color-neutral-500)",
+                      color: isSelected ? "var(--color-text)" : "var(--color-text-muted)",
                     }}
                   >
                     {yr} {yr === 1 ? "yr" : "yrs"}
@@ -240,7 +240,7 @@ export const ForecastScopeForm: React.FC<ForecastScopeFormProps> = ({
             })}
           </div>
         </div>
-        <p className={styles.helperText} style={{ color: "var(--color-neutral-600)" }}>
+        <p className={styles.helperText} style={{ color: "var(--color-text-muted)" }}>
           Forecast by year, up to {2026 + form.horizonYears}
         </p>
       </div>

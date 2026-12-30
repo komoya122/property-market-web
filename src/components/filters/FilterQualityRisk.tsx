@@ -228,10 +228,10 @@ export function FilterQualityRisk({
             width: 302,
             boxSizing: "border-box",
             padding: "14px 16px",
-            border: "1px solid #E9E9E9",
+            border: "1px solid var(--color-border)",
             borderRadius: 15,
-            background: "#FFFFFF",
-            boxShadow: "0px 4px 6.1px 0px rgba(0,0,0,0.09)",
+            background: "var(--color-bg)",
+            boxShadow: "var(--shadow-floating)",
             display: "flex",
             flexDirection: "column",
             gap: 12,
@@ -249,7 +249,7 @@ export function FilterQualityRisk({
               alignItems: "center",
               justifyContent: "space-between",
               paddingBottom: 8,
-              borderBottom: "1px solid #E9E9E9",
+              borderBottom: "1px solid var(--color-border)",
               width: "100%",
               boxSizing: "border-box",
             }}
@@ -260,7 +260,7 @@ export function FilterQualityRisk({
                 fontSize: 14,
                 fontWeight: 600,
                 lineHeight: "20px",
-                color: "#212121",
+                color: "var(--color-text)",
                 fontFamily: 'var(--font-body), sans-serif',
               }}
               data-node-id="I375:36379;375:36315"
@@ -277,9 +277,10 @@ export function FilterQualityRisk({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                border: "1px solid #E9E9E9",
+                border: "1px solid var(--color-border)",
                 borderRadius: 8,
-                background: "#FFFFFF",
+                background: "var(--color-surface)",
+                color: "var(--color-text)",
                 cursor: "pointer",
                 padding: 0,
               }}
@@ -288,7 +289,7 @@ export function FilterQualityRisk({
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
                 <path
                   d="M13.5 4.5L4.5 13.5M4.5 4.5L13.5 13.5"
-                  stroke="#212121"
+                  stroke="currentColor"
                   strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -304,7 +305,7 @@ export function FilterQualityRisk({
               flexDirection: "column",
               gap: 15,
               paddingBottom: 15,
-              borderBottom: "1px solid #E9E9E9",
+              borderBottom: "1px solid var(--color-border)",
               width: "100%",
               boxSizing: "border-box",
             }}
@@ -325,7 +326,7 @@ export function FilterQualityRisk({
                   fontSize: 12,
                   fontWeight: 400,
                   lineHeight: "18px",
-                  color: "#000000",
+                  color: "var(--color-text)",
                   fontFamily: 'var(--font-body), sans-serif',
                 }}
                 data-node-id="I375:36379;596:25716"
@@ -359,7 +360,7 @@ export function FilterQualityRisk({
                   fontSize: 12,
                   fontWeight: 400,
                   lineHeight: "18px",
-                  color: "#000000",
+                  color: "var(--color-text)",
                   fontFamily: 'var(--font-body), sans-serif',
                 }}
                 data-node-id="I375:36379;596:25652"
@@ -414,13 +415,13 @@ export function FilterQualityRisk({
                   data-node-id="I375:36379;375:36333"
                 >
                   <span
-                    style={{ fontWeight: 400, color: "#000000" }}
+                    style={{ fontWeight: 400, color: "var(--color-text-muted)" }}
                     data-node-id="I375:36379;375:36334"
                   >
                     Max Median Price
                   </span>
                   <span
-                    style={{ fontWeight: 700, color: "#212121" }}
+                    style={{ fontWeight: 700, color: "var(--color-text)" }}
                     data-node-id="I375:36379;375:36335"
                   >
                     ${draft.maximumMedianPrice.toFixed(1)}
@@ -447,7 +448,7 @@ export function FilterQualityRisk({
                     className="figma-range-slider"
                     data-property-type={propertyType}
                     style={{
-                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${pricePercent}%, #E9E9E9 ${pricePercent}%, #E9E9E9 100%)`,
+                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${pricePercent}%, var(--color-border) ${pricePercent}%, var(--color-border) 100%)`,
                     }}
                     aria-label="Max Median Price"
                   />
@@ -476,13 +477,13 @@ export function FilterQualityRisk({
                   data-node-id="I375:36379;375:36342"
                 >
                   <span
-                    style={{ fontWeight: 400, color: "#000000" }}
+                    style={{ fontWeight: 400, color: "var(--color-text-muted)" }}
                     data-node-id="I375:36379;375:36343"
                   >
                     IRSAD
                   </span>
                   <span
-                    style={{ fontWeight: 700, color: "#212121" }}
+                    style={{ fontWeight: 700, color: "var(--color-text)" }}
                     data-node-id="I375:36379;375:36344"
                   >
                     {draft.minimumSeifaDecile}
@@ -509,7 +510,7 @@ export function FilterQualityRisk({
                     className="figma-range-slider"
                     data-property-type={propertyType}
                     style={{
-                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${irsadPercent}%, #E9E9E9 ${irsadPercent}%, #E9E9E9 100%)`,
+                      background: `linear-gradient(to right, ${sliderActiveColor} 0%, ${sliderActiveColor} ${irsadPercent}%, var(--color-border) ${irsadPercent}%, var(--color-border) 100%)`,
                     }}
                     aria-label="IRSAD"
                   />
@@ -538,7 +539,7 @@ export function FilterQualityRisk({
               style={{
                 border: "none",
                 background: "transparent",
-                color: "#646464",
+                color: "var(--color-text-muted)",
                 fontSize: 12,
                 fontWeight: 500,
                 lineHeight: "16px",
@@ -563,7 +564,7 @@ export function FilterQualityRisk({
                 background: isUnits
                   ? "var(--color-secondary-900)"
                   : "var(--color-primary-900)",
-                color: "#FFFFFF",
+                color: "var(--color-neutral-50)",
                 borderRadius: 8,
                 border: "none",
                 minHeight: 24,
