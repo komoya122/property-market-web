@@ -65,6 +65,7 @@ export interface SuburbProfileData {
     ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
+    isStateFallback?: boolean;
     stateAvgTotal?: number | null;
     categories?: Array<{
       label: string;
