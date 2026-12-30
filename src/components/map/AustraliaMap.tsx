@@ -39,6 +39,9 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
   selectedState,
   onStateSelect,
   suburbs,
+  allSuburbs,
+  isLoadingData = false,
+  hasActiveFilters = false,
   selectedSuburb,
   hoveredLeaderboardState,
   onSuburbSelect,
@@ -282,12 +285,11 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
 
   // ── Misc Derived ─────────────────────────────────────────────
   const inspectionCardPosition = useMemo(() => {
-    const width = 312;
     return {
-      left: Math.max(8, canvasSize.width - width - 56),
+      left: 16,
       top: 16,
     };
-  }, [canvasSize.width]);
+  }, []);
 
   const suburbFeatures = useMemo(() => {
     if (!mapData) return [];
@@ -336,9 +338,19 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
     ? mapFeatureByCode.get(hoveredFeature.id) ?? null
     : null;
   const hoveredItem = hoveredSuburb ? itemForFeature(hoveredSuburb) : null;
-  const selectedStateHasPublishedData = suburbs.some(
+  const selectedStateHasPublishedData = stateSuburbs.some(
     (item) => item.dataStatus !== "not_published" && item.medianPrice != null,
   );
+  const unfilteredStateHasPublishedData = useMemo(() => {
+    if (!isStateSelected) return true;
+    const source = allSuburbs ?? suburbs;
+    return source.some(
+      (item) =>
+        item.state === selectedState &&
+        item.dataStatus !== "not_published" &&
+        item.medianPrice != null,
+    );
+  }, [allSuburbs, isStateSelected, selectedState, suburbs]);
   const legendMinimum = priceValues.length > 0 ? Math.min(...priceValues) : null;
   const legendMaximum = priceValues.length > 0 ? Math.max(...priceValues) : null;
 
@@ -784,9 +796,17 @@ export const AustraliaMap: React.FC<AustraliaMapProps> = ({
           />
         )}
 
-        {selectedState !== "All Australia" && !selectedStateHasPublishedData && (
-          <div style={{ position: "absolute", bottom: "var(--space-12)", left: "var(--space-12)" }}>
-            <MarketDataNotice state={selectedState} />
+        {selectedState !== "All Australia" && !isLoadingData && !selectedStateHasPublishedData && (
+          <div style={{ position: "absolute", bottom: "var(--space-12)", left: "var(--space-12)", zIndex: 8 }}>
+            {unfilteredStateHasPublishedData || hasActiveFilters ? (
+              <MarketDataNotice
+                state={selectedState}
+                status="No Matches"
+                message="No suburbs match the current filter criteria"
+              />
+            ) : (
+              <MarketDataNotice state={selectedState} />
+            )}
           </div>
         )}
       </div>

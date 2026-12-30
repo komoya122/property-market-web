@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { AustraliaState, PropertyType, SuburbLeaderboardItem } from "@/types/market";
 import { computeAustralianStateStats } from "@/lib/geo/stateStats";
 import { calculateCompositeScores } from "@/lib/geo/compositeScore";
-import type { QualityFilters } from "@/components/filters/FilterQualityRisk";
+import {
+  DEFAULT_QUALITY_FILTERS,
+  type QualityFilters,
+} from "@/components/filters/FilterQualityRisk";
 
 export interface ApiLeaderboardItem {
   rank: number;
@@ -39,6 +42,15 @@ export function filterQualitySuburbs(
   suburbs: SuburbLeaderboardItem[],
   qualityFilters: QualityFilters,
 ): SuburbLeaderboardItem[] {
+  const hasPriceFilter =
+    qualityFilters.maximumMedianPrice < DEFAULT_QUALITY_FILTERS.maximumMedianPrice;
+  const hasSeifaFilter =
+    qualityFilters.minimumSeifaDecile > DEFAULT_QUALITY_FILTERS.minimumSeifaDecile;
+  const selectedSuburbNames =
+    qualityFilters.suburbs && qualityFilters.suburbs.length > 0
+      ? new Set(qualityFilters.suburbs.map((name) => name.trim().toLowerCase()))
+      : null;
+
   return suburbs.filter((item) => {
     if (qualityFilters.observedOnly && item.dataStatus !== "published") return false;
     if (
@@ -48,10 +60,27 @@ export function filterQualitySuburbs(
       return false;
     }
     if (
+      selectedSuburbNames &&
+      !selectedSuburbNames.has(item.suburb.trim().toLowerCase())
+    ) {
+      return false;
+    }
+    if (hasPriceFilter) {
+      if (item.dataStatus === "not_published" || item.medianPrice == null) {
+        return false;
+      }
+      if (item.medianPrice > qualityFilters.maximumMedianPrice * 1_000_000) {
+        return false;
+      }
+    } else if (
       item.medianPrice != null &&
       item.medianPrice > qualityFilters.maximumMedianPrice * 1_000_000
     ) {
       return false;
+    }
+    if (hasSeifaFilter) {
+      if (item.seifaDecile == null) return false;
+      return item.seifaDecile >= qualityFilters.minimumSeifaDecile;
     }
     return (
       item.seifaDecile == null ||
@@ -114,6 +143,7 @@ export function useDashboardData({
 }: UseDashboardDataParams) {
   const [availableYears, setAvailableYears] = useState<string[]>([]);
   const [apiSuburbs, setApiSuburbs] = useState<SuburbLeaderboardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isServerError, setIsServerError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -144,6 +174,7 @@ export function useDashboardData({
 
   useEffect(() => {
     const controller = new AbortController();
+    setIsLoading(true);
     setApiError(null);
     setIsServerError(false);
     const loadLeaderboard = async () => {
@@ -239,11 +270,13 @@ export function useDashboardData({
 
         setApiSuburbs(rankedMapped);
         setApiError(null);
+        setIsLoading(false);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         console.error("Could not load suburb leaderboard:", error);
         setApiSuburbs([]);
         setApiError("Leaderboard data could not be loaded.");
+        setIsLoading(false);
       }
     };
 
@@ -283,6 +316,7 @@ export function useDashboardData({
   return {
     availableYears,
     apiSuburbs,
+    isLoading,
     apiError,
     isServerError,
     retryLoad: () => setReloadToken((prev) => prev + 1),

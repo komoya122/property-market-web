@@ -125,6 +125,8 @@ export function MapSuburbInspectionCard({
         top,
         display: "flex",
         width: 312,
+        maxHeight: "calc(100% - 32px)",
+        overflowY: "auto",
         flexDirection: "column",
         gap: 16,
         boxSizing: "border-box",
