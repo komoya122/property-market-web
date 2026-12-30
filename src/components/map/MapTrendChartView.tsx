@@ -31,7 +31,7 @@ const ALL_SERIES_CONFIG: StateSeriesConfig[] = [
     id: "AUS",
     label: "Australia",
     shortLabel: "Aus",
-    colorVar: "var(--color-neutral-900)",
+    colorVar: "var(--color-text)",
     isDashed: true,
     defaultActive: true,
   },
@@ -496,7 +496,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
   const accentColorVar =
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentBgVar =
-    propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   return (
     <div
@@ -518,7 +518,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          borderBottom: "1px solid var(--color-neutral-50)",
+          borderBottom: "1px solid var(--color-border)",
           padding: "var(--space-12) var(--space-24) var(--space-12)",
           gap: "var(--space-16)",
         }}
@@ -672,7 +672,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                           y1={y}
                           x2={plotWidth}
                           y2={y}
-                          stroke="var(--color-neutral-50)"
+                          stroke="var(--color-border)"
                           strokeWidth="1"
                         />
                       );
@@ -682,7 +682,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                       y1={plotHeight}
                       x2={plotWidth}
                       y2={plotHeight}
-                      stroke="var(--color-neutral-100)"
+                      stroke="var(--color-border)"
                       strokeWidth="1"
                     />
 
@@ -809,6 +809,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                     <div
                       style={{
                         background: "var(--color-neutral-900)",
+                        border: "1px solid var(--color-border)",
                         borderRadius: "var(--radius-card)",
                         padding: "8px 12px",
                         boxShadow: "var(--shadow-floating)",
@@ -824,7 +825,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                           paddingBottom: 4,
                           fontSize: "var(--font-size-10)",
                           fontWeight: "var(--font-weight-bold)",
-                          color: "var(--color-primary-contrast)",
+                          color: "var(--color-neutral-50)",
                         }}
                       >
                         {currentHoverTick.tooltipTitle}
@@ -843,7 +844,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                               justifyContent: "space-between",
                               gap: 10,
                               fontSize: "var(--font-size-10)",
-                              color: "var(--color-primary-contrast)",
+                              color: "var(--color-neutral-50)",
                             }}
                           >
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -854,7 +855,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                                   borderRadius: "var(--radius-full)",
                                   background:
                                     series.id === "AUS"
-                                      ? "var(--color-primary-contrast)"
+                                      ? "var(--color-neutral-50)"
                                       : series.colorVar,
                                   flexShrink: 0,
                                 }}
@@ -919,7 +920,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
         <aside
           style={{
             width: 204,
-            borderLeft: "1px solid var(--color-neutral-50)",
+            borderLeft: "1px solid var(--color-border)",
             paddingLeft: 14,
             display: "flex",
             flexDirection: "column",
@@ -993,7 +994,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                         height: 16,
                         borderRadius: "var(--radius-full)",
                         background: isActive ? series.colorVar : "transparent",
-                        border: isActive ? "none" : "1.5px solid var(--color-neutral-200)",
+                        border: isActive ? "none" : "1.5px solid var(--color-border)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -1005,7 +1006,7 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                           <path
                             d="M8.33 2.5L3.75 7.08L1.67 5"
-                            stroke="var(--color-primary-contrast)"
+                            stroke={series.id === "AUS" ? "var(--color-bg)" : "var(--color-neutral-50)"}
                             strokeWidth="1.25"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1019,10 +1020,10 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                         width: 12,
                         height: 2,
                         borderRadius: "var(--radius-full)",
-                        background: isActive ? series.colorVar : "var(--color-neutral-100)",
+                        background: isActive ? series.colorVar : "var(--color-border)",
                         borderTop:
                           series.isDashed && isActive
-                            ? "2px dashed var(--color-neutral-900)"
+                            ? "2px dashed var(--color-text)"
                             : undefined,
                         flexShrink: 0,
                         transition: "all var(--transition-fast)",
@@ -1059,8 +1060,8 @@ export const MapTrendChartView: React.FC<MapTrendChartViewProps> = ({
                           fontWeight: "var(--font-weight-bold)",
                           color:
                             data.yoy >= 0
-                              ? "var(--color-success-900)"
-                              : "var(--color-danger-900)",
+                              ? "var(--color-success)"
+                              : "var(--color-danger)",
                         }}
                       >
                         {data.yoy >= 0 ? `+${data.yoy}%` : `${data.yoy}%`}

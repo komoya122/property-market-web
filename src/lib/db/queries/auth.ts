@@ -1,4 +1,4 @@
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { appPreferences, appUsers } from "@/lib/db/schema";
 import type { UserRole } from "@/lib/auth/session";
@@ -50,6 +50,11 @@ export async function findUserByEmailOrUsername(
   const normalized = identifier.trim().toLowerCase();
   if (!normalized) return null;
 
+  const usernameCandidate =
+    normalized.startsWith("@") && !normalized.slice(1).includes("@")
+      ? normalized.slice(1)
+      : normalized;
+
   const rows = await db
     .select({
       id: appUsers.id,
@@ -62,7 +67,12 @@ export async function findUserByEmailOrUsername(
       createdAt: appUsers.createdAt,
     })
     .from(appUsers)
-    .where(or(eq(appUsers.email, normalized), eq(appUsers.username, normalized)))
+    .where(
+      or(
+        eq(sql`lower(${appUsers.email})`, normalized),
+        eq(sql`lower(${appUsers.username})`, usernameCandidate),
+      ),
+    )
     .limit(1);
 
   const row = rows[0];
@@ -99,6 +109,9 @@ export async function checkUserConflict(
   username: string,
   email: string,
 ): Promise<"username" | "email" | null> {
+  const normalizedUsername = username.trim().toLowerCase();
+  const normalizedEmail = email.trim().toLowerCase();
+
   const existing = await db
     .select({
       username: appUsers.username,
@@ -107,15 +120,15 @@ export async function checkUserConflict(
     .from(appUsers)
     .where(
       or(
-        eq(appUsers.username, username.trim().toLowerCase()),
-        eq(appUsers.email, email.trim().toLowerCase()),
+        eq(sql`lower(${appUsers.username})`, normalizedUsername),
+        eq(sql`lower(${appUsers.email})`, normalizedEmail),
       ),
     )
     .limit(2);
 
   for (const row of existing) {
-    if (row.email === email.trim().toLowerCase()) return "email";
-    if (row.username === username.trim().toLowerCase()) return "username";
+    if (row.email.toLowerCase() === normalizedEmail) return "email";
+    if (row.username.toLowerCase() === normalizedUsername) return "username";
   }
 
   return null;

@@ -36,17 +36,17 @@ const TIER_STYLES: Record<
       "var(--color-neutral-900)",
       "var(--color-neutral-900)",
       "var(--color-neutral-900)",
-      "var(--color-bg)",
-      "var(--color-bg)",
-      "var(--color-bg)",
+      "var(--color-neutral-50)",
+      "var(--color-neutral-50)",
+      "var(--color-neutral-50)",
     ],
     priceColor: [
       "var(--color-neutral-700)",
       "var(--color-neutral-700)",
       "var(--color-neutral-700)",
-      "var(--color-bg)",
-      "var(--color-bg)",
-      "var(--color-bg)",
+      "var(--color-neutral-50)",
+      "var(--color-neutral-50)",
+      "var(--color-neutral-50)",
     ],
   },
   units: {
@@ -65,8 +65,8 @@ const TIER_STYLES: Record<
       "var(--color-neutral-900)",
       "var(--color-neutral-900)",
       "var(--color-neutral-900)",
-      "var(--color-bg)",
-      "var(--color-bg)",
+      "var(--color-neutral-50)",
+      "var(--color-neutral-50)",
     ],
     priceColor: [
       "var(--color-neutral-700)",
@@ -134,7 +134,7 @@ export function MapSuburbTierPanel({
         gap: 8,
         overflow: "hidden",
         padding: 12,
-        border: `1px solid ${propertyType === "houses" ? "var(--color-neutral-100, #E0E5F0)" : "var(--color-neutral-50, #E9E9E9)"}`,
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         background: "var(--color-bg)",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
@@ -200,9 +200,9 @@ export function MapSuburbTierPanel({
                   padding: "6px 8px",
                   borderRadius: 6,
                   background: isUnpublished
-                    ? "var(--color-neutral-50)"
+                    ? "var(--color-surface)"
                     : design.background[tierIndex],
-                  color: isUnpublished ? "var(--color-neutral-700)" : design.color[tierIndex],
+                  color: isUnpublished ? "var(--color-text-muted)" : design.color[tierIndex],
                   fontWeight: 500,
                   whiteSpace: "nowrap",
                 }}
@@ -220,7 +220,7 @@ export function MapSuburbTierPanel({
                 <span
                   style={{
                     color: isUnpublished
-                      ? "var(--color-neutral-700)"
+                      ? "var(--color-text-muted)"
                       : design.priceColor[tierIndex],
                     fontSize: 10,
                     lineHeight: "16px",
@@ -247,7 +247,7 @@ export function MapSuburbTierPanel({
           overflow: "hidden",
           boxSizing: "border-box",
           padding: "6px 8px",
-          border: "1px solid var(--color-neutral-50)",
+          border: "1px solid var(--color-border)",
           borderRadius: 4,
           background: "var(--color-surface)",
           color: "var(--color-text-muted)",
@@ -256,7 +256,7 @@ export function MapSuburbTierPanel({
         }}
       >
         <span
-          style={{ color: "var(--color-neutral-700)", fontSize: 11, fontWeight: 500 }}
+          style={{ color: "var(--color-text-muted)", fontSize: 11, fontWeight: 500 }}
           data-node-id="188:2613"
         >
           {stateCode} State Median (Baseline)
@@ -277,8 +277,8 @@ export function MapSuburbTierPanel({
               stateYoyChange == null
                 ? "var(--color-text-muted)"
                 : stateYoyChange >= 0
-                  ? "var(--color-secondary-900)"
-                  : "var(--color-danger-900)",
+                  ? "var(--color-success)"
+                  : "var(--color-danger)",
             fontSize: 10,
             fontWeight: 700,
           }}

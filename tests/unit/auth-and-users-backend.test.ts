@@ -128,6 +128,15 @@ describe("Auth, Watchlist & Admin Validators (Zod)", () => {
     expect(
       loginSchema.parse({ identifier: "  Komoya_122 ", password: "secret" }),
     ).toEqual({ identifier: "komoya_122", password: "secret" });
+    expect(
+      loginSchema.parse({ identifier: "  @Komoya_122 ", password: "secret" }),
+    ).toEqual({ identifier: "komoya_122", password: "secret" });
+    expect(
+      loginSchema.parse({ username: "Komoya_122", password: "secret" }),
+    ).toEqual({ identifier: "komoya_122", password: "secret" });
+    expect(
+      loginSchema.parse({ email: "User@Example.com", password: "secret" }),
+    ).toEqual({ identifier: "user@example.com", password: "secret" });
 
     expect(
       watchlistCreateSchema.safeParse({ salCode2021: "13156", notes: "Watch" })

@@ -16,7 +16,7 @@ export const LandingCtaBanner: React.FC = () => (
           <p className={styles.ctaCopy}>
             Search any suburb and see prices, growth and scores in seconds.
           </p>
-          <Link href="/market" className={styles.whitePillBtn}>
+          <Link href="/login?next=%2Fmarket" className={styles.whitePillBtn}>
             <span>Explore the map</span>
             <span className={styles.btnArrowCircleOrange}>
               <ArrowRightIcon size={14} />

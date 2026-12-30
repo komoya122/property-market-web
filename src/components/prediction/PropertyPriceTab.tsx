@@ -32,11 +32,11 @@ export const PropertyPriceTab: React.FC<PropertyPriceTabProps> = ({
   const accentColor =
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentSoftBg =
-    propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
   const accentMidBg =
-    propertyType === "units" ? "var(--color-secondary-300)" : "var(--color-primary-400)";
+    propertyType === "units" ? "var(--color-secondary-500)" : "var(--color-primary-500)";
   const accentLightBg =
-    propertyType === "units" ? "var(--color-secondary-100)" : "var(--color-primary-100)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const estimate = useMemo(
     () => calculatePropertyEstimate(submittedForm),

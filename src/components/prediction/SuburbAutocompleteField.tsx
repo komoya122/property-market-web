@@ -125,7 +125,7 @@ export const SuburbAutocompleteField: React.FC<SuburbAutocompleteFieldProps> = (
     <div ref={containerRef} className={styles.fieldGroup}>
       <label className={styles.fieldLabel}>Suburb</label>
       <div className={styles.inputBox}>
-        <span style={{ color: "var(--color-neutral-400)", display: "flex" }}>
+        <span style={{ color: "var(--color-text-muted)", display: "flex" }}>
           <SearchIcon size={16} />
         </span>
         <input
@@ -156,7 +156,7 @@ export const SuburbAutocompleteField: React.FC<SuburbAutocompleteFieldProps> = (
             style={{
               border: "none",
               background: "transparent",
-              color: "var(--color-neutral-400)",
+              color: "var(--color-text-muted)",
               cursor: "pointer",
               padding: 0,
               fontSize: 15,
@@ -216,11 +216,11 @@ export const SuburbAutocompleteField: React.FC<SuburbAutocompleteFieldProps> = (
           )}
 
           {isLoading ? (
-            <div style={{ padding: "8px 12px", fontSize: "var(--font-size-12)", color: "var(--color-neutral-500)" }}>
+            <div style={{ padding: "8px 12px", fontSize: "var(--font-size-12)", color: "var(--color-text-muted)" }}>
               Searching suburbs...
             </div>
           ) : displayedOptions.length === 0 ? (
-            <div style={{ padding: "8px 12px", fontSize: "var(--font-size-12)", color: "var(--color-neutral-500)" }}>
+            <div style={{ padding: "8px 12px", fontSize: "var(--font-size-12)", color: "var(--color-text-muted)" }}>
               No matching suburbs found
             </div>
           ) : (
@@ -237,7 +237,7 @@ export const SuburbAutocompleteField: React.FC<SuburbAutocompleteFieldProps> = (
                   style={{
                     justifyContent: "space-between",
                     background: isHighlighted ? accentColor : "transparent",
-                    color: isHighlighted ? "var(--color-primary-contrast)" : "var(--color-text)",
+                    color: isHighlighted ? "var(--color-neutral-50)" : "var(--color-text)",
                   }}
                   onMouseEnter={() => setHoveredIdx(idx)}
                   onMouseLeave={() => setHoveredIdx(null)}

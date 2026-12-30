@@ -14,7 +14,7 @@ export const SuburbInfoIcon: React.FC<SuburbInfoIconProps> = ({ title }) => (
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
-      color: "var(--color-neutral-500)",
+      color: "var(--color-text-muted)",
       flexShrink: 0,
     }}
   >

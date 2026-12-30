@@ -91,13 +91,13 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
   const accentColor =
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentSoftBg =
-    propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
   const accentLightBg =
-    propertyType === "units" ? "var(--color-secondary-200)" : "var(--color-primary-200)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const cardStyle: React.CSSProperties = {
     background: "var(--color-bg)",
-    border: "1px solid var(--color-neutral-50)",
+    border: "1px solid var(--color-border)",
     borderRadius: "var(--radius-card)",
     padding: "17px",
     display: "flex",
@@ -138,7 +138,7 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
               fontFamily: "var(--font-body)",
               fontSize: "var(--font-size-12)",
               lineHeight: "var(--line-height-18)",
-              color: "var(--color-neutral-500)",
+              color: "var(--color-text-muted)",
             }}
             data-node-id="858:27993"
           >
@@ -218,8 +218,8 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
                   stats.avgYoy == null
                     ? "var(--color-text-muted)"
                     : stats.avgYoy >= 0
-                      ? "var(--color-success-900)"
-                      : "var(--color-danger-900)",
+                      ? "var(--color-success)"
+                      : "var(--color-danger)",
               }}
             >
               {stats.avgYoy == null
@@ -343,7 +343,7 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
               {stats.avgYield != null ? `${stats.avgYield.toFixed(2)}%` : "—"}
             </div>
 
-            <div style={{ fontSize: "var(--font-size-12)", color: "var(--color-success-900)" }}>
+            <div style={{ fontSize: "var(--font-size-12)", color: "var(--color-success)" }}>
               Average rental return
             </div>
           </div>
@@ -356,7 +356,7 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
                   width: 6,
                   height: h,
                   borderRadius: 3,
-                  background: i >= 3 ? "var(--color-secondary-900)" : "var(--color-secondary-200)",
+                  background: i >= 3 ? "var(--color-secondary-900)" : "var(--color-success-bg)",
                 }}
               />
             ))}
@@ -411,7 +411,7 @@ export const MarketSummaryCards: React.FC<MarketSummaryCardsProps> = ({
               padding: "4px 8px",
               borderRadius: "var(--radius-input)",
               background: "var(--color-success-bg)",
-              color: "var(--color-success-900)",
+              color: "var(--color-success)",
               fontSize: "var(--font-size-12)",
               fontWeight: "var(--font-weight-semibold)",
               fontVariantNumeric: "tabular-nums",

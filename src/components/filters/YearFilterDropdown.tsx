@@ -140,12 +140,12 @@ export function YearFilterDropdown({
             const selected = year === value;
             const activeBg =
               propertyType === "units"
-                ? "var(--color-secondary-50)"
-                : "var(--color-primary-50)";
+                ? "var(--color-success-bg)"
+                : "var(--color-table-row-selected)";
             const activeColor =
               propertyType === "units"
-                ? "var(--color-secondary-900)"
-                : "var(--color-primary-900)";
+                ? "var(--color-success)"
+                : "var(--color-primary)";
 
             return (
               <li key={year} role="option" aria-selected={selected}>

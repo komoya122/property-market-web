@@ -31,7 +31,7 @@ export const LandingAboutStats: React.FC = () => (
             readable view, so buyers, investors and agents can compare markets without wading
             through spreadsheets.
           </p>
-          <Link href="/market" className={styles.darkPillBtn}>
+          <Link href="/login?next=%2Fmarket" className={styles.darkPillBtn}>
             <span>Learn more about us</span>
             <span className={styles.btnArrowCircleLight}>
               <ArrowRightIcon size={14} />

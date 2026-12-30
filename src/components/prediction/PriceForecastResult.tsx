@@ -50,7 +50,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
             <span style={{ fontSize: "var(--font-size-24)", fontWeight: 700, color: "var(--color-text)" }}>
               {formatCurrencyCompact(forecastModel.lastForecast.mid)}
             </span>
-            <span style={{ fontSize: "var(--font-size-12)", fontWeight: 700, color: "var(--color-success-900)" }}>
+            <span style={{ fontSize: "var(--font-size-12)", fontWeight: 700, color: "var(--color-success)" }}>
               ▲ +{forecastModel.cagrPct}% p.a.
             </span>
           </div>
@@ -68,7 +68,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
       <ForecastLineChart forecastModel={forecastModel} accentColor={accentColor} />
 
       {/* Compact Yearly Table */}
-      <div style={{ borderTop: "1px solid var(--color-neutral-50)", overflowX: "auto" }}>
+      <div style={{ borderTop: "1px solid var(--color-border)", overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
           <thead>
             <tr>
@@ -76,10 +76,10 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                 style={{
                   textAlign: "left",
                   padding: "9px 10px 10px 4px",
-                  borderBottom: "1px solid var(--color-neutral-50)",
+                  borderBottom: "1px solid var(--color-border)",
                   fontSize: 11.5,
                   fontWeight: 600,
-                  color: "var(--color-neutral-600)",
+                  color: "var(--color-text-muted)",
                 }}
               >
                 Year
@@ -90,10 +90,10 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                   style={{
                     textAlign: "right",
                     padding: "9px 10px 10px",
-                    borderBottom: "1px solid var(--color-neutral-50)",
+                    borderBottom: "1px solid var(--color-border)",
                     fontSize: 11.5,
                     fontWeight: 600,
-                    color: "var(--color-neutral-600)",
+                    color: "var(--color-text-muted)",
                   }}
                 >
                   {col}
@@ -107,7 +107,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                 <td
                   style={{
                     padding: "9px 10px 10px 4px",
-                    borderBottom: "1px solid var(--color-surface)",
+                    borderBottom: "1px solid var(--color-border)",
                     fontSize: "var(--font-size-14)",
                     fontWeight: 500,
                     color: "var(--color-text)",
@@ -119,7 +119,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                   style={{
                     textAlign: "right",
                     padding: "9px 10px 10px",
-                    borderBottom: "1px solid var(--color-surface)",
+                    borderBottom: "1px solid var(--color-border)",
                     fontSize: "var(--font-size-14)",
                     fontWeight: 500,
                     color: "var(--color-text)",
@@ -131,7 +131,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                   style={{
                     textAlign: "right",
                     padding: "9px 10px 10px",
-                    borderBottom: "1px solid var(--color-surface)",
+                    borderBottom: "1px solid var(--color-border)",
                     fontSize: "var(--font-size-14)",
                     fontWeight: 500,
                     color: "var(--color-text)",
@@ -143,7 +143,7 @@ export const PriceForecastResult: React.FC<PriceForecastResultProps> = ({
                   style={{
                     textAlign: "right",
                     padding: "9px 10px 10px",
-                    borderBottom: "1px solid var(--color-surface)",
+                    borderBottom: "1px solid var(--color-border)",
                     fontSize: "var(--font-size-14)",
                     fontWeight: 500,
                     color: "var(--color-text)",

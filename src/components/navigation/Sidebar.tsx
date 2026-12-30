@@ -156,8 +156,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       : "var(--color-primary-900, #F46523)";
   const accentSoftBg =
     propertyType === "units"
-      ? "var(--color-secondary-50)"
-      : "var(--color-primary-50)";
+      ? "var(--color-success-bg)"
+      : "var(--color-table-row-selected)";
   const accentContrast =
     propertyType === "units"
       ? "var(--color-secondary-contrast, #FFFFFF)"
@@ -287,8 +287,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           width: isExpanded ? "var(--sidebar-expanded-width, 248px)" : "var(--sidebar-collapsed-width, 60px)",
           height: "calc(100vh - 48px)",
           minHeight: 640,
-          background: "var(--color-bg, #FFFFFF)",
-          border: "1px solid var(--color-neutral-50, #E9E9E9)",
+          background: "var(--color-bg)",
+          border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-card, 10px)",
           boxShadow: isExpanded ? "var(--shadow-floating)" : "var(--shadow-xs)",
           display: "flex",
@@ -441,7 +441,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         ? accentColor
                         : isHovered
                           ? "var(--color-text)"
-                          : "var(--color-neutral-500)",
+                          : "var(--color-text-muted)",
                       transition: "background var(--transition-fast), color var(--transition-fast)",
                       cursor: "pointer",
                     }}
@@ -489,8 +489,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         left: 48,
                         top: "50%",
                         transform: "translateY(-50%)",
-                        background: "var(--color-neutral-900, #212121)",
-                        color: "var(--color-primary-contrast, #FFFFFF)",
+                        background: "var(--color-neutral-900)",
+                        color: "var(--color-neutral-50)",
+                        border: "1px solid var(--color-border)",
                         padding: "6px 12px",
                         borderRadius: "var(--radius-input, 6px)",
                         fontSize: "var(--font-size-12, 0.75rem)",
@@ -516,7 +517,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           style={{
             display: "flex",
             flexDirection: "column",
-            borderTop: "1px solid var(--color-neutral-100, #D3D3D3)",
+            borderTop: "1px solid var(--color-border)",
             paddingTop: 12,
             gap: 10,
             width: "100%",
@@ -629,8 +630,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     left: 48,
                     top: "50%",
                     transform: "translateY(-50%)",
-                    background: "var(--color-neutral-900, #212121)",
-                    color: "var(--color-primary-contrast, #FFFFFF)",
+                    background: "var(--color-neutral-900)",
+                    color: "var(--color-neutral-50)",
+                    border: "1px solid var(--color-border)",
                     padding: "6px 12px",
                     borderRadius: "var(--radius-input, 6px)",
                     fontSize: "var(--font-size-12, 0.75rem)",
@@ -654,9 +656,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 width: 38,
                 height: 38,
                 borderRadius: "var(--radius-input, 8px)",
-                border: "1px solid var(--color-neutral-100, #D3D3D3)",
-                background: "var(--color-bg, #FFFFFF)",
-                color: "var(--color-neutral-600, #646464)",
+                border: "1px solid var(--color-border)",
+                background: "var(--color-bg)",
+                color: "var(--color-text-muted)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

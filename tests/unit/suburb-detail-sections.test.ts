@@ -178,4 +178,31 @@ describe("Suburb Detail Page 9 Figma Section Components", () => {
     expect(crime).toContain("Crime rate per 1,000");
     expect(crime).toContain("Assault");
   });
+
+  it("ensures 12-month outlook maintains Low <= Mid <= High even with high YoY growth", () => {
+    const highGrowthMarkup = renderToStaticMarkup(
+      React.createElement(SuburbOverviewSection, {
+        data: {
+          ...SAMPLE_PROFILE,
+          marketProfile: {
+            ...SAMPLE_PROFILE.marketProfile,
+            propertyType: "units",
+            medianPrice: 1_645_000,
+            priceChange12mPct: 14.3,
+          },
+        },
+        propertyType: "units",
+        onPropertyTypeChange: () => {},
+        onViewOnMap: () => {},
+      }),
+    );
+
+    // Mid = round(1,645,000 * 1.143) = 1,880,235 -> $1.88m
+    // Low = round(1,880,235 * 0.93) = 1,748,619 -> $1.75m
+    // High = round(1,880,235 * 1.07) = 2,011,851 -> $2.01m
+    expect(highGrowthMarkup).toContain("$1.75m");
+    expect(highGrowthMarkup).toContain("$1.88m");
+    expect(highGrowthMarkup).toContain("$2.01m");
+    expect(highGrowthMarkup).toContain("left:50%");
+  });
 });

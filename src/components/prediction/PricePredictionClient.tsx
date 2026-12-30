@@ -81,7 +81,7 @@ export const PricePredictionClient: React.FC<PricePredictionClientProps> = ({
   const accentColor =
     propertyType === "units" ? "var(--color-secondary-900)" : "var(--color-primary-900)";
   const accentSoftBg =
-    propertyType === "units" ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+    propertyType === "units" ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const handlePropertyTypeChange = (nextType: PropertyType) => {
     setPropertyType(nextType);

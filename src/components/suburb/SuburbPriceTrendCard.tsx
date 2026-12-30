@@ -26,7 +26,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
 
   const isUnits = propertyType === "units";
   const accentColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
-  const accentSoftBg = isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+  const accentSoftBg = isUnits ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
 
   const currentMedian = data.marketProfile.medianPrice ?? 862_000;
   const latestMetroFromDb =
@@ -103,7 +103,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
       data-node-id="813:27468"
       style={{
         background: "var(--color-bg)",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: 20,
         display: "flex",
@@ -116,32 +116,32 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div style={{ display: "flex", gap: 24, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-neutral-600)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-text-muted)" }}>
               <span style={{ width: 8, height: 8, borderRadius: 9999, background: accentColor }} />
               Median price
             </span>
-            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-text)" }}>
               {formatCompactAud(currentMedian)}
             </strong>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-neutral-600)" }}>
-              <span style={{ width: 8, height: 8, borderRadius: 9999, background: "var(--color-neutral-900)" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--color-text-muted)" }}>
+              <span style={{ width: 8, height: 8, borderRadius: 9999, background: "var(--color-text)" }} />
               {metroLabel}
             </span>
-            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+            <strong style={{ fontSize: 20, fontWeight: 700, color: "var(--color-text)" }}>
               {formatCompactAud(metroMedian)}
             </strong>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "var(--color-neutral-600)" }}>Growth p.a. (5y)</span>
+            <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>Growth p.a. (5y)</span>
             <strong
               style={{
                 fontSize: 20,
                 fontWeight: 700,
-                color: growthPa >= 0 ? "var(--color-success-900)" : "var(--color-danger-900)",
+                color: growthPa >= 0 ? "var(--color-success)" : "var(--color-danger)",
               }}
             >
               {growthPa >= 0 ? "▲ +" : "▼ "}
@@ -163,7 +163,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
                   borderRadius: 6,
                   border: "none",
                   background: active ? accentSoftBg : "transparent",
-                  color: active ? accentColor : "var(--color-neutral-500)",
+                  color: active ? accentColor : "var(--color-text-muted)",
                   fontSize: 12,
                   fontWeight: 500,
                   cursor: "pointer",
@@ -179,7 +179,12 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
 
       {/* Chart */}
       <div style={{ position: "relative", width: "100%", marginTop: "auto" }}>
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ display: "block", height: "auto", maxHeight: 230, overflow: "visible" }}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          width="100%"
+          style={{ display: "block", height: "auto", maxHeight: 230, overflow: "visible" }}
+          onMouseLeave={() => setHoverIdx(null)}
+        >
           <defs>
             <linearGradient id="suburbPriceGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={accentColor} stopOpacity="0.16" />
@@ -192,8 +197,8 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
             const val = maxVal - (maxVal - minVal) * t;
             return (
               <g key={i}>
-                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-neutral-50)" strokeWidth="1" />
-                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-neutral-400)">
+                <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--color-border)" strokeWidth="1" />
+                <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-text-muted)">
                   {formatCompactAud(val)}
                 </text>
               </g>
@@ -202,7 +207,7 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
 
           <path d={suburbArea} fill="url(#suburbPriceGrad)" />
           <path d={suburbLine} fill="none" stroke={accentColor} strokeWidth="2.2" />
-          <path d={metroLine} fill="none" stroke="var(--color-neutral-900)" strokeWidth="1.8" />
+          <path d={metroLine} fill="none" stroke="var(--color-text)" strokeWidth="1.8" />
 
           {hoverIdx !== null && (
             <line
@@ -210,48 +215,51 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
               y1={pad.top}
               x2={activeX}
               y2={pad.top + plotH}
-              stroke="var(--color-neutral-300, #bdbdbd)"
+              stroke="var(--color-border)"
               strokeDasharray="3 3"
             />
           )}
 
-          {series.map((p, i) => (
-            <g key={p.year}>
-              {hoverIdx === i && (
-                <>
-                  <circle
-                    cx={toX(i)}
-                    cy={toY(p.suburb)}
-                    r={5}
-                    fill={accentColor}
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                  />
-                  <circle
-                    cx={toX(i)}
-                    cy={toY(p.metro)}
-                    r={5}
-                    fill="var(--color-neutral-900)"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                  />
-                </>
-              )}
-              <text x={toX(i)} y={height - 6} textAnchor="middle" fontSize="10" fill="var(--color-neutral-400)">
-                {p.year}
-              </text>
-              <rect
-                x={toX(i) - 24}
-                y={pad.top}
-                width={48}
-                height={plotH}
-                fill="transparent"
-                style={{ cursor: "pointer" }}
-                onMouseEnter={() => setHoverIdx(i)}
-                onMouseLeave={() => setHoverIdx(null)}
-              />
-            </g>
-          ))}
+          {series.map((p, i) => {
+            const bandStart = i === 0 ? pad.left : (toX(i - 1) + toX(i)) / 2;
+            const bandEnd = i === series.length - 1 ? width - pad.right : (toX(i) + toX(i + 1)) / 2;
+            return (
+              <g key={p.year}>
+                {hoverIdx === i && (
+                  <>
+                    <circle
+                      cx={toX(i)}
+                      cy={toY(p.suburb)}
+                      r={5}
+                      fill={accentColor}
+                      stroke="var(--color-bg)"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx={toX(i)}
+                      cy={toY(p.metro)}
+                      r={5}
+                      fill="var(--color-text)"
+                      stroke="var(--color-bg)"
+                      strokeWidth="2"
+                    />
+                  </>
+                )}
+                <text x={toX(i)} y={height - 6} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">
+                  {p.year}
+                </text>
+                <rect
+                  x={bandStart}
+                  y={pad.top}
+                  width={Math.max(24, bandEnd - bandStart)}
+                  height={plotH}
+                  fill="transparent"
+                  style={{ cursor: "pointer" }}
+                  onMouseEnter={() => setHoverIdx(i)}
+                />
+              </g>
+            );
+          })}
         </svg>
 
         {hoverIdx !== null && activePoint && (
@@ -261,31 +269,31 @@ export const SuburbPriceTrendCard: React.FC<SuburbSectionBaseProps> = ({
               right: 16,
               bottom: 34,
               background: "var(--color-bg)",
-              border: "1px solid var(--color-neutral-50)",
+              border: "1px solid var(--color-border)",
               borderRadius: 10,
               padding: "10px 12px",
-              boxShadow: "0px 4px 10px rgba(0,0,0,0.08)",
+              boxShadow: "var(--shadow-floating)",
               fontSize: 12,
               minWidth: 175,
               pointerEvents: "none",
             }}
           >
-            <div style={{ fontWeight: 600, color: "var(--color-neutral-900)", marginBottom: 8 }}>
+            <div style={{ fontWeight: 600, color: "var(--color-text)", marginBottom: 8 }}>
               {activePoint.year}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 6 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-text-muted)" }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: accentColor, flexShrink: 0 }} />
                 Median Price
               </span>
-              <strong style={{ color: "var(--color-neutral-900)" }}>{formatCompactAud(activePoint.suburb)}</strong>
+              <strong style={{ color: "var(--color-text)" }}>{formatCompactAud(activePoint.suburb)}</strong>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-neutral-600)" }}>
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: "var(--color-neutral-900)", flexShrink: 0 }} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--color-text-muted)" }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: "var(--color-text)", flexShrink: 0 }} />
                 {metroLabel}
               </span>
-              <strong style={{ color: "var(--color-neutral-900)" }}>{formatCompactAud(activePoint.metro)}</strong>
+              <strong style={{ color: "var(--color-text)" }}>{formatCompactAud(activePoint.metro)}</strong>
             </div>
           </div>
         )}

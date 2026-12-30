@@ -32,7 +32,7 @@ export const StateSegmentedField: React.FC<StateSegmentedFieldProps> = ({
             className={styles.statePill}
             style={{
               background: isActive ? accentColor : "transparent",
-              color: isActive ? "var(--color-primary-contrast)" : "var(--color-neutral-500)",
+              color: isActive ? "var(--color-neutral-50)" : "var(--color-text-muted)",
             }}
             onClick={() => onSelect(isActive ? "" : st.code)}
           >

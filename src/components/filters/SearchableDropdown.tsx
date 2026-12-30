@@ -233,10 +233,10 @@ export function SearchableDropdown({
           justifyContent: "space-between",
           gap: 8,
           padding: "0 12px",
-          border: "1px solid var(--color-border, #E9E9E9)",
+          border: "1px solid var(--color-border)",
           borderRadius: 8,
-          background: disabled ? "var(--color-neutral-50, #F4F5FA)" : "var(--color-bg, #FFFFFF)",
-          color: disabled ? "var(--color-text-muted, #909090)" : "var(--color-text, #212121)",
+          background: disabled ? "var(--color-surface)" : "var(--color-bg)",
+          color: disabled ? "var(--color-text-muted)" : "var(--color-text)",
           cursor: disabled ? "not-allowed" : "pointer",
           opacity: disabled ? 0.7 : 1,
           fontFamily: 'var(--font-body), sans-serif',
@@ -281,7 +281,7 @@ export function SearchableDropdown({
               whiteSpace: "nowrap",
               fontSize: 14,
               fontWeight: 500,
-              color: hasSelection && !disabled ? "var(--color-text, #212121)" : "var(--color-text-muted, #909090)",
+              color: hasSelection && !disabled ? "var(--color-text)" : "var(--color-text-muted)",
             }}
           >
             {displayLabel}
@@ -295,11 +295,11 @@ export function SearchableDropdown({
                 padding: "1px 6px",
                 borderRadius: 10,
                 background: isUnits
-                  ? "var(--color-secondary-50)"
-                  : "var(--color-primary-50)",
+                  ? "var(--color-success-bg)"
+                  : "var(--color-table-row-selected)",
                 color: isUnits
-                  ? "var(--color-secondary-900)"
-                  : "var(--color-primary-900)",
+                  ? "var(--color-success)"
+                  : "var(--color-primary)",
                 fontSize: 11,
                 fontWeight: 700,
                 lineHeight: "14px",
@@ -329,7 +329,7 @@ export function SearchableDropdown({
           <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
             <path
               d="M1 1L5 5L9 1"
-              stroke="#212121"
+              stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -349,10 +349,10 @@ export function SearchableDropdown({
             width: "100%",
             minWidth: minMenuWidth,
             padding: 4,
-            border: "1px solid #E9E9E9",
+            border: "1px solid var(--color-border)",
             borderRadius: 8,
-            background: "#FFFFFF",
-            boxShadow: "0px 4px 6.1px 0px rgba(0, 0, 0, 0.09)",
+            background: "var(--color-bg)",
+            boxShadow: "var(--shadow-floating)",
             boxSizing: "border-box",
             display: "flex",
             flexDirection: "column",
@@ -370,9 +370,9 @@ export function SearchableDropdown({
               gap: 8,
               height: 32,
               padding: "0 12px",
-              border: "1px solid #E9E9E9",
+              border: "1px solid var(--color-border)",
               borderRadius: 8,
-              background: "#FFFFFF",
+              background: "var(--color-surface)",
               boxSizing: "border-box",
               flexShrink: 0,
               marginBottom: 4,
@@ -394,8 +394,8 @@ export function SearchableDropdown({
               data-name="icon/search"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="7" cy="7" r="4.5" stroke="#909090" strokeWidth="1.5" />
-                <path d="M10.5 10.5L14 14" stroke="#909090" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="7" cy="7" r="4.5" stroke="var(--color-text-muted)" strokeWidth="1.5" />
+                <path d="M10.5 10.5L14 14" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </div>
 
@@ -414,7 +414,7 @@ export function SearchableDropdown({
                 fontSize: 14,
                 lineHeight: "20px",
                 fontFamily: 'var(--font-body), sans-serif',
-                color: "#212121",
+                color: "var(--color-text)",
                 padding: 0,
               }}
               aria-label={searchPlaceholder}
@@ -431,7 +431,7 @@ export function SearchableDropdown({
                 style={{
                   border: "none",
                   background: "transparent",
-                  color: "#909090",
+                  color: "var(--color-text-muted)",
                   cursor: "pointer",
                   padding: 2,
                   display: "flex",
@@ -464,7 +464,7 @@ export function SearchableDropdown({
                   fontSize: 14,
                   lineHeight: "20px",
                   fontFamily: 'var(--font-body), sans-serif',
-                  color: "#909090",
+                  color: "var(--color-text-muted)",
                   textAlign: "center",
                 }}
               >
@@ -496,7 +496,7 @@ export function SearchableDropdown({
                       background: isHovered
                         ? (isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)")
                         : "transparent",
-                      color: isHovered ? "#FFFFFF" : "#212121",
+                      color: isHovered ? "var(--color-neutral-50)" : "var(--color-text)",
                       fontWeight: isSelected ? 600 : 400,
                       fontSize: 14,
                       lineHeight: "20px",
@@ -538,10 +538,10 @@ export function SearchableDropdown({
                             d="M3.5 8.5L6.5 11.5L12.5 4.5"
                             stroke={
                               isHovered
-                                ? "#FFFFFF"
+                                ? "var(--color-neutral-50)"
                                 : (isUnits
-                                    ? "var(--color-secondary-900)"
-                                    : "var(--color-primary-900)")
+                                    ? "var(--color-success)"
+                                    : "var(--color-primary)")
                             }
                             strokeWidth="1.75"
                             strokeLinecap="round"

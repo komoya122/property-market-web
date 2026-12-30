@@ -30,10 +30,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
 }) => {
   const isUnits = propertyType === "units";
   const accentColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
-  const accentSoftBg = isUnits ? "var(--color-secondary-50)" : "var(--color-primary-50)";
+  const accentSoftBg = isUnits ? "var(--color-success-bg)" : "var(--color-table-row-selected)";
   const heroGradient = isUnits
-    ? "linear-gradient(138deg, var(--color-secondary-100, #d4ece9) 0%, var(--color-bg, #ffffff) 55%)"
-    : "linear-gradient(138deg, var(--color-primary-100, #fde0d3) 0%, var(--color-bg, #ffffff) 55%)";
+    ? "linear-gradient(138deg, var(--color-success-bg) 0%, var(--color-bg) 55%)"
+    : "linear-gradient(138deg, var(--color-table-row-selected) 0%, var(--color-bg) 55%)";
 
   const { identity, marketProfile, demographics, dataQuality } = data;
   const metroName = METRO_BY_STATE[identity.stateCode] ?? identity.stateName;
@@ -47,15 +47,19 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
   const propMarkScore = dataQuality?.score ?? (isPublished ? 83 : 42);
   const yoyPct = marketProfile.priceChange12mPct;
 
-  const lowOutlook = medianPrice ? Math.round(medianPrice * 0.93) : null;
   const midOutlook = medianPrice ? Math.round(medianPrice * (1 + (yoyPct ?? 1.3) / 100)) : null;
-  const highOutlook = medianPrice ? Math.round(medianPrice * 1.1) : null;
+  const lowOutlook = midOutlook != null ? Math.round(midOutlook * 0.93) : null;
+  const highOutlook = midOutlook != null ? Math.round(midOutlook * 1.07) : null;
+  const midPct =
+    lowOutlook != null && midOutlook != null && highOutlook != null && highOutlook > lowOutlook
+      ? Math.max(6, Math.min(94, ((midOutlook - lowOutlook) / (highOutlook - lowOutlook)) * 100))
+      : 50;
 
   const residents = demographics?.usualResidentPop;
 
   const kpiCardStyle: React.CSSProperties = {
     background: "var(--color-bg)",
-    border: "1px solid var(--color-neutral-50)",
+    border: "1px solid var(--color-border)",
     borderRadius: 10,
     padding: 17,
     display: "flex",
@@ -81,11 +85,11 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
       aria-label="Suburb overview"
       data-node-id="808:27245"
       style={{
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: 25,
         backgroundImage: heroGradient,
-        boxShadow: "0px 1px 1.5px rgba(33, 33, 33, 0.04)",
+        boxShadow: "var(--shadow-xs)",
         display: "flex",
         flexDirection: "column",
         gap: 16,
@@ -112,7 +116,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
                 fontSize: 32,
                 fontWeight: 700,
                 lineHeight: 1.3,
-                color: "var(--color-neutral-900)",
+                color: "var(--color-text)",
               }}
             >
               {identity.suburbName}
@@ -126,7 +130,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               alignItems: "center",
               gap: 16,
               fontSize: 14,
-              color: "var(--color-neutral-600)",
+              color: "var(--color-text-muted)",
             }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -174,7 +178,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               height: 32,
               padding: 4,
               borderRadius: 8,
-              border: "1px solid var(--color-neutral-50)",
+              border: "1px solid var(--color-border)",
               background: "var(--color-bg)",
             }}
           >
@@ -190,7 +194,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
                     borderRadius: 4,
                     border: "none",
                     background: active ? accentColor : "transparent",
-                    color: active ? "#ffffff" : "var(--color-neutral-500)",
+                    color: active ? "#FFFFFF" : "var(--color-text-muted)",
                     fontSize: 12,
                     fontWeight: active ? 600 : 500,
                     lineHeight: "16px",
@@ -213,9 +217,9 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               height: 34,
               padding: "0 13px",
               borderRadius: 10,
-              border: "1px solid var(--color-neutral-50)",
+              border: "1px solid var(--color-border)",
               background: "var(--color-bg)",
-              color: "var(--color-neutral-900)",
+              color: "var(--color-text)",
               fontSize: 13,
               fontWeight: 500,
               cursor: "pointer",
@@ -243,7 +247,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         {/* 1. Median price */}
         <div style={kpiCardStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Median price</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Median price</span>
             <span style={kpiIconWrapStyle} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
@@ -251,7 +255,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {formatCompactAud(medianPrice)}
           </strong>
           <span
@@ -260,10 +264,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               fontWeight: 500,
               color:
                 yoyPct == null
-                  ? "var(--color-neutral-500)"
+                  ? "var(--color-text-muted)"
                   : yoyPct >= 0
-                    ? "var(--color-success-900)"
-                    : "var(--color-danger-900)",
+                    ? "var(--color-success)"
+                    : "var(--color-danger)",
             }}
           >
             {yoyPct != null ? `${yoyPct >= 0 ? "+" : ""}${yoyPct.toFixed(1)}% YoY` : "No YoY data"}
@@ -273,7 +277,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         {/* 2. Weekly rent */}
         <div style={kpiCardStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Weekly rent</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Weekly rent</span>
             <span style={kpiIconWrapStyle} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="7.5" cy="15.5" r="5.5" />
@@ -282,10 +286,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {formatWholeAud(weeklyRent)}
           </strong>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success-900)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success)" }}>
             Median asking rent
           </span>
         </div>
@@ -293,7 +297,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         {/* 3. Gross yield */}
         <div style={kpiCardStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Gross yield</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Gross yield</span>
             <span style={kpiIconWrapStyle} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="19" y1="5" x2="5" y2="19" />
@@ -302,10 +306,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {grossYield != null ? `${grossYield.toFixed(1)}%` : "—"}
           </strong>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success-900)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success)" }}>
             {grossYield != null && grossYield >= 4 ? "Above metro avg" : "Metro benchmark"}
           </span>
         </div>
@@ -313,17 +317,17 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         {/* 4. Vacancy */}
         <div style={kpiCardStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Vacancy</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Vacancy</span>
             <span style={kpiIconWrapStyle} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {vacancyRate.toFixed(1)}%
           </strong>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>
             Balanced market
           </span>
         </div>
@@ -331,7 +335,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         {/* 5. Days on market */}
         <div style={kpiCardStyle}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Days on market</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Days on market</span>
             <span style={kpiIconWrapStyle} aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" />
@@ -339,10 +343,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {daysOnMarket}
           </strong>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success-900)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-success)" }}>
             {marketProfile.salesVolume != null ? `${marketProfile.salesVolume} annual sales` : "Active turnover"}
           </span>
         </div>
@@ -356,7 +360,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Score</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Score</span>
             <span
               style={{
                 ...kpiIconWrapStyle,
@@ -369,10 +373,10 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               </svg>
             </span>
           </div>
-          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-neutral-900)", fontVariantNumeric: "tabular-nums" }}>
+          <strong style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, color: "var(--color-text)", fontVariantNumeric: "tabular-nums" }}>
             {propMarkScore} / 100
           </strong>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>
             PropMark score
           </span>
         </div>
@@ -382,7 +386,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
       <div
         data-node-id="808:27374"
         style={{
-          borderTop: "1px solid var(--color-neutral-100, #d3d3d3)",
+          borderTop: "1px solid var(--color-border)",
           paddingTop: 13,
           display: "flex",
           flexWrap: "wrap",
@@ -396,30 +400,37 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
             <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
             <polyline points="17 6 23 6 23 12" />
           </svg>
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>
             12-month outlook
           </span>
         </div>
 
         <div style={{ flex: "1 1 320px", maxWidth: 680, display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>Low</span>
-              <strong style={{ fontSize: 14, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr auto 1fr",
+              alignItems: "baseline",
+              gap: 16,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6, justifySelf: "start" }}>
+              <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>Low</span>
+              <strong style={{ fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>
                 {formatCompactAud(lowOutlook)}
               </strong>
             </div>
 
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6, justifySelf: "center" }}>
               <span style={{ fontSize: 12, fontWeight: 500, color: accentColor }}>Mid</span>
               <strong style={{ fontSize: 18, fontWeight: 700, color: accentColor }}>
                 {formatCompactAud(midOutlook)}
               </strong>
             </div>
 
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-neutral-500)" }}>High</span>
-              <strong style={{ fontSize: 14, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6, justifySelf: "end" }}>
+              <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>High</span>
+              <strong style={{ fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>
                 {formatCompactAud(highOutlook)}
               </strong>
             </div>
@@ -431,8 +442,8 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               height: 10,
               borderRadius: 9999,
               background: isUnits
-                ? "linear-gradient(90deg, var(--color-secondary-100, #d4ece9) 0%, var(--color-secondary-900) 100%)"
-                : "linear-gradient(90deg, var(--color-primary-100, #fde0d3) 0%, var(--color-primary-900) 100%)",
+                ? "linear-gradient(90deg, var(--color-success-bg) 0%, var(--color-secondary-900) 100%)"
+                : "linear-gradient(90deg, var(--color-table-row-selected) 0%, var(--color-primary-900) 100%)",
             }}
           >
             <span
@@ -444,7 +455,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
                 width: 10,
                 height: 10,
                 borderRadius: 9999,
-                background: isUnits ? "var(--color-secondary-100, #d4ece9)" : "var(--color-primary-100, #fde0d3)",
+                background: isUnits ? "var(--color-success-bg)" : "var(--color-table-row-selected)",
                 border: `2px solid ${accentColor}`,
                 boxSizing: "border-box",
               }}
@@ -452,15 +463,15 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
             <span
               style={{
                 position: "absolute",
-                left: "50%",
+                left: `${midPct}%`,
                 top: "50%",
                 transform: "translate(-50%, -50%)",
                 width: 16,
                 height: 16,
                 borderRadius: 9999,
                 background: accentColor,
-                border: "2px solid #ffffff",
-                boxShadow: "0px 1px 3px rgba(33, 33, 33, 0.18)",
+                border: "2px solid var(--color-bg)",
+                boxShadow: "var(--shadow-sm)",
                 boxSizing: "border-box",
               }}
             />
@@ -474,7 +485,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
                 height: 10,
                 borderRadius: 9999,
                 background: accentColor,
-                border: "2px solid #ffffff",
+                border: "2px solid var(--color-bg)",
                 boxSizing: "border-box",
               }}
             />
@@ -488,8 +499,8 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
             gap: 8,
             padding: "4px 12px",
             borderRadius: 9999,
-            background: "var(--color-warning-50, #fef6e9)",
-            color: "var(--color-neutral-900)",
+            background: "var(--color-warning-bg)",
+            color: "var(--color-text)",
             fontSize: 12,
             fontWeight: 600,
           }}
@@ -500,7 +511,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               width: 8,
               height: 8,
               borderRadius: 9999,
-              background: "var(--color-warning-900, #f4a723)",
+              background: "var(--color-warning)",
             }}
           />
           Medium confidence

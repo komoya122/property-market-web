@@ -90,13 +90,13 @@ const IRSAD_DECILE_LEGEND = [
   {
     label: "Decile 10",
     description: "Top 10% (Most Advantaged)",
-    color: "var(--color-secondary-900)",
+    color: "var(--color-success)",
     fontWeight: 700,
   },
   {
     label: "Decile 7–9",
     description: "High (Above Average)",
-    color: "var(--color-secondary-900)",
+    color: "var(--color-success)",
     fontWeight: 600,
   },
   {
@@ -108,7 +108,7 @@ const IRSAD_DECILE_LEGEND = [
   {
     label: "Decile 1–3",
     description: "Low (Most Disadvantaged)",
-    color: "var(--color-danger-900)",
+    color: "var(--color-danger)",
     fontWeight: 600,
   },
 ] as const;
@@ -194,7 +194,7 @@ export function IrsadTooltipHeader({
           display: "block",
           fontSize: 12,
           fontWeight: 700,
-          color: "var(--color-primary-900)",
+          color: "var(--color-primary)",
           marginBottom: 4,
         }}
       >
@@ -568,8 +568,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                 style={{
                   background:
                     propertyType === "units"
-                      ? "var(--color-secondary-50)"
-                      : "var(--color-primary-50)",
+                      ? "var(--color-success-bg)"
+                      : "var(--color-table-row-selected)",
                   padding: "0 12px",
                   borderRadius: 10,
                   display: "inline-flex",
@@ -588,8 +588,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     letterSpacing: "0.6px",
                     color:
                       propertyType === "units"
-                        ? "var(--color-secondary-900)"
-                        : "var(--color-primary-900)",
+                        ? "var(--color-success)"
+                        : "var(--color-primary)",
                   }}
                   data-node-id="621:22872"
                 >
@@ -635,7 +635,7 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "var(--color-neutral-500)",
+                  color: "var(--color-text-muted)",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -664,7 +664,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                     padding: "10px 12px",
                     borderRadius: "var(--radius-card)",
                     background: "var(--color-neutral-900)",
-                    color: "var(--color-primary-contrast)",
+                    color: "var(--color-neutral-50)",
+                    border: "1px solid var(--color-border)",
                     fontSize: "var(--font-size-12)",
                     lineHeight: "var(--line-height-18)",
                     boxShadow: "var(--shadow-floating)",
@@ -728,11 +729,11 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                   const hovered = hoveredId === item.id;
                   const rowBackground = isSelected
                     ? propertyType === "units"
-                      ? "var(--color-secondary-50)"
+                      ? "var(--color-success-bg)"
                       : "var(--color-table-row-selected)"
                     : hovered
                       ? propertyType === "units"
-                        ? "var(--color-secondary-50)"
+                        ? "var(--color-success-bg)"
                         : "var(--color-table-row-hover)"
                       : "transparent";
 
@@ -835,8 +836,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                             item.yoyChange == null
                               ? "var(--color-text-muted)"
                               : item.yoyChange < 0
-                                ? "var(--color-danger-900)"
-                                : "var(--color-secondary-900)",
+                                ? "var(--color-danger)"
+                                : "var(--color-success)",
                         }}
                       >
                         {formatPercent(item.yoyChange)}
@@ -937,11 +938,11 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
 
                 const rowBackground = selected
                   ? propertyType === "units"
-                    ? "var(--color-secondary-50)"
+                    ? "var(--color-success-bg)"
                     : "var(--color-table-row-selected)"
                   : hovered
                     ? propertyType === "units"
-                      ? "var(--color-secondary-50)"
+                      ? "var(--color-success-bg)"
                       : "var(--color-table-row-hover)"
                     : "transparent";
 
@@ -1081,8 +1082,8 @@ export const SuburbLeaderboard: React.FC<SuburbLeaderboardProps> = ({
                           item.yoyChange == null
                             ? "var(--color-text-muted)"
                             : item.yoyChange < 0
-                              ? "var(--color-danger-900)"
-                              : "var(--color-secondary-900)",
+                              ? "var(--color-danger)"
+                              : "var(--color-success)",
                       }}
                     >
                       {formatPercent(item.yoyChange)}

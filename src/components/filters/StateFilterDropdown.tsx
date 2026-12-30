@@ -140,13 +140,13 @@ export function StateFilterDropdown({
                         background: isUnits
                           ? "var(--color-secondary-900)"
                           : "var(--color-primary-900)",
-                        color: "#FFFFFF",
+                        color: "var(--color-neutral-50)",
                       }
                     : isHovered
                       ? {
                           background: isUnits
-                            ? "var(--color-secondary-50)"
-                            : "var(--color-primary-50)",
+                            ? "var(--color-success-bg)"
+                            : "var(--color-table-row-selected)",
                         }
                       : {}),
                 }}

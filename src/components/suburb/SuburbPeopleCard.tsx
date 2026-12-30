@@ -6,7 +6,7 @@ import { formatWholeAud, type SuburbSectionBaseProps } from "./types";
 export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, propertyType }) => {
   const isUnits = propertyType === "units";
   const primaryColor = isUnits ? "var(--color-secondary-900)" : "var(--color-primary-900)";
-  const softColor = isUnits ? "var(--color-secondary-200, #a7dad4)" : "var(--color-primary-200, #fcd1bd)";
+  const softColor = isUnits ? "var(--color-secondary-200)" : "var(--color-primary-200)";
 
   const residents = data.demographics?.usualResidentPop;
   const medianAge = data.demographics?.medianAge;
@@ -15,7 +15,7 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
   const segments = [
     { label: "0–14", pct: 17, color: primaryColor },
     { label: "15–64", pct: 68, color: softColor },
-    { label: "65+", pct: 15, color: "var(--color-success-900)" },
+    { label: "65+", pct: 15, color: "var(--color-success)" },
   ];
 
   const radius = 56;
@@ -27,7 +27,7 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
       data-node-id="813:28015"
       style={{
         background: "var(--color-bg)",
-        border: "1px solid var(--color-neutral-50)",
+        border: "1px solid var(--color-border)",
         borderRadius: 10,
         padding: "28px 22px",
         display: "flex",
@@ -39,20 +39,20 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
     >
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--color-text)" }}>
           People
         </h3>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 12, color: "var(--color-neutral-600)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 12, color: "var(--color-text-muted)" }}>
           <span>
             Median age{" "}
-            <strong style={{ color: "var(--color-neutral-900)", fontWeight: 700 }}>
+            <strong style={{ color: "var(--color-text)", fontWeight: 700 }}>
               {medianAge != null ? medianAge : "—"}
             </strong>
           </span>
           <span>
             Household income{" "}
-            <strong style={{ color: "var(--color-neutral-900)", fontWeight: 700 }}>
+            <strong style={{ color: "var(--color-text)", fontWeight: 700 }}>
               {weeklyIncome != null ? `${formatWholeAud(weeklyIncome)}/wk` : "—"}
             </strong>
           </span>
@@ -93,21 +93,21 @@ export const SuburbPeopleCard: React.FC<SuburbSectionBaseProps> = ({ data, prope
               textAlign: "center",
             }}
           >
-            <strong style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: "var(--color-neutral-900)" }}>
+            <strong style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: "var(--color-text)" }}>
               {residents != null ? residents.toLocaleString("en-AU") : "—"}
             </strong>
-            <span style={{ fontSize: 12, color: "var(--color-neutral-500)" }}>residents</span>
+            <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>residents</span>
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: "1 1 130px", minWidth: 130 }}>
           {segments.map((seg) => (
             <div key={seg.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--color-neutral-600)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--color-text-muted)" }}>
                 <span style={{ width: 12, height: 12, borderRadius: 9999, background: seg.color }} />
                 {seg.label}
               </span>
-              <strong style={{ fontSize: 13, fontWeight: 700, color: "var(--color-neutral-900)" }}>
+              <strong style={{ fontSize: 13, fontWeight: 700, color: "var(--color-text)" }}>
                 {seg.pct}%
               </strong>
             </div>

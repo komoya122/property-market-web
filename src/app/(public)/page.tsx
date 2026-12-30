@@ -1,4 +1,5 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import styles from "@/components/landing/landing.module.css";
 import { getSessionUser } from "@/lib/auth/session";
 import { LandingHero } from "@/components/landing/LandingHero";
@@ -13,11 +14,13 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await getSessionUser().catch(() => null);
-  const isAuthenticated = Boolean(user);
+  if (user) {
+    redirect("/market");
+  }
 
   return (
     <div className={styles.pageRoot} data-node-id="983:18086" data-name="Landing">
-      <LandingHero isAuthenticated={isAuthenticated} />
+      <LandingHero isAuthenticated={false} />
       <LandingIntro />
       <LandingAdvantagesCards />
       <LandingAboutStats />

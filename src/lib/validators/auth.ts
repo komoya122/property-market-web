@@ -32,18 +32,39 @@ export const signupSchema = z.object({
     .max(128, "Password must be at most 128 characters."),
 });
 
-export const loginSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(1, "Email or username is required.")
-    .max(255, "Identifier must be at most 255 characters."),
-  password: z
-    .string()
-    .min(1, "Password is required.")
-    .max(128, "Password must be at most 128 characters."),
-});
+export const loginSchema = z.preprocess(
+  (raw) => {
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      const obj = raw as Record<string, unknown>;
+      if (obj.identifier === undefined) {
+        const fallback = obj.email ?? obj.username;
+        if (fallback !== undefined) {
+          return { ...obj, identifier: fallback };
+        }
+      }
+    }
+    return raw;
+  },
+  z.object({
+    identifier: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((val) =>
+        val.startsWith("@") && !val.slice(1).includes("@") ? val.slice(1) : val,
+      )
+      .pipe(
+        z
+          .string()
+          .min(1, "Email or username is required.")
+          .max(255, "Identifier must be at most 255 characters."),
+      ),
+    password: z
+      .string()
+      .min(1, "Password is required.")
+      .max(128, "Password must be at most 128 characters."),
+  }),
+);
 
 export const watchlistCreateSchema = z.object({
   salCode2021: z

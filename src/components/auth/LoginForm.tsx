@@ -164,6 +164,8 @@ export const LoginForm: React.FC = () => {
               name="identifier"
               type="text"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               disabled={isSubmitting}
               className={styles.textInput}
               placeholder="name@example.com or username"

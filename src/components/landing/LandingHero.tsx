@@ -306,6 +306,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ isAuthenticated = fals
               </svg>
 
               <input
+                id="landing-suburb-search"
+                name="q"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => {

@@ -103,7 +103,7 @@ describe("Figma map detail components", () => {
     expect(markup).toContain("—");
     expect(markup).toContain("Brisbane GPO · Baseline");
     expect(markup).toContain("Brisbane CBD (Reference Point)");
-    expect(markup).toContain("background:var(--color-neutral-50)");
+    expect(markup).toContain("background:var(--color-surface)");
   });
 
   it("renders the units tier ramp and the positioned inspection card", () => {
@@ -1228,7 +1228,7 @@ describe("Figma map detail components", () => {
         propertyType: "units",
       }),
     );
-    expect(unitsTooltip).toContain("var(--color-secondary-900)");
+    expect(unitsTooltip).toContain("var(--color-success)");
 
     const housesTooltip = renderToStaticMarkup(
       React.createElement(HoverTooltipCard, {
@@ -1241,7 +1241,7 @@ describe("Figma map detail components", () => {
         propertyType: "houses",
       }),
     );
-    expect(housesTooltip).toContain("var(--color-primary-900)");
+    expect(housesTooltip).toContain("var(--color-primary)");
 
     // 4. MapSuburbInspectionCard badge colors in units mode
     const unitsInspectionCard = renderToStaticMarkup(
@@ -1294,8 +1294,8 @@ describe("Figma map detail components", () => {
         propertyType: "units",
       }),
     );
-    expect(unitsDropdownMarkup).toContain("var(--color-secondary-900)");
-    expect(unitsDropdownMarkup).toContain("var(--color-secondary-50)");
+    expect(unitsDropdownMarkup).toContain("var(--color-success)");
+    expect(unitsDropdownMarkup).toContain("var(--color-success-bg)");
 
     // 4. SuburbLeaderboard with propertyType="units" renders data-property-type="units"
     const unitsLeaderboardMarkup = renderToStaticMarkup(
