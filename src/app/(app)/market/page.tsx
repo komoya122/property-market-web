@@ -11,6 +11,7 @@ import { useDashboardData } from "@/components/home/hooks/useDashboardData";
 import { useDashboardState } from "@/components/home/hooks/useDashboardState";
 import layoutStyles from "@/components/home/dashboardLayout.module.css";
 import { ErrorStatePage } from "@/components/errors/ErrorStatePage";
+import { DEFAULT_QUALITY_FILTERS } from "@/components/filters/FilterQualityRisk";
 import type { AustraliaState } from "@/types/market";
 
 const STATE_CODES = new Set<string>(["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"]);
@@ -85,6 +86,7 @@ export default function MarketExplorerPage() {
   const {
     availableYears,
     apiSuburbs,
+    isLoading,
     apiError,
     isServerError,
     retryLoad,
@@ -212,6 +214,17 @@ export default function MarketExplorerPage() {
             selectedState={dashboard.selectedState}
             onStateSelect={dashboard.handleStateChange}
             suburbs={rankedSuburbs}
+            allSuburbs={apiSuburbs}
+            isLoadingData={isLoading}
+            hasActiveFilters={
+              dashboard.qualityFilters.maximumMedianPrice <
+                DEFAULT_QUALITY_FILTERS.maximumMedianPrice ||
+              dashboard.qualityFilters.minimumSeifaDecile >
+                DEFAULT_QUALITY_FILTERS.minimumSeifaDecile ||
+              Boolean(dashboard.qualityFilters.observedOnly) ||
+              (dashboard.qualityFilters.minimumInputs ?? 0) > 0 ||
+              (dashboard.qualityFilters.suburbs?.length ?? 0) > 0
+            }
             selectedSuburb={dashboard.selectedSuburb}
             hoveredLeaderboardState={dashboard.hoveredLeaderboardState}
             onSuburbSelect={dashboard.handleSuburbSelect}

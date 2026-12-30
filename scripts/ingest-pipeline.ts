@@ -115,6 +115,7 @@ async function main() {
     }> = [];
 
     const suburbKeyToSalCode = new Map<string, string>();
+    const salCodeToPop = new Map<string, number>();
 
     // Header index mapping:
     // 0: sal_code, 1: sal_name_2021, 2: state_name_2021, 3: area_albers_sqkm
@@ -176,6 +177,7 @@ async function main() {
         // Index untuk join: stateCode + "|" + lowercase(suburbName)
         const key = `${stateCode}|${suburbName.toLowerCase()}`;
         suburbKeyToSalCode.set(key, salCode2021);
+        salCodeToPop.set(salCode2021, Math.round(pop));
       }
     }
 
@@ -516,12 +518,18 @@ async function main() {
         const salCode2021 = suburbKeyToSalCode.get(key);
 
         if (salCode2021) {
+          const pop = salCodeToPop.get(salCode2021);
+          const ratePer1k =
+            pop != null && pop > 0
+              ? Math.min(9999.99, (incidents / pop) * 1000).toFixed(2)
+              : null;
+
           crimeBatch.push({
             salCode2021,
             financialYear: finYear || "2024-25",
             offenceGroup: offence || "General Offences",
             incidentCount: incidents,
-            ratePer1kPop: null,
+            ratePer1kPop: ratePer1k,
             policeAgency: `${state} Police`,
           });
         }

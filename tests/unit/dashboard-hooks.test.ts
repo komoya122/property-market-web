@@ -49,6 +49,27 @@ describe("useDashboardData pure helpers", () => {
     expect(filtered.map((item) => item.id)).toEqual(["2"]);
   });
 
+  it("excludes unpublished/null-price suburbs when strict Max Median Price or IRSAD filter is active (BUG-06)", () => {
+    const suburbs = [
+      makeItem("1", "Bondi Beach", "NSW", { medianPrice: 4_500_000, seifaDecile: 10 }),
+      makeItem("2", "Unpublished Elite", "NSW", {
+        dataStatus: "not_published",
+        medianPrice: null,
+        seifaDecile: 10,
+      }),
+      makeItem("3", "Missing SEIFA", "NSW", { medianPrice: 450_000, seifaDecile: null }),
+    ];
+
+    const strictFiltered = filterQualitySuburbs(suburbs, {
+      ...DEFAULT_QUALITY_FILTERS,
+      state: "NSW",
+      maximumMedianPrice: 0.5,
+      minimumSeifaDecile: 10,
+    });
+
+    expect(strictFiltered).toEqual([]);
+  });
+
   it("ranks suburbs independently within each state", () => {
     const suburbs = [
       makeItem("nsw-1", "Bondi", "NSW", { medianPrice: 3_800_000, yoyChange: 8.2 }),

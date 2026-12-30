@@ -453,19 +453,25 @@ export async function getLeaderboard(
     }
 
     if (maxMedianPrice != null && Number.isFinite(maxMedianPrice)) {
-      const maxPriceCondition = or(
-        isNull(factPropertySales.medianPrice),
-        eq(factPropertySales.dataStatus, "not_published"),
+      const maxPriceCondition = and(
+        isNotNull(factPropertySales.medianPrice),
+        sql`COALESCE(${factPropertySales.dataStatus}, 'not_published') <> 'not_published'`,
         lte(sql`CAST(${factPropertySales.medianPrice} AS numeric)`, maxMedianPrice),
       );
       if (maxPriceCondition) conditions.push(maxPriceCondition);
     }
 
     if (minSeifaDecile != null && Number.isFinite(minSeifaDecile)) {
-      const minSeifaCondition = or(
-        isNull(factSeifaIndexes.irsadDecile),
-        gte(factSeifaIndexes.irsadDecile, minSeifaDecile),
-      );
+      const minSeifaCondition =
+        minSeifaDecile > 1
+          ? and(
+              isNotNull(factSeifaIndexes.irsadDecile),
+              gte(factSeifaIndexes.irsadDecile, minSeifaDecile),
+            )
+          : or(
+              isNull(factSeifaIndexes.irsadDecile),
+              gte(factSeifaIndexes.irsadDecile, minSeifaDecile),
+            );
       if (minSeifaCondition) conditions.push(minSeifaCondition);
     }
 
@@ -822,20 +828,42 @@ export async function getQuickInspect(
       .groupBy(factPropertySales.periodYear)
       .orderBy(asc(factPropertySales.periodYear));
 
+    const latestCrimeYear =
+      crimeRows
+        .map((r) => r.financialYear ?? "")
+        .filter((fy) => fy.length > 0)
+        .sort()
+        .pop() ?? null;
+
     const stateCrimeAvgRows = await db
       .select({
-        offenceGroup: factCrimeStats.offenceGroup,
-        avgRate: sql<string | null>`round(avg(${factCrimeStats.ratePer1kPop}), 1)`,
+        offenceGroup: sql<string>`sub.offence_group`,
+        avgRate: sql<string | null>`round(avg(sub.suburb_rate), 1)`,
       })
-      .from(factCrimeStats)
-      .innerJoin(dimSuburb, eq(factCrimeStats.salCode2021, dimSuburb.salCode2021))
-      .where(
-        and(
-          eq(dimSuburb.stateCode, suburb.stateCode),
-          isNotNull(factCrimeStats.ratePer1kPop),
-        ),
+      .from(
+        sql`(
+          SELECT
+            fcs.sal_code_2021,
+            fcs.offence_group,
+            SUM(
+              COALESCE(
+                fcs.rate_per_1k_pop::numeric,
+                (fcs.incident_count::numeric * 1000.0) / NULLIF(fcd.usual_resident_pop, 0)
+              )
+            ) AS suburb_rate
+          FROM fact_crime_stats fcs
+          INNER JOIN dim_suburb ds ON ds.sal_code_2021 = fcs.sal_code_2021
+          LEFT JOIN fact_census_demographics fcd ON fcd.sal_code_2021 = fcs.sal_code_2021
+          WHERE ds.state_code = ${suburb.stateCode}
+            ${latestCrimeYear ? sql`AND fcs.financial_year = ${latestCrimeYear}` : sql``}
+            AND (
+              fcs.rate_per_1k_pop IS NOT NULL
+              OR (fcs.incident_count IS NOT NULL AND fcd.usual_resident_pop > 0)
+            )
+          GROUP BY fcs.sal_code_2021, fcs.offence_group
+        ) AS sub`,
       )
-      .groupBy(factCrimeStats.offenceGroup);
+      .groupBy(sql`sub.offence_group`);
 
     let totalIcsea = 0;
     let validIcseaCount = 0;
@@ -1087,19 +1115,27 @@ export async function getQuickInspect(
               { label: "Drugs", offenceGroup: "Drug Offences", fallbackAvg: 5.0 },
               { label: "Other theft", offenceGroup: "Theft and Related Offences", fallbackAvg: 17.0 },
             ];
-            const latestCrimeYear = crimeRows
-              .map((r) => r.financialYear ?? "")
-              .sort()
-              .pop();
             const yearCrimeRows = latestCrimeYear
               ? crimeRows.filter((r) => (r.financialYear ?? "") === latestCrimeYear)
               : crimeRows;
+            const pop = census?.usualResidentPop ?? null;
             const byGroup = new Map<string, number>();
             let totalRate = 0;
+            let totalIncidents = 0;
+            let hasIncidents = false;
             for (const r of yearCrimeRows) {
-              const rate = r.ratePer1kPop != null ? Number(r.ratePer1kPop) : 0;
+              if (r.incidentCount != null) {
+                totalIncidents += r.incidentCount;
+                hasIncidents = true;
+              }
+              const rate =
+                r.ratePer1kPop != null
+                  ? Number(r.ratePer1kPop)
+                  : r.incidentCount != null && pop != null && pop > 0
+                    ? (r.incidentCount / pop) * 1000
+                    : 0;
               if (r.offenceGroup) {
-                byGroup.set(r.offenceGroup, Number(rate.toFixed(1)));
+                byGroup.set(r.offenceGroup, (byGroup.get(r.offenceGroup) ?? 0) + rate);
               }
               totalRate += rate;
             }
@@ -1114,19 +1150,36 @@ export async function getQuickInspect(
             }
             const categories = CRIME_CATEGORY_MAP.map((cat) => ({
               label: cat.label,
-              value: byGroup.get(cat.offenceGroup) ?? 0,
-              stateAvg: stateAvgByGroup.get(cat.offenceGroup) ?? cat.fallbackAvg,
+              value: Number((byGroup.get(cat.offenceGroup) ?? 0).toFixed(1)),
+              stateAvg: Number((stateAvgByGroup.get(cat.offenceGroup) ?? cat.fallbackAvg).toFixed(1)),
             }));
-            const computedTotal = totalRate > 0 ? Number(totalRate.toFixed(1)) : crimeRatePer1k;
+            const categoriesTotal = Number(
+              categories.reduce((sum, cat) => sum + cat.value, 0).toFixed(1),
+            );
+            const categoriesStateAvgTotal = Number(
+              categories.reduce((sum, cat) => sum + cat.stateAvg, 0).toFixed(1),
+            );
+            const computedTotal =
+              categoriesTotal > 0
+                ? categoriesTotal
+                : totalRate > 0
+                  ? Number(totalRate.toFixed(1))
+                  : crimeRatePer1k;
+            const computedStateAvgTotal =
+              categoriesStateAvgTotal > 0
+                ? categoriesStateAvgTotal
+                : stateAvgTotal > 0
+                  ? Number(stateAvgTotal.toFixed(1))
+                  : null;
             return {
               financialYear: latestCrimeYear || crime.financialYear || null,
-              incidentCount: crime.incidentCount ?? null,
+              incidentCount: hasIncidents ? totalIncidents : (crime.incidentCount ?? null),
               ratePer1kPop: computedTotal,
               ratePer100kPop:
                 computedTotal != null ? Number((computedTotal * 100).toFixed(1)) : crimeRatePer100k,
               policeAgency: crime.policeAgency ?? null,
               offenceGroup: crime.offenceGroup ?? null,
-              stateAvgTotal: stateAvgTotal > 0 ? Number(stateAvgTotal.toFixed(1)) : null,
+              stateAvgTotal: computedStateAvgTotal,
               categories,
             };
           })()

@@ -122,6 +122,7 @@ export function useDashboardState() {
         ? null
         : (state as Exclude<AustraliaState, "All Australia">),
     );
+    setSearchQuery("");
     setSelectedSuburb(null);
     setIsDrawerOpen(false);
     setQualityFilters((prev) => ({
@@ -138,6 +139,7 @@ export function useDashboardState() {
     if (state === "All Australia") {
       setActiveMapState(null);
       setSelectedState("All Australia");
+      setSearchQuery("");
       setQualityFilters((prev) => ({
         ...prev,
         state: "All Australia",

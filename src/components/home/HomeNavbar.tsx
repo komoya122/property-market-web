@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AustraliaState, PropertyType } from "@/types/market";
 import homeStyles from "./homeStyles";
+import layoutStyles from "./dashboardLayout.module.css";
 import { PropertyTypeToggle } from "@/components/filters/PropertyTypeToggle";
 import { StateFilterDropdown } from "@/components/filters/StateFilterDropdown";
 import { SuburbSearchBox } from "./SuburbSearchBox";
@@ -48,6 +49,7 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
   showYearFilter = true,
 }) => (
   <header
+    className={layoutStyles.navbar}
     style={homeStyles.navbar}
     data-node-id="116:711"
     data-name="Global Control Bar"
@@ -74,7 +76,12 @@ export const HomeNavbar: React.FC<HomeNavbarProps> = ({
       </div>
     </Link>
 
-    <div style={homeStyles.navControls} data-node-id="116:721" data-name="Controls">
+    <div
+      className={layoutStyles.navControls}
+      style={homeStyles.navControls}
+      data-node-id="116:721"
+      data-name="Controls"
+    >
       <PropertyTypeToggle value={propertyType} onChange={onPropertyTypeChange} />
       {showStateFilter && (
         <StateFilterDropdown value={selectedState} onChange={onStateChange} propertyType={propertyType} />
