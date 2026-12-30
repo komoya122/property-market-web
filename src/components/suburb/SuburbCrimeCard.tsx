@@ -93,13 +93,20 @@ export const SuburbCrimeCard: React.FC<SuburbSectionBaseProps> = ({ data, proper
           <strong style={{ fontSize: 24, fontWeight: 700, color: "var(--color-text)" }}>
             {Math.round(ratePer1k)}
           </strong>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 600 }}>
-            <span style={{ color: "var(--color-text-muted)" }}>vs {data.identity.stateCode}</span>
-            <span style={{ color: isHigher ? "var(--color-danger)" : "var(--color-success)" }}>
-              {isHigher ? "▲ +" : diffPct < 0 ? "▼ " : ""}
-              {Math.abs(diffPct).toFixed(1)}%
+          {data.crime?.isStateFallback ? (
+            <span style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-muted)" }}>
+              {data.identity.stateCode} state benchmark
+              {data.crime.policeAgency ? ` · ${data.crime.policeAgency}` : ""}
             </span>
-          </span>
+          ) : (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 600 }}>
+              <span style={{ color: "var(--color-text-muted)" }}>vs {data.identity.stateCode}</span>
+              <span style={{ color: isHigher ? "var(--color-danger)" : "var(--color-success)" }}>
+                {isHigher ? "▲ +" : diffPct < 0 ? "▼ " : ""}
+                {Math.abs(diffPct).toFixed(1)}%
+              </span>
+            </span>
+          )}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

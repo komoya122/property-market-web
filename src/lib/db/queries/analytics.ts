@@ -169,6 +169,7 @@ export interface QuickInspectDto {
     ratePer100kPop: number | null;
     policeAgency: string | null;
     offenceGroup: string | null;
+    isStateFallback?: boolean;
     stateAvgTotal?: number | null;
     categories?: Array<{
       label: string;
@@ -241,6 +242,117 @@ export interface StateMarketSummariesResponse {
 
 const STATUTORY_DISCLAIMER =
   "Sample data · indicative only, not a valuation · sources per card (i)";
+
+interface StateCrimeBenchmark {
+  financialYear: string;
+  policeAgency: string;
+  byGroup: Record<string, number>;
+}
+
+/**
+ * Official state-level recorded crime rates per 1,000 usual resident population
+ * derived from `data/crime/by_state/crime_*_normalized.csv` and ABS 2021 census.
+ * Used as a transparent state benchmark when a police agency does not publish
+ * suburb-level statistics (e.g. WA, TAS, NT, and regional QLD divisions).
+ */
+const STATE_CRIME_BENCHMARKS: Record<string, StateCrimeBenchmark> = {
+  ACT: {
+    financialYear: "2024-25",
+    policeAgency: "ACT Policing",
+    byGroup: {
+      "Assault and Violent Acts": 8.2,
+      "Burglary / Break and Enter": 3.8,
+      "Motor Vehicle Theft": 2.0,
+      "Property Damage and Arson": 6.9,
+      "Drug Offences": 0.0,
+      "Theft and Related Offences": 14.8,
+    },
+  },
+  NSW: {
+    financialYear: "2024-25",
+    policeAgency: "NSW BOCSAR",
+    byGroup: {
+      "Assault and Violent Acts": 10.7,
+      "Burglary / Break and Enter": 3.3,
+      "Motor Vehicle Theft": 5.0,
+      "Property Damage and Arson": 6.4,
+      "Drug Offences": 4.7,
+      "Theft and Related Offences": 14.4,
+    },
+  },
+  NT: {
+    financialYear: "2024-25",
+    policeAgency: "NT Police",
+    byGroup: {
+      "Assault and Violent Acts": 17.7,
+      "Burglary / Break and Enter": 21.7,
+      "Motor Vehicle Theft": 3.5,
+      "Property Damage and Arson": 44.1,
+      "Drug Offences": 0.0,
+      "Theft and Related Offences": 39.2,
+    },
+  },
+  QLD: {
+    financialYear: "2024-25",
+    policeAgency: "Queensland Police Service",
+    byGroup: {
+      "Assault and Violent Acts": 12.7,
+      "Burglary / Break and Enter": 13.3,
+      "Motor Vehicle Theft": 3.8,
+      "Property Damage and Arson": 8.8,
+      "Drug Offences": 14.9,
+      "Theft and Related Offences": 22.1,
+    },
+  },
+  SA: {
+    financialYear: "2024-25",
+    policeAgency: "SA Police (SAPOL)",
+    byGroup: {
+      "Assault and Violent Acts": 15.0,
+      "Burglary / Break and Enter": 6.9,
+      "Motor Vehicle Theft": 0.0,
+      "Property Damage and Arson": 12.3,
+      "Drug Offences": 0.0,
+      "Theft and Related Offences": 28.5,
+    },
+  },
+  TAS: {
+    financialYear: "2023-24",
+    policeAgency: "Tasmania Police (DPFEM)",
+    byGroup: {
+      "Assault and Violent Acts": 6.9,
+      "Burglary / Break and Enter": 4.6,
+      "Motor Vehicle Theft": 2.2,
+      "Property Damage and Arson": 6.4,
+      "Drug Offences": 3.1,
+      "Theft and Related Offences": 16.0,
+    },
+  },
+  VIC: {
+    financialYear: "2024-25",
+    policeAgency: "CSA Victoria",
+    byGroup: {
+      "Assault and Violent Acts": 8.2,
+      "Burglary / Break and Enter": 7.7,
+      "Motor Vehicle Theft": 18.4,
+      "Property Damage and Arson": 0.0,
+      "Drug Offences": 5.0,
+      "Theft and Related Offences": 32.1,
+    },
+  },
+  WA: {
+    financialYear: "2024-25",
+    policeAgency: "WA Police Force",
+    byGroup: {
+      "Assault and Violent Acts": 30.2,
+      "Burglary / Break and Enter": 5.7,
+      "Motor Vehicle Theft": 1.9,
+      "Property Damage and Arson": 11.8,
+      "Drug Offences": 11.7,
+      "Theft and Related Offences": 30.5,
+    },
+  },
+};
 
 const TOTAL_QUALITY_INPUTS = 5;
 
@@ -1105,85 +1217,118 @@ export async function getQuickInspect(
         nearestEliteSchool,
         items: nearbySchoolsWithDistance,
       },
-      crime: crime
-        ? (() => {
-            const CRIME_CATEGORY_MAP: Array<{ label: string; offenceGroup: string; fallbackAvg: number }> = [
-              { label: "Assault", offenceGroup: "Assault and Violent Acts", fallbackAvg: 9.5 },
-              { label: "Break & enter", offenceGroup: "Burglary / Break and Enter", fallbackAvg: 6.0 },
-              { label: "Car theft", offenceGroup: "Motor Vehicle Theft", fallbackAvg: 3.0 },
-              { label: "Damage", offenceGroup: "Property Damage and Arson", fallbackAvg: 7.5 },
-              { label: "Drugs", offenceGroup: "Drug Offences", fallbackAvg: 5.0 },
-              { label: "Other theft", offenceGroup: "Theft and Related Offences", fallbackAvg: 17.0 },
-            ];
-            const yearCrimeRows = latestCrimeYear
-              ? crimeRows.filter((r) => (r.financialYear ?? "") === latestCrimeYear)
-              : crimeRows;
-            const pop = census?.usualResidentPop ?? null;
-            const byGroup = new Map<string, number>();
-            let totalRate = 0;
-            let totalIncidents = 0;
-            let hasIncidents = false;
-            for (const r of yearCrimeRows) {
-              if (r.incidentCount != null) {
-                totalIncidents += r.incidentCount;
-                hasIncidents = true;
-              }
-              const rate =
-                r.ratePer1kPop != null
-                  ? Number(r.ratePer1kPop)
-                  : r.incidentCount != null && pop != null && pop > 0
-                    ? (r.incidentCount / pop) * 1000
-                    : 0;
-              if (r.offenceGroup) {
-                byGroup.set(r.offenceGroup, (byGroup.get(r.offenceGroup) ?? 0) + rate);
-              }
-              totalRate += rate;
-            }
-            const stateAvgByGroup = new Map<string, number>();
-            let stateAvgTotal = 0;
-            for (const sr of stateCrimeAvgRows) {
-              const avgVal = sr.avgRate != null ? Number(sr.avgRate) : 0;
-              if (sr.offenceGroup) {
-                stateAvgByGroup.set(sr.offenceGroup, avgVal);
-              }
-              stateAvgTotal += avgVal;
-            }
-            const categories = CRIME_CATEGORY_MAP.map((cat) => ({
-              label: cat.label,
-              value: Number((byGroup.get(cat.offenceGroup) ?? 0).toFixed(1)),
-              stateAvg: Number((stateAvgByGroup.get(cat.offenceGroup) ?? cat.fallbackAvg).toFixed(1)),
-            }));
-            const categoriesTotal = Number(
-              categories.reduce((sum, cat) => sum + cat.value, 0).toFixed(1),
-            );
-            const categoriesStateAvgTotal = Number(
-              categories.reduce((sum, cat) => sum + cat.stateAvg, 0).toFixed(1),
-            );
-            const computedTotal =
-              categoriesTotal > 0
-                ? categoriesTotal
-                : totalRate > 0
-                  ? Number(totalRate.toFixed(1))
-                  : crimeRatePer1k;
-            const computedStateAvgTotal =
-              categoriesStateAvgTotal > 0
-                ? categoriesStateAvgTotal
-                : stateAvgTotal > 0
-                  ? Number(stateAvgTotal.toFixed(1))
-                  : null;
+      crime: (() => {
+        const CRIME_CATEGORY_MAP: Array<{ label: string; offenceGroup: string; fallbackAvg: number }> = [
+          { label: "Assault", offenceGroup: "Assault and Violent Acts", fallbackAvg: 9.5 },
+          { label: "Break & enter", offenceGroup: "Burglary / Break and Enter", fallbackAvg: 6.0 },
+          { label: "Car theft", offenceGroup: "Motor Vehicle Theft", fallbackAvg: 3.0 },
+          { label: "Damage", offenceGroup: "Property Damage and Arson", fallbackAvg: 7.5 },
+          { label: "Drugs", offenceGroup: "Drug Offences", fallbackAvg: 5.0 },
+          { label: "Other theft", offenceGroup: "Theft and Related Offences", fallbackAvg: 17.0 },
+        ];
+        const stateBenchmark = STATE_CRIME_BENCHMARKS[suburb.stateCode];
+
+        if (!crime) {
+          if (!stateBenchmark) return null;
+          const categories = CRIME_CATEGORY_MAP.map((cat) => {
+            const val = stateBenchmark.byGroup[cat.offenceGroup] ?? cat.fallbackAvg;
             return {
-              financialYear: latestCrimeYear || crime.financialYear || null,
-              incidentCount: hasIncidents ? totalIncidents : (crime.incidentCount ?? null),
-              ratePer1kPop: computedTotal,
-              ratePer100kPop:
-                computedTotal != null ? Number((computedTotal * 100).toFixed(1)) : crimeRatePer100k,
-              policeAgency: crime.policeAgency ?? null,
-              offenceGroup: crime.offenceGroup ?? null,
-              stateAvgTotal: computedStateAvgTotal,
-              categories,
+              label: cat.label,
+              value: Number(val.toFixed(1)),
+              stateAvg: Number(val.toFixed(1)),
             };
-          })()
-        : null,
+          });
+          const benchmarkTotal = Number(
+            categories.reduce((sum, cat) => sum + cat.value, 0).toFixed(1),
+          );
+          return {
+            financialYear: stateBenchmark.financialYear,
+            incidentCount: null,
+            ratePer1kPop: benchmarkTotal,
+            ratePer100kPop: Number((benchmarkTotal * 100).toFixed(1)),
+            policeAgency: stateBenchmark.policeAgency,
+            offenceGroup: "State Benchmark",
+            isStateFallback: true,
+            stateAvgTotal: benchmarkTotal,
+            categories,
+          };
+        }
+
+        const yearCrimeRows = latestCrimeYear
+          ? crimeRows.filter((r) => (r.financialYear ?? "") === latestCrimeYear)
+          : crimeRows;
+        const pop = census?.usualResidentPop ?? null;
+        const byGroup = new Map<string, number>();
+        let totalRate = 0;
+        let totalIncidents = 0;
+        let hasIncidents = false;
+        for (const r of yearCrimeRows) {
+          if (r.incidentCount != null) {
+            totalIncidents += r.incidentCount;
+            hasIncidents = true;
+          }
+          const rate =
+            r.ratePer1kPop != null
+              ? Number(r.ratePer1kPop)
+              : r.incidentCount != null && pop != null && pop > 0
+                ? (r.incidentCount / pop) * 1000
+                : 0;
+          if (r.offenceGroup) {
+            byGroup.set(r.offenceGroup, (byGroup.get(r.offenceGroup) ?? 0) + rate);
+          }
+          totalRate += rate;
+        }
+        const stateAvgByGroup = new Map<string, number>();
+        let stateAvgTotal = 0;
+        for (const sr of stateCrimeAvgRows) {
+          const avgVal = sr.avgRate != null ? Number(sr.avgRate) : 0;
+          if (sr.offenceGroup) {
+            stateAvgByGroup.set(sr.offenceGroup, avgVal);
+          }
+          stateAvgTotal += avgVal;
+        }
+        const categories = CRIME_CATEGORY_MAP.map((cat) => ({
+          label: cat.label,
+          value: Number((byGroup.get(cat.offenceGroup) ?? 0).toFixed(1)),
+          stateAvg: Number(
+            (
+              stateAvgByGroup.get(cat.offenceGroup) ??
+              stateBenchmark?.byGroup[cat.offenceGroup] ??
+              cat.fallbackAvg
+            ).toFixed(1),
+          ),
+        }));
+        const categoriesTotal = Number(
+          categories.reduce((sum, cat) => sum + cat.value, 0).toFixed(1),
+        );
+        const categoriesStateAvgTotal = Number(
+          categories.reduce((sum, cat) => sum + cat.stateAvg, 0).toFixed(1),
+        );
+        const computedTotal =
+          categoriesTotal > 0
+            ? categoriesTotal
+            : totalRate > 0
+              ? Number(totalRate.toFixed(1))
+              : crimeRatePer1k;
+        const computedStateAvgTotal =
+          categoriesStateAvgTotal > 0
+            ? categoriesStateAvgTotal
+            : stateAvgTotal > 0
+              ? Number(stateAvgTotal.toFixed(1))
+              : null;
+        return {
+          financialYear: latestCrimeYear || crime.financialYear || null,
+          incidentCount: hasIncidents ? totalIncidents : (crime.incidentCount ?? null),
+          ratePer1kPop: computedTotal,
+          ratePer100kPop:
+            computedTotal != null ? Number((computedTotal * 100).toFixed(1)) : crimeRatePer100k,
+          policeAgency: crime.policeAgency ?? null,
+          offenceGroup: crime.offenceGroup ?? null,
+          isStateFallback: false,
+          stateAvgTotal: computedStateAvgTotal,
+          categories,
+        };
+      })(),
       salesHistory: suburbHistoryRows
         .filter((r) => r.dataStatus !== "not_published" && r.medianPrice != null)
         .map((r) => ({
