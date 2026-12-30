@@ -168,7 +168,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
         </div>
 
         {/* Top-right Controls */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <div
             role="group"
             aria-label="Property type"
@@ -180,6 +180,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               borderRadius: 8,
               border: "1px solid var(--color-border)",
               background: "var(--color-bg)",
+              flexShrink: 0,
             }}
           >
             {(["houses", "units"] as const).map((type) => {
@@ -199,6 +200,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
                     fontWeight: active ? 600 : 500,
                     lineHeight: "16px",
                     cursor: "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {type === "houses" ? "Houses" : "Units"}
@@ -222,10 +224,13 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
               color: "var(--color-text)",
               fontSize: 13,
               fontWeight: 500,
+              lineHeight: 1,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
               cursor: "pointer",
             }}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ flexShrink: 0 }} aria-hidden="true">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
@@ -405,7 +410,7 @@ export const SuburbOverviewSection: React.FC<SuburbOverviewSectionProps> = ({
           </span>
         </div>
 
-        <div style={{ flex: "1 1 320px", maxWidth: 680, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ flex: "1 1 200px", minWidth: 0, maxWidth: 680, display: "flex", flexDirection: "column", gap: 8 }}>
           <div
             style={{
               display: "grid",

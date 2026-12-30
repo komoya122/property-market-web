@@ -47,8 +47,17 @@ export function SuburbSearchBox({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [isLoading, setIsLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const skipNextFetchRef = useRef(false);
 
   useEffect(() => {
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      setSuggestions([]);
+      setOpen(false);
+      setHighlightedIndex(-1);
+      return;
+    }
+
     if (!value.trim()) {
       setSuggestions([]);
       setOpen(false);
@@ -108,6 +117,7 @@ export function SuburbSearchBox({
 
   const applySuggestion = (suggestion: AutocompleteSuggestion) => {
     const nextValue = suggestion.suburbName;
+    skipNextFetchRef.current = true;
     onChange(nextValue);
     setOpen(false);
     setHighlightedIndex(-1);
@@ -194,7 +204,10 @@ export function SuburbSearchBox({
         role="combobox"
         placeholder="Search suburb"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          skipNextFetchRef.current = false;
+          onChange(event.target.value);
+        }}
         onFocus={() => value.trim() && suggestions.length > 0 && setOpen(true)}
         onKeyDown={handleKeyDown}
         aria-label="Search suburb"

@@ -8,6 +8,9 @@ export interface AustraliaMapProps {
   selectedState: AustraliaState;
   onStateSelect: (state: AustraliaState) => void;
   suburbs: SuburbLeaderboardItem[];
+  allSuburbs?: SuburbLeaderboardItem[];
+  isLoadingData?: boolean;
+  hasActiveFilters?: boolean;
   selectedSuburb: SuburbLeaderboardItem | null;
   hoveredLeaderboardState: AustraliaState | null;
   onSuburbSelect: (suburb: SuburbLeaderboardItem | null) => void;

@@ -26,6 +26,7 @@ export function StateLocator({
       title={onResetToNational ? "Click to return to All Australia" : undefined}
       style={{
         position: "absolute",
+        zIndex: 10,
         right: "var(--space-16)",
         bottom: "var(--space-16)",
         width: 145,

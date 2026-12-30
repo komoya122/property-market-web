@@ -89,7 +89,9 @@ export const AccountInfoCard: React.FC<AccountInfoCardProps> = ({ user }) => {
             <MailIcon />
             Email
           </span>
-          <span className={styles.metaValue}>{user.email}</span>
+          <span className={styles.metaValue} title={user.email}>
+            {user.email}
+          </span>
         </div>
         <div className={styles.metaRow}>
           <span className={styles.metaLabel}>

@@ -205,4 +205,59 @@ describe("Suburb Detail Page 9 Figma Section Components", () => {
     expect(highGrowthMarkup).toContain("$2.01m");
     expect(highGrowthMarkup).toContain("left:50%");
   });
+
+  it("renders actual crime breakdown categories and honest empty state when unpublished (BUG-04)", () => {
+    const withBreakdown = renderToStaticMarkup(
+      React.createElement(SuburbCrimeCard, {
+        data: {
+          ...SAMPLE_PROFILE,
+          crime: {
+            financialYear: "2025-26",
+            incidentCount: 585,
+            ratePer1kPop: 50.8,
+            ratePer100kPop: 5080,
+            policeAgency: "NSW Police",
+            offenceGroup: "Assault and Violent Acts",
+            stateAvgTotal: 42.5,
+            categories: [
+              { label: "Assault", value: 12.0, stateAvg: 8.5 },
+              { label: "Break & enter", value: 1.9, stateAvg: 5.2 },
+              { label: "Car theft", value: 5.3, stateAvg: 3.1 },
+              { label: "Damage", value: 5.2, stateAvg: 6.4 },
+              { label: "Drugs", value: 9.7, stateAvg: 4.3 },
+              { label: "Other theft", value: 16.7, stateAvg: 15.0 },
+            ],
+          },
+        },
+        propertyType: "houses",
+      }),
+    );
+    expect(withBreakdown).toContain("51");
+    expect(withBreakdown).toContain("12.0");
+    expect(withBreakdown).toContain("16.7");
+    expect(withBreakdown).toContain("19.5%");
+
+    const unpublished = renderToStaticMarkup(
+      React.createElement(SuburbCrimeCard, {
+        data: { ...SAMPLE_PROFILE, crime: null },
+        propertyType: "houses",
+      }),
+    );
+    expect(unpublished).toContain("Crime statistics are not published");
+    expect(unpublished).not.toContain("+13.6%");
+  });
+
+  it("keeps View on map button non-wrapping inside its border (BUG-05)", () => {
+    const overview = renderToStaticMarkup(
+      React.createElement(SuburbOverviewSection, {
+        data: SAMPLE_PROFILE,
+        propertyType: "houses",
+        onPropertyTypeChange: () => {},
+        onViewOnMap: () => {},
+      }),
+    );
+    expect(overview).toContain("View on map");
+    expect(overview).toContain("white-space:nowrap");
+    expect(overview).toContain("flex-shrink:0");
+  });
 });
